@@ -328,7 +328,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ## Phase 8: safety and schema
 
-- [ ] **T32: Safety guard** (M)
+- [x] **T32: Safety guard** (M)
   - Description: `Guard.Check`, `ErrNotSQL`, `ErrReadOnly`, `ErrDeclined`, the token scan for destructive statements, the injected `Confirmer`.
   - Acceptance: Success 1-5 (read-only refuses every Write-class case before the driver is called, including the override forms and with `--yes`; destructive asks first and only `yes` sends it; the `does not ask` cases never call the confirmer; no refusal or confirmation text contains a statement's text; `ATTACH` and the lift statements are refused under read-only), and Success 6 (coverage of `internal/safety` is at least 90%).
   - Verification: `go test -race -cover ./internal/safety/...`
