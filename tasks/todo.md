@@ -79,29 +79,29 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T1
   - Files: `internal/config/config.go`, `config_test.go`, `testdata/*.toml`, `go.mod`, `go.sum`
 
-- [ ] **T7: Precedence and `Settings`** (M)
+- [x] **T7: Precedence and `Settings`** (M)
   - Description: `Resolve`: flags > `DBCLI_*` env > file. One-way `read_only`. `Settings.ConfirmDestructive` from `[main]`. The `Settings` struct exactly as `SPEC-config.md` lists it (field names are used by `meta-commands`). Keys added by amendments (`theme`, `pager`, `output_format`, `null_string`, `auto_expand`, `prompt`, `row_limit`) as the spec lists them; `row_limit` is applied by interactive sessions only. `theme` is stored as a string and not validated here; `tui` validates it (T28).
   - Acceptance:
-    - [ ] Success 1: the precedence matrix passes for every setting except `read_only`, which has its own one-way test (a lower layer can turn it on, no layer can turn it off).
-    - [ ] Success 5: no `Settings` formatting and no error string contains the password.
+    - [x] Success 1: the precedence matrix passes for every setting except `read_only`, which has its own one-way test (a lower layer can turn it on, no layer can turn it off).
+    - [x] Success 5: no `Settings` formatting and no error string contains the password.
   - Verification: `go test -race -cover ./internal/config/...`
   - Dependencies: T6
   - Files: `internal/config/config.go`, `config_test.go`
 
-- [ ] **T8: Compatibility env, URL and passwords** (S)
+- [x] **T8: Compatibility env, URL and passwords** (S)
   - Description: `PG*` and `MYSQL_*` compatibility variables, `postgres://` and `mysql://` URL parsing, the Passwords section.
   - Acceptance:
-    - [ ] Success 7 (the `p%40ss` URL), Success 10 (`PGHOST` applies to `postgres` only, and never overrides a profile's host).
-    - [ ] The variable list is verified against the PostgreSQL and MySQL docs (the spec's open question), by the `docs` agent.
+    - [x] Success 7 (the `p%40ss` URL), Success 10 (`PGHOST` applies to `postgres` only, and never overrides a profile's host).
+    - [x] The variable list is verified against the PostgreSQL and MySQL docs (the spec's open question), by the `docs` agent.
   - Verification: `go test -race -cover ./internal/config/...`
   - Dependencies: T7
   - Files: `internal/config/config.go`, `config_test.go`
 
-- [ ] **T9: Table read and write** (S)
+- [x] **T9: Table read and write** (S)
   - Description: `ReadTable(path, table)` and `WriteTable(path, table, m) (backedUp bool, err error)` for `[named_queries]`.
   - Acceptance:
-    - [ ] Success 9 (the first `WriteTable` of a process makes `config.toml.bak` first and returns `backedUp`; other tables are unchanged when the file is re-read; a later write in the same process makes no new `.bak`).
-    - [ ] A missing default file reads as empty, and `WriteTable` creates it and its directory (0600 / 0700) with no `.bak`; a missing `--config` path is an error and is never created; a non-string value is an error naming file, table and key.
+    - [x] Success 9 (the first `WriteTable` of a process makes `config.toml.bak` first and returns `backedUp`; other tables are unchanged when the file is re-read; a later write in the same process makes no new `.bak`).
+    - [x] A missing default file reads as empty, and `WriteTable` creates it and its directory (0600 / 0700) with no `.bak`; a missing `--config` path is an error and is never created; a non-string value is an error naming file, table and key.
   - Verification: `go test -race -cover ./internal/config/...`
   - Dependencies: T6
   - Files: `internal/config/config.go`, `config_test.go`

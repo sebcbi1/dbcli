@@ -233,5 +233,5 @@ Only `main` calls `os.Getenv` and `os.Args`; `config` never does.
 
 ## Open Questions
 
-- Spike results (T6, 2026-12-09): BurntSushi/toml v1.6.0 is the latest tag; its `go.mod` says `go 1.18`; the README claims TOML v1.1.0 compatibility (a superset of 1.0); maintained (v1.6.0 is recent). Type errors name the line and the full key (`line 2 (last key "main.timing"): incompatible types`), syntax errors the line. Encoder behavior is checked by the `WriteTable` tests (T9).
-- Verify the compatibility variable list against the PostgreSQL and MySQL docs.
+- Spike results (T6, 2026-12-09): BurntSushi/toml v1.6.0 is the latest tag; its `go.mod` says `go 1.18`; the README claims TOML v1.1.0 compatibility (a superset of 1.0); maintained (v1.6.0 is recent). Type errors name the line and the full key (`line 2 (last key "main.timing"): incompatible types`), syntax errors the line. Encoder (T9): keys sorted, comments dropped, a `[profile]` parent header is written before `[profile.<name>]`, indentation off (`Indent = ""`); integers, booleans and escaped strings round-trip.
+- Compatibility variables verified (T8, docs agent, 2026-12-09): all ten exist as listed (libpq `libpq-envars.html`; MySQL 8.0 `environment-variables.html`). `MYSQL_PWD` is deprecated since MySQL 8.0 but still read. MySQL has no user or database variable (only `USER` on Windows), so none are read. libpq also has `PGSSLCERT` and `PGSSLKEY`; adding them is an "ask first" (open question).
