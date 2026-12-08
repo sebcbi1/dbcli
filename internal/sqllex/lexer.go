@@ -179,8 +179,9 @@ func dollar(s string, d Dialect) (Kind, int) {
 		return Param, n
 	}
 	if d == Postgres {
+		// A tag must close within the splitter's lookahead (PostgreSQL caps identifiers at 63 bytes anyway).
 		t := 1
-		for t < len(s) && (s[t] == '_' || isLetter(s[t]) || t > 1 && isDigit(s[t])) {
+		for t < len(s) && t < lookahead-1 && (s[t] == '_' || isLetter(s[t]) || t > 1 && isDigit(s[t])) {
 			t++
 		}
 		if t < len(s) && s[t] == '$' {

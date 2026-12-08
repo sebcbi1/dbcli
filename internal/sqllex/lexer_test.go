@@ -110,7 +110,7 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
-func checkRoundTrip(t *testing.T, src string, d Dialect) {
+func checkRoundTrip(t testing.TB, src string, d Dialect) {
 	t.Helper()
 	var b strings.Builder
 	for _, tok := range Tokenize(src, d) {
@@ -133,4 +133,15 @@ func FuzzTokenize(f *testing.F) {
 			checkRoundTrip(t, src, d)
 		}
 	})
+}
+
+func TestLongDollarTag(t *testing.T) {
+	long := "$" + strings.Repeat("a", 70) + "$ x $" + strings.Repeat("a", 70) + "$"
+	if got := toks(long, Postgres); got[0] != (tk{Op, "$"}) {
+		t.Fatalf("a tag past the lookahead must not be a tag: %v", got[0])
+	}
+	ok := "$" + strings.Repeat("a", 61) + "$ x $" + strings.Repeat("a", 61) + "$"
+	if got := toks(ok, Postgres); len(got) != 1 || got[0].k != String {
+		t.Fatalf("62-byte tag: %v", got)
+	}
 }

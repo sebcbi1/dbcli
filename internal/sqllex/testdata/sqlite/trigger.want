@@ -1,0 +1,6 @@
+"CREATE TEMP TRIGGER tr AFTER INSERT ON t\nBEGIN\n  UPDATE t SET n = CASE WHEN new.n > 0 THEN 1 ELSE 0 END WHERE id = new.id;\n  INSERT INTO log VALUES ('a;b');\nEND"
+"BEGIN"
+"SELECT [weird;name] FROM t"
+"COMMIT"
+"END"
+"SELECT 'open\n" open
