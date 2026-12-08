@@ -181,18 +181,18 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T1
   - Files: `testdata/compose.yml`, `testdata/pg-certs.sh`, `testdata/my-certs.sh`
 
-- [ ] **T17: PostgreSQL driver, unit** (M)
+- [x] **T17: PostgreSQL driver, unit** (M)
   - Description: `buildConfig`, environment isolation (`PG*` variables do not leak in), the TLS table, `IsAuthError`, read-only through `RuntimeParams`, `QueryExecModeExec`, `ValueHints` (BYTEA, FLOAT4), `InitSession` (`pg_backend_pid()`) and `Interrupt` (`pg_cancel_backend`). Pins pgx.
   - Acceptance:
-    - [ ] Success 1 with no server.
-    - [ ] pgx tag, Go minimum, `RuntimeParams` read-only passthrough and the missing-password error class confirmed and recorded in `SPEC-driver-postgres.md`.
-    - [ ] The driver registers itself.
-    - [ ] Statement coverage of `postgres.go` from unit tests alone is at least 85%.
+    - [x] Success 1 with no server.
+    - [x] pgx tag, Go minimum, `RuntimeParams` read-only passthrough and the missing-password error class confirmed and recorded in `SPEC-driver-postgres.md`.
+    - [x] The driver registers itself.
+    - [x] Statement coverage of `postgres.go` from unit tests alone is at least 85%.
   - Verification: `go test -race -cover ./internal/driver/postgres/...`
   - Dependencies: T11, T12
   - Files: `internal/driver/postgres/postgres.go`, `postgres_test.go`, `go.mod`, `go.sum`
 
-- [ ] **T18: PostgreSQL driver, integration** (M)
+- [x] **T18: PostgreSQL driver, integration** (M)
   - Acceptance: Success 2-8 on PostgreSQL 14 and the latest release: auth errors recognized, read-only fails with `25006`, the three verifying TLS modes pass and fail as listed, `Conn.Interrupt` during `pg_sleep(30)` fails with `57014` within 2 s and the same session (same pid, same `SET`) still works, directly and through an SSH tunnel, a directly cancelled context leaves the session dead with `ErrBadConn` (contrast test), DDL then `SELECT *` works on the same session, `a; b` is refused by `Query` and the pgx `Exec` result is recorded, and the type table is recorded in the spec.
   - Verification: `docker compose -f testdata/compose.yml up -d --wait && go test -tags integration ./internal/driver/postgres/...`
   - Dependencies: T14, T16, T17

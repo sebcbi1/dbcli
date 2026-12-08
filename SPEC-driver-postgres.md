@@ -165,4 +165,11 @@ func buildConfig(t connection.Target) (*pgx.ConnConfig, error) {
 
 ## Open Questions
 
-- **Confirm in the spike:** which pgx v5 release made `DeadlineContextWatcherHandler` the default (the contrast test above also catches a change), latest pgx tag and Go minimum, `default_transaction_read_only` passing through `RuntimeParams`, the missing-password error class, and the value-type table.
+- **Confirmed (T17, T18; 2026-12-09):**
+  - pgx **v5.13.0** (MIT), `go 1.25.0` in its go.mod; dbcli's `go 1.26.0` is unchanged. Transitive: pgpassfile, pgservicefile, puddle, x/text, x/sync.
+  - `DeadlineContextWatcherHandler` is the default in v5.13.0; `TestCancelContextKillsSession` pins it (the next call returns `driver.ErrBadConn`). Which release first made it the default was not looked up.
+  - `default_transaction_read_only` passes through `RuntimeParams`: `INSERT` fails with `25006` on 14.25 and 19.0; `SET default_transaction_read_only = off` lifts it.
+  - Missing password: the server answers `28P01` (a `PgError`), the same as a wrong one, so `IsAuthError` needs no extra error type.
+  - `Query("a; b")` is refused. **`Exec("a; b")` runs both:** pgx uses the simple protocol for `Exec` with no arguments (`conn.go`, `exec`). The read-only guard in `SPEC-sqllex.md` must not rely on the driver refusing multi-statement `Exec`; split first.
+  - Value-type table confirmed on PostgreSQL 19.0 as written above, plus: interval, inet, `int4[]` (`_INT4`) and `text[]` (`_TEXT`) → `string`; uuid → `string`; NULL → `nil`. Array type names are the `_`-prefixed internal names.
+  - Not run: Unix socket connection (the compose servers expose no socket to the host; `buildConfig` socket handling is unit-tested).
