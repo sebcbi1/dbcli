@@ -198,27 +198,27 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T14, T16, T17
   - Files: `internal/driver/postgres/integration_test.go`, `SPEC-driver-postgres.md`
 
-- [ ] **T19: MySQL / MariaDB driver, unit** (M)
+- [x] **T19: MySQL / MariaDB driver, unit** (M)
   - Description: `mysql.Config` built field by field (no DSN string), `IsAuthError` (1045), the TLS table, environment isolation, `InitSession` (`SET SESSION TRANSACTION READ ONLY`, `CONNECTION_ID()`), `Interrupt` (`KILL QUERY` on the pool), `MultiStatements=false`, `ValueHints`. Pins `go-sql-driver/mysql`.
   - Acceptance:
-    - [ ] Success 1 with no server.
-    - [ ] The "confirm in the spike" list in the spec is answered: tag and `NewConnector` signature, 1045 for wrong and empty passwords, IPv6 address form, `VerifyPeerCertificate` through `Config.TLS`.
-    - [ ] A third-party license note lists the MPL-2.0 dependency.
-    - [ ] Statement coverage of `mysql.go` is at least 85%, excluding `InitSession` and `Interrupt`.
+    - [x] Success 1 with no server.
+    - [x] The "confirm in the spike" list in the spec is answered: tag and `NewConnector` signature, 1045 for wrong and empty passwords, IPv6 address form, `VerifyPeerCertificate` through `Config.TLS`.
+    - [x] A third-party license note lists the MPL-2.0 dependency.
+    - [x] Statement coverage of `mysql.go` is at least 85%, excluding `InitSession` and `Interrupt`.
   - Verification: `go test -race -cover ./internal/driver/mysql/...`
   - Dependencies: T11, T12
   - Files: `internal/driver/mysql/mysql.go`, `mysql_test.go`, `THIRD_PARTY.md`, `go.mod`, `go.sum`
 
-- [ ] **T20: MySQL / MariaDB driver, integration** (M)
+- [x] **T20: MySQL / MariaDB driver, integration** (M)
   - Acceptance: Success 2-9 on MySQL 8.0, the latest MySQL, MariaDB 10.11 and the latest MariaDB: auth errors, read-only behavior recorded per server, TLS modes, `Conn.Interrupt` during `select sleep(30)` fails with 1317 within 2 s and the same `CONNECTION_ID()` still works (directly and through an SSH tunnel), DDL then `SELECT *`, a `utf8mb4` emoji round-trips, the type results are recorded in the spec.
   - Verification: `docker compose -f testdata/compose.yml up -d --wait && go test -tags integration ./internal/driver/mysql/...`
   - Dependencies: T14, T16, T19
   - Files: `internal/driver/mysql/integration_test.go`, `SPEC-driver-mysql.md`
 
 ### Checkpoint 5: after T20
-- [ ] `go test ./...` and `go test -tags integration ./internal/driver/...` pass.
-- [ ] Success 9 and 10 (cross-builds for linux/amd64, linux/arm64, darwin/arm64, windows/amd64) pass for every driver.
-- [ ] Review with the user before output starts.
+- [x] `go test ./...` and `go test -tags integration ./internal/driver/...` pass.
+- [x] Success 9 and 10 (cross-builds for linux/amd64, linux/arm64, darwin/arm64, windows/amd64) pass for every driver.
+- [ ] Review with the user before output starts. (Deferred: autonomous run; see `tasks/open-questions.md`.)
 
 ---
 

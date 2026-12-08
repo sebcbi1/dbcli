@@ -101,7 +101,7 @@ The library fetches the server's RSA key to send a `caching_sha2_password` passw
 
 ### Interrupt
 
-`Interrupt` runs `KILL QUERY <id>` on the pool (a second connection, which `connection` already allows to tunnel). The running statement then fails with MySQL error 1317 (query interrupted) and the session stays open. A "no such thread" error (1094) from a statement that finished first is ignored.
+`Interrupt` runs `KILL QUERY <id>` on the pool (a second connection, which `connection` already allows to tunnel). The running statement then fails with MySQL error 1317 (query interrupted) and the session stays open. `KILL QUERY` on an idle session succeeds; a "no such thread" error (1094) means the session is gone and is returned as an error.
 
 ### Auth errors
 
@@ -207,4 +207,15 @@ func buildConfig(t connection.Target) (*mysql.Config, error) {
 
 ## Open Questions
 
-- **Confirm in the spike:** latest library tag and the `NewConnector` signature, that wrong and empty passwords give 1045, the IPv6 address form, `VerifyPeerCertificate` through `Config.TLS`, MariaDB read-only behavior, `caching_sha2_password` over plain TCP, and `DatabaseTypeName` for DECIMAL, DATE and BIT.
+- **Confirmed (T19, T20; 2026-12-09)** on MySQL 8.0.46 and 26.10.0, MariaDB 10.11.20 and 13.1.2:
+  - go-sql-driver/mysql **v1.11.0**, `go 1.25.0`, license **MPL-2.0** (listed in `THIRD_PARTY.md`); adds `filippo.io/edwards25519` (BSD-3). `NewConnector(cfg *Config) (driver.Connector, error)`; it calls `cfg.normalize()`, which turns `TLSConfig = "preferred"` into skip-verify TLS with plaintext fallback.
+  - IPv6: `[::1]:3307` (unit test).
+  - Wrong and empty passwords both give 1045 on all four servers.
+  - `VerifyPeerCertificate` through `Config.TLS` is honored: `verify-ca` with the wrong CA fails; `verify-full` fails for `127.0.0.1` against a `localhost` certificate; `disable` fails against `require_secure_transport=ON`.
+  - Unset `ssl_mode` (`preferred`) uses TLS on MySQL 8.0, MySQL latest and MariaDB latest, and plaintext on MariaDB 10.11 (no TLS by default), so the fallback is exercised.
+  - Plain TCP (`disable`) logs in on all four. On MySQL this may have used the fast-auth cache warmed by earlier TLS logins, so the RSA-key path is not proven.
+  - Read-only (`SET SESSION TRANSACTION READ ONLY`): `INSERT`, `UPDATE`, `DELETE`, `CREATE TABLE`, `DROP TABLE`, `TRUNCATE` and `GRANT` all fail with 1792 (`25006`) on all four servers; `SET SESSION TRANSACTION READ WRITE` lifts it.
+  - Interrupt: `SELECT SLEEP(30)` alone returns 1 when killed (MySQL documents this), so the test uses `select 1 from dual where sleep(30) = 0`, which fails with 1317 within 2 s; the same `CONNECTION_ID()` and user variables survive, directly and through SSH. `KILL QUERY` on an idle session succeeds; on an unknown id it returns **1094, which `Interrupt` reports as "session gone"** (the earlier "ignore 1094" bullet was wrong: an idle session never gives 1094). Cancelling the context instead leaves the session returning `driver: bad connection`.
+  - Types (all four servers, text protocol): INT, BIGINT, TINYINT(1), YEAR → `int64`; **FLOAT → `float32`**; DOUBLE → `float64`; BIGINT UNSIGNED above MaxInt64 → `[]byte` (`UNSIGNED BIGINT`); everything else → `[]byte`. Names: `DECIMAL`, `DATE`, `DATETIME`, `TIMESTAMP`, `TIME`, `BIT`, `ENUM`, `SET`, `BLOB`, `BINARY`, `VARBINARY`, `VARCHAR`, `TEXT`, and `JSON` on MySQL but **`TEXT` on MariaDB** (JSON is a LONGTEXT alias there). The zero date reads as `0000-00-00`. NULL → `nil`.
+  - **BIT** arrives as raw bytes (`b'1010'` is the byte 0x0a), so `IsBinary` also lists `BIT` (printed as hex). Amends the ValueHints decision above.
+  - Not run: Unix socket and `mysql_native_password` users (MySQL 9+ removed the plugin).
