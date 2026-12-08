@@ -14,8 +14,8 @@ Success looks like: a query result appears as a fancy grid with right-aligned nu
 
 - `charm.land/bubbletea/v2` v2.2.0 (MIT, `go 1.26.0`). Approved.
 - `charm.land/bubbles/v2` v2.2.2: `viewport` (results viewer), `textinput` (prompts). Approved. The REPL does not use `textarea`: it has its own editor (`SPEC-repl.md`).
-- `charm.land/lipgloss/v2` v2.1.1: styles, the `table` package, and `lipgloss.Width` for display width. Approved.
-- `github.com/alecthomas/chroma/v2` v2.27.0 (MIT, `go 1.25`): the named syntax styles. Approved. It brings `github.com/dlclark/regexp2` v2.2.1 (MIT).
+- `charm.land/lipgloss/v2` v2.1.1 (MIT, `go 1.26.0`): styles, the `table` package, and `lipgloss.Width` for display width. Approved.
+- `github.com/alecthomas/chroma/v2` v2.27.0 (MIT, `go 1.25`): the named syntax styles. Approved. It brings `github.com/dlclark/regexp2/v2` v2.2.1 (MIT, `go 1.25`). Pinned in T28; `go.mod` stays `go 1.26.0`.
 - The v1 `github.com/charmbracelet/*` paths are not used.
 - `go-runewidth` is dropped: `lipgloss.Width` covers `table`, `fancy_grid` and the viewer.
 

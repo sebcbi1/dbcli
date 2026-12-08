@@ -290,11 +290,11 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ## Phase 7: tui (gated by Checkpoint 2)
 
-- [ ] **T28: Theme** (M)
+- [x] **T28: Theme** (M)
   - Description: `Theme`, mode resolution (`auto`, `dark`, `light`, `none`, any chroma style name, `NO_COLOR`), the chroma style roles, and `ShowControls` (the display-only control-character mapping used by `repl` and `highlighting`). Pins bubbletea, lipgloss and chroma.
   - Acceptance:
-    - [ ] Success 8: every theme value starts; an unknown name is a config error naming the value; `none` and `NO_COLOR` give no colour on a terminal but keep bold and underline. Versions and Go minimums recorded.
-    - [ ] `ShowControls`: C0 other than `\n` and `\t` to U+2400+c, DEL to U+2421, C1 and invalid UTF-8 to U+FFFD, one rune per column (table test).
+    - [x] Success 8: every theme value starts; an unknown name is a config error naming the value; `none` and `NO_COLOR` give no colour on a terminal but keep bold and underline. Versions and Go minimums recorded. (`NO_COLOR` is mapped to `none` by `main`, tested with T39/T41.)
+    - [x] `ShowControls`: C0 other than `\n` and `\t` to U+2400+c, DEL to U+2421, C1 and invalid UTF-8 to U+FFFD, one rune per column (table test).
   - Verification: `go test -race -cover ./internal/tui/...`
   - Dependencies: T5, T7
   - Files: `internal/tui/theme.go`, `controls.go`, `theme_test.go`, `go.mod`, `go.sum`
