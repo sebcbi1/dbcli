@@ -46,7 +46,7 @@ Resulting dependencies: `safety` depends on `sqllex` (classification); `completi
 ## Design
 
 ```go
-type Format int // Table, FancyGrid, CSV, JSON, Vertical
+type Format int // FormatFancyGrid, FormatTable, FormatCSV, FormatJSON, FormatVertical (prefixed: `Table` is the in-memory result type)
 
 type Options struct {
 	Format     Format

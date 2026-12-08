@@ -1,0 +1,10 @@
+-[ RECORD 1 ]
+v | line1\nline2\tx
+-[ RECORD 2 ]
+v | \x1b[31mred
+-[ RECORD 3 ]
+v | del\x7f c1\x85
+-[ RECORD 4 ]
+v | bad\xffutf8
+-[ RECORD 5 ]
+v | longlonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglong

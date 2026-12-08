@@ -1,0 +1,16 @@
+-[ RECORD 1 ]
+id    | 1
+name  | alice
+price | 12.50
+ok    | t
+born  | 2024-01-02
+at    | 2024-01-02 03:04:05.6+01
+raw   | \x00ff
+-[ RECORD 2 ]
+id    | 22
+name  | <null>
+price | 3
+ok    | f
+born  | <null>
+at    | 2024-01-02 03:04:05.6+01
+raw   | \x6162

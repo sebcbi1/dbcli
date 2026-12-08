@@ -224,7 +224,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ## Phase 5: output
 
-- [ ] **T21: Render core, table and vertical** (M)
+- [x] **T21: Render core, table and vertical** (M)
   - Description: `Render`, `Options`, `Info`, value formatting (NULL string, binary and float hints from `ValueHints`, ESC escaping on terminals, time), the row limit (stop reading at the limit and close the rows), `table` (psql style) and `vertical`. `Render` and `RenderTable` (over an in-memory `Table`, for `meta-commands`) read through one internal row source. `EscapeText` is exported (the terminal cell rule) for names printed outside a table.
   - Acceptance: `SPEC-output.md` Success 1 for `table` and `vertical` against golden files, Success 2 (an ESC value on a terminal is printed as text; to a file it is untouched), Success 6 (wide characters align), Success 9 for `table` and `vertical` (`RenderTable` equals `Render` for the same data).
   - Verification: `go test -race -cover ./internal/output/...`
