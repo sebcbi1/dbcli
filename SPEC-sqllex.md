@@ -264,6 +264,8 @@ Small functions over one scanner state. No package-level mutable state. The keyw
 
 1. **One statement per driver call.** The read-only guard is only as strong as the driver's refusal of a second statement in one call. Check for each driver: pgx `Query` in `QueryExecModeExec` rejects `a; b` (the extended protocol does; `QueryExecModeSimpleProtocol` does not, so `SPEC-driver-postgres.md` uses `QueryExecModeExec`). pgx `Exec` with no arguments always uses the simple protocol, whatever the default mode, and accepts `a; b` (a documentation check of `conn.go`; confirm in the spike). `execute` therefore uses `Exec` only for `INSERT`, `UPDATE`, `DELETE`, `MERGE` and `REPLACE`, which `safety` refuses under read-only, and a hidden second statement is still seen by the destructive scan, which reads the whole text; the MySQL `MultiStatements=false` setting; and modernc `Exec` with `;` in the text (whether it runs every statement in the string).
 
+   **Result (T4, modernc v1.64.0):** modernc runs every statement in the string, in both `Exec` and `Query`. The guard for SQLite therefore rests on `execute` sending one `Stmt` per call and, under `read_only`, on `mode=ro`, which SQLite enforces whatever the text holds. `SPEC-safety.md` was not reopened; whether it should be is an open question for the user.
+
 ## Decisions
 
 - Own lexer, stdlib only. Resolves the SPEC.md open question on the tokenizer.

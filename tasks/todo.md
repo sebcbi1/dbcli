@@ -38,12 +38,12 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ## Phase 1: De-risk (both spikes can run now, in parallel)
 
-- [ ] **T4: SQLite spike** (S) **blocks T15**
+- [x] **T4: SQLite spike** (S) **blocks T15**
   - Description: a throwaway program (outside the repo, in the scratchpad) against `modernc.org/sqlite`.
   - Acceptance, each result recorded in `SPEC-driver-sqlite.md` Open Questions:
-    - [ ] **Cancel:** after a context-cancelled long query (recursive CTE) on a pinned `*sql.Conn`, the same connection still answers `select 1`. If not, **stop** and bring the options (wait for a fixed version, or use the raw connection) to the user.
-    - [ ] **Multi-statement:** whether `Exec("select 1; select 2")` runs both. Recorded in `SPEC-sqllex.md` spike 1. If it runs both, reopen `SPEC-safety.md` before T32.
-    - [ ] Latest tag and Go minimum, default open flags, `busy_timeout` default, `foreign_keys` default, value types and `DatabaseTypeName`, the Windows `file:` form.
+    - [x] **Cancel:** after a context-cancelled long query (recursive CTE) on a pinned `*sql.Conn`, the same connection still answers `select 1`. If not, **stop** and bring the options (wait for a fixed version, or use the raw connection) to the user.
+    - [x] **Multi-statement:** whether `Exec("select 1; select 2")` runs both. Recorded in `SPEC-sqllex.md` spike 1. If it runs both, reopen `SPEC-safety.md` before T32.
+    - [x] Latest tag and Go minimum, default open flags, `busy_timeout` default, `foreign_keys` default, value types and `DatabaseTypeName`, the Windows `file:` form.
   - Verification: `go run` the program; paste the output into the spec.
   - Dependencies: T1
   - Files: spec edits only (`SPEC-driver-sqlite.md`, `SPEC-sqllex.md`)

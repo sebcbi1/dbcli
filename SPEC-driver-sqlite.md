@@ -160,5 +160,12 @@ Everything runs in plain `go test`, on the Linux, macOS and Windows CI runners.
 
 ## Open Questions
 
-- **Cancel fallback:** unanswered. If the connection breaks on cancel, implementation stops and the options (wait for a fixed version, or use the raw connection) come back to you.
-- **Confirm in the spike:** latest tag and Go minimum, default open flags, whether `busy_timeout` defaults to 0, the value types and `DatabaseTypeName`, the Windows `file:` form, and whether `foreign_keys` defaults to off in this library.
+Spike T4 ran on 2026-12-09 (linux/amd64, Go 1.27.4) against `modernc.org/sqlite v1.64.0`.
+
+- **Cancel: passes.** A recursive CTE on a pinned `*sql.Conn`, cancelled after 200 ms, returns at 200 ms. The same connection then answers `select 1`, a temp table made before is intact, and for the shared `:memory:` form the pool still sees the data. The error is the context's error (`context deadline exceeded` / `context canceled`), **not** a `*sqlite.Error` with code 9: callers detect an interrupt by the context error. No fallback is needed.
+- **Version:** latest v1.64.0, `go 1.26.0` in its `go.mod` (matches ours), bundled SQLite 3.54.1. License: BSD-3-Clause (`LICENSE`, plus `LICENSE-SQLITE` public domain).
+- **Defaults without pragmas:** `busy_timeout` 0, `foreign_keys` 0, `journal_mode` unchanged (`delete` for a new file).
+- **Value types:** INTEGER → `int64`, REAL → `float64`, TEXT → `string`, BLOB → `[]byte`, NULL → `nil`, BOOLEAN → `int64`, an expression → `int64` with empty `DatabaseTypeName`. `DatabaseTypeName` is the upper-cased declared type.
+- **Deviation (open question for the user):** a TEXT value in a column declared `DATE`, `DATETIME` or `TIMESTAMP` that parses as a time arrives as **`time.Time`**, whatever the DSN says (`rows.go`, no option disables it; `_texttotime` only widens it to typeless columns). An integer in such a column stays `int64`. Implemented as a shortcut: such values print through `output`'s `time.Time` formatting, so the stored text form is not preserved exactly. Options: accept; or wrap the driver's rows to re-format; or patch upstream.
+- **Multi-statement:** `Exec("a; b; c")` runs every statement, and so does `Query("select 1; insert …")` (the insert ran). See `SPEC-sqllex.md` spike 1.
+- **Windows `file:` form:** not run (no Windows machine); stays on the Windows CI runner.
