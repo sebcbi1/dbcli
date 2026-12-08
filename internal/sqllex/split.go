@@ -34,6 +34,10 @@ type Splitter struct {
 // enough for a dollar-quote tag or a multi-character terminator.
 const lookahead = 64
 
+// peek is how far scan looks past the end of a token: an exponent sign and
+// digit, a comment start after an operator, one UTF-8 rune.
+const peek = 4
+
 func NewSplitter(r io.Reader, env Env) *Splitter { return &Splitter{r: r, env: env} }
 
 // Env returns the environment after the statements read so far.
@@ -114,8 +118,8 @@ func (s *Splitter) Next() (Stmt, error) {
 			}
 		}
 		k, n := scan(rest, d)
-		if n == len(rest) && !s.eof {
-			s.fill() // the token may go on past what has been read
+		if len(rest)-n < peek && !s.eof {
+			s.fill() // the token, or what scan peeked at after it, may go on past what has been read
 			continue
 		}
 		switch k {

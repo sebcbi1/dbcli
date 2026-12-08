@@ -196,3 +196,20 @@ func BenchmarkSplit(b *testing.B) {
 		split(b, strings.NewReader(src), Env{Dialect: Postgres})
 	}
 }
+
+// TestStreamingPeek covers tokens that end where scan still looks past them.
+func TestStreamingPeek(t *testing.T) {
+	for _, c := range []struct {
+		src string
+		d   Dialect
+	}{
+		{strings.Repeat("1", 63) + "e5;", Postgres},
+		{strings.Repeat("1", 62) + "e+5;", Postgres},
+		{"x" + strings.Repeat("+", 62) + "--c\n;", MySQL},
+		{"x" + strings.Repeat("+", 62) + "/* c */;", Postgres},
+		{strings.Repeat("a", 62) + "é;", SQLite},
+		{strings.Repeat(" ", 62) + "E'a\\'';", Postgres},
+	} {
+		checkSplit(t, c.src, Env{Dialect: c.d})
+	}
+}
