@@ -5,6 +5,7 @@ package output
 import (
 	"bytes"
 	"context"
+	"io"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -82,5 +83,52 @@ func TestRowLimitOnTenMillionRows(t *testing.T) {
 				t.Fatalf("select 1 after the limit: %v", err)
 			}
 		})
+	}
+}
+
+// closesAfter fails like a quit pager once n bytes were written.
+type closesAfter struct{ n int }
+
+func (c *closesAfter) Write(p []byte) (int, error) {
+	if c.n <= 0 {
+		return 0, io.ErrClosedPipe
+	}
+	c.n -= len(p)
+	return len(p), nil
+}
+
+// TestPagerQuitStopsQuery is Success 5 on a live server: quitting the pager
+// while CSV streams interrupts the statement instead of draining it.
+func TestPagerQuitStopsQuery(t *testing.T) {
+	ctx := context.Background()
+	conn, err := connection.Connect(ctx, config.Settings{Driver: "postgres", Host: "127.0.0.1", Port: 54399,
+		User: "dbcli", Password: "dbcli-test-pw", Database: "dbcli", ConnectTimeout: 10}, nil)
+	if err != nil {
+		t.Fatalf("Connect: %v", err)
+	}
+	defer conn.Close()
+	start := time.Now()
+	stmtCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	rows, err := conn.Session.QueryContext(stmtCtx, "select n from generate_series(1, 10000000) n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stops := 0
+	info, err := Render(&closesAfter{n: 64 << 10}, rows, Options{Format: FormatCSV, Stop: func() {
+		stops++
+		if err := conn.Interrupt(ctx, cancel); err != nil {
+			t.Errorf("Interrupt: %v", err)
+		}
+	}})
+	if err != nil || stops != 1 {
+		t.Fatalf("Render: %v, stops %d, rows %d", err, stops, info.Rows)
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("took %v, want under 2s", d)
+	}
+	var one int
+	if err := conn.Session.QueryRowContext(ctx, "select 1").Scan(&one); err != nil || one != 1 {
+		t.Fatalf("select 1 after the pager quit: %v", err)
 	}
 }

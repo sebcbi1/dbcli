@@ -73,9 +73,10 @@ type source struct {
 // close error is then dropped, because a successful interrupt makes the
 // driver report a cancelled statement and the caller sees a failed one itself.
 func Render(w io.Writer, rows *sql.Rows, o Options) (info Info, err error) {
+	stopped, done := false, false
 	defer func() {
 		cerr := rows.Close()
-		if err == nil && !info.Truncated {
+		if err == nil && !info.Truncated && !stopped {
 			err = cerr
 		}
 	}()
@@ -98,6 +99,7 @@ func Render(w io.Writer, rows *sql.Rows, o Options) (info Info, err error) {
 			return nil, io.EOF
 		}
 		if !rows.Next() {
+			done = true
 			if err := rows.Err(); err != nil {
 				return nil, err
 			}
@@ -115,6 +117,13 @@ func Render(w io.Writer, rows *sql.Rows, o Options) (info Info, err error) {
 		return row, nil
 	}
 	err = render(w, src, o, &info)
+	if isClosedPipe(err) { // the user quit the pager early
+		err = nil
+		if !done && !info.Truncated && o.Stop != nil {
+			stopped = true
+			o.Stop() // otherwise Close would drain the rest of the result
+		}
+	}
 	return info, err
 }
 
@@ -134,6 +143,9 @@ func RenderTable(w io.Writer, t Table, o Options) (Info, error) {
 	}
 	o.RowLimit, o.Stop = 0, nil
 	err := render(w, src, o, &info)
+	if isClosedPipe(err) {
+		err = nil
+	}
 	return info, err
 }
 
@@ -149,9 +161,6 @@ func render(w io.Writer, src source, o Options, info *Info) error {
 	default:
 		// shortcut: fancy_grid needs the lipgloss table and the tui border; lands with T30.
 		return fmt.Errorf("output format %d not implemented", o.Format)
-	}
-	if isClosedPipe(err) { // the user quit the pager early
-		return nil
 	}
 	return err
 }

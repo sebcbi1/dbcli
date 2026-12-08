@@ -131,3 +131,12 @@ func TestClosedPagerIsNotAnError(t *testing.T) {
 		t.Fatal("isClosedPipe")
 	}
 }
+
+// A pager quit after the last row was read must not interrupt anything.
+func TestClosedPipeAfterLastRowNoStop(t *testing.T) {
+	stops := 0
+	d := &fakeData{cols: []string{"a"}, types: []string{"TEXT"}, rows: [][]sqldriver.Value{{"x"}}}
+	if _, err := Render(closedPipe{}, query(t, d), Options{Format: FormatCSV, Stop: func() { stops++ }}); err != nil || stops != 0 {
+		t.Fatalf("err %v, stops %d", err, stops)
+	}
+}

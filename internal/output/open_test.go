@@ -144,9 +144,13 @@ func TestPager(t *testing.T) {
 		w, _ := Open("", bin+" quit", true)
 		d := &fakeData{cols: []string{"n"}, types: []string{"INT8"}, n: 200000,
 			gen: func(i int) []sqldriver.Value { return []sqldriver.Value{int64(i)} }}
-		info, err := Render(w, query(t, d), Options{Format: FormatCSV})
+		stops := 0
+		info, err := Render(w, query(t, d), Options{Format: FormatCSV, Stop: func() { stops++ }})
 		if err != nil {
 			t.Fatalf("Render: %v", err)
+		}
+		if stops != 1 || d.read.Load() > 100000 {
+			t.Fatalf("Stop called %d times, %d of %d rows read: the rest must not be drained", stops, d.read.Load(), d.n)
 		}
 		if err := w.Close(); err != nil {
 			t.Fatalf("Close: %v", err)
