@@ -152,14 +152,13 @@ func RenderTable(w io.Writer, t Table, o Options) (Info, error) {
 func render(w io.Writer, src source, o Options, info *Info) error {
 	var err error
 	switch o.Format {
-	case FormatTable, FormatVertical:
+	case FormatFancyGrid, FormatTable, FormatVertical:
 		err = renderTable(w, src, o, info)
 	case FormatCSV:
 		err = renderCSV(w, src, o)
 	case FormatJSON:
 		err = renderJSON(w, src, o)
 	default:
-		// shortcut: fancy_grid needs the lipgloss table and the tui border; lands with T30.
 		return fmt.Errorf("output format %d not implemented", o.Format)
 	}
 	return err

@@ -177,7 +177,7 @@ internal/tui/prompt.go       Prompter, Confirm
 internal/tui/controls.go     ShowControls
 internal/tui/viewer.go       results viewer
 internal/tui/*_test.go       model tests (Update and View, no real terminal)
-internal/output/grid.go      fancy_grid via lipgloss/table
+internal/output/table.go     fancy_grid: the table writer with the grid border (T30)
 internal/output/testdata/    golden files for fancy_grid and plain formats
 ```
 

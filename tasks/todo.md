@@ -306,7 +306,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T28
   - Files: `internal/tui/prompt.go`, `prompt_test.go`
 
-- [ ] **T30: Fancy grid and the plain goldens** (M)
+- [x] **T30: Fancy grid and the plain goldens** (M)
   - Description: `internal/output/grid.go` with a `lipgloss` custom border (`╒═╤═╕`), right-aligned numbers, `output.Styles`, and the default `output_format = fancy_grid`.
   - Acceptance: Success 1 (the grid matches its golden file), `SPEC-output.md` Success 9 for `fancy_grid` (`RenderTable` equals `Render`), 2 (`table` is unchanged), 7 (output to a non-terminal or `\o file` has no `0x1b` byte and matches the plain goldens, for both formats).
   - Verification: `go test -race -cover ./internal/output/... ./internal/tui/...`

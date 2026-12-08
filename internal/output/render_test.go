@@ -10,11 +10,14 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"charm.land/lipgloss/v2"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
@@ -144,7 +147,7 @@ func cases() map[string]*fakeData {
 
 func TestGolden(t *testing.T) {
 	for name, d := range cases() {
-		for fname, f := range map[string]Format{"table": FormatTable, "vertical": FormatVertical} {
+		for fname, f := range map[string]Format{"table": FormatTable, "vertical": FormatVertical, "fancy_grid": FormatFancyGrid} {
 			t.Run(name+"."+fname, func(t *testing.T) {
 				var buf bytes.Buffer
 				o := Options{Format: f, NullText: "<null>", Footer: true, Hints: pgHints{}}
@@ -178,7 +181,7 @@ func toTable(d *fakeData) Table {
 
 func TestRenderTableEqualsRender(t *testing.T) {
 	for name, d := range cases() {
-		for _, f := range []Format{FormatTable, FormatVertical} {
+		for _, f := range []Format{FormatTable, FormatVertical, FormatFancyGrid} {
 			o := Options{Format: f, NullText: "∅", Footer: true}
 			var a, b bytes.Buffer
 			if _, err := Render(&a, query(t, d), o); err != nil {
@@ -296,8 +299,44 @@ func TestValueFormatting(t *testing.T) {
 	}
 }
 
-func TestFancyGridNotYet(t *testing.T) {
-	if _, err := RenderTable(io.Discard, Table{Columns: []string{"a"}}, Options{Format: FormatFancyGrid}); err == nil {
-		t.Fatal("fancy grid rendered before T30")
+var ansi = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+
+func TestFancyGridStyles(t *testing.T) {
+	d := cases()["basic"]
+	plain := Options{Format: FormatFancyGrid, NullText: "<null>", Footer: true, Hints: pgHints{}}
+	var a, b bytes.Buffer
+	if _, err := Render(&a, query(t, d), plain); err != nil {
+		t.Fatal(err)
+	}
+	if bytes.IndexByte(a.Bytes(), 0x1b) >= 0 {
+		t.Fatal("zero Styles wrote an escape byte")
+	}
+	red := lipgloss.NewStyle().Foreground(lipgloss.Color("#ff0000"))
+	styled := plain
+	styled.Styles = Styles{Border: red, Header: red.Bold(true), Null: red.Italic(true), Number: red, String: red}
+	if _, err := Render(&b, query(t, d), styled); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"\x1b[1;38;2;255;0;0mid", "\x1b[3;38;2;255;0;0m<null>", "\x1b[38;2;255;0;0m╒"} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("styled grid lacks %q:\n%s", want, b.String())
+		}
+	}
+	if got := ansi.ReplaceAllString(b.String(), ""); got != a.String() {
+		t.Errorf("styled grid without escapes differs from plain:\n%s\n%s", got, a.String())
+	}
+	var c bytes.Buffer
+	styled.Format = FormatTable
+	Render(&c, query(t, d), styled)
+	if bytes.IndexByte(c.Bytes(), 0x1b) >= 0 {
+		t.Error("the psql table must stay unstyled")
+	}
+}
+
+func TestFancyGridAutoExpand(t *testing.T) {
+	var buf bytes.Buffer
+	Render(&buf, query(t, cases()["basic"]), Options{Format: FormatFancyGrid, AutoExpand: true, Width: 40})
+	if !strings.HasPrefix(buf.String(), "-[ RECORD 1 ]") {
+		t.Errorf("a grid wider than the terminal must expand:\n%s", &buf)
 	}
 }

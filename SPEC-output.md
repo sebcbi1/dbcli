@@ -113,7 +113,7 @@ Read at most `RowLimit` rows. If one more row exists, set `Truncated`, call `Sto
 
 ### Fancy grid
 
-Rendered with `lipgloss/table` and the border from `SPEC-tui.md`: `║` columns, `╒═╤╕` top, `╞═╪╡` under the header, `╘═╧╛` bottom. Numbers right-aligned, other values left-aligned, NULL as `null_string`, the same escape rules as table. Natural width: no truncation and no wrapping, so a wide result is handled by the viewer or the pager, not here. Like table, it buffers all rows (widths need them), so `row_limit` applies.
+Rendered by the same writer as table, with the border from `SPEC-tui.md` (amended in T30: not `lipgloss/table`, whose width and wrap rules would differ from table's): `│` columns, `╒═╤╕` top, `╞═╪╡` under the header, `╘═╧╛` bottom. Numbers right-aligned, other values left-aligned, NULL as `null_string`, the same escape rules as table. Natural width: no truncation and no wrapping, so a wide result is handled by the viewer or the pager, not here. Like table, it buffers all rows (widths need them), so `row_limit` applies.
 
 ```go
 // Styles are the lipgloss styles used on a terminal; the zero value prints no colour.

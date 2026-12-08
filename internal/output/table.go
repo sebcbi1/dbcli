@@ -10,12 +10,24 @@ import (
 )
 
 type cell struct {
-	text  string
-	right bool
+	text        string
+	right, null bool
 }
 
-// renderTable writes the psql-style table or vertical records. Both need every
-// row to measure widths.
+// border is a table frame: top, header separator and bottom lines, each as
+// left, middle, right and fill; then the column rule.
+type border struct {
+	top, sep, bot [4]string
+	v             string
+}
+
+var (
+	psqlBorder = border{[4]string{"+", "+", "+", "-"}, [4]string{"|", "+", "|", "-"}, [4]string{"+", "+", "+", "-"}, "|"}
+	gridBorder = border{[4]string{"╒", "╤", "╕", "═"}, [4]string{"╞", "╪", "╡", "═"}, [4]string{"╘", "╧", "╛", "═"}, "│"}
+)
+
+// renderTable writes the fancy grid, the psql-style table or vertical records.
+// All need every row to measure widths.
 // shortcut: table buffers every row when the limit is 0, add a streaming mode with fixed widths when someone needs it.
 func renderTable(w io.Writer, src source, o Options, info *Info) error {
 	var rows [][]cell
@@ -30,10 +42,10 @@ func renderTable(w io.Writer, src source, o Options, info *Info) error {
 		row := make([]cell, len(vals))
 		for i, v := range vals {
 			if v == nil {
-				row[i] = cell{text: EscapeText(o.NullText)}
+				row[i] = cell{text: EscapeText(o.NullText), null: true}
 				continue
 			}
-			row[i] = cell{EscapeText(formatValue(v, src.cols[i].typ, o.Hints)), isNumeric(v, src.cols[i].typ)}
+			row[i] = cell{text: EscapeText(formatValue(v, src.cols[i].typ, o.Hints)), right: isNumeric(v, src.cols[i].typ)}
 		}
 		rows = append(rows, row)
 	}
@@ -43,10 +55,13 @@ func renderTable(w io.Writer, src source, o Options, info *Info) error {
 	}
 	bw := bufio.NewWriter(w)
 	vertical := o.Format == FormatVertical || (o.AutoExpand && o.Width > 0 && tableWidth(names, rows) > o.Width)
-	if vertical {
+	switch {
+	case vertical:
 		writeVertical(bw, names, rows)
-	} else {
-		writeTable(bw, names, rows)
+	case o.Format == FormatTable:
+		writeTable(bw, names, rows, psqlBorder, Styles{}) // psql output stays plain
+	default:
+		writeTable(bw, names, rows, gridBorder, o.Styles)
 	}
 	if o.Footer {
 		if !vertical {
@@ -92,7 +107,7 @@ func pad(s string, w int, right bool) string {
 	return s + gap
 }
 
-func writeTable(w *bufio.Writer, names []string, rows [][]cell) {
+func writeTable(w *bufio.Writer, names []string, rows [][]cell, b border, st Styles) {
 	if len(names) == 0 {
 		return
 	}
@@ -107,31 +122,39 @@ func writeTable(w *bufio.Writer, names []string, rows [][]cell) {
 			}
 		}
 	}
-	line := func(edge, mid string) {
-		w.WriteString(edge)
+	line := func(l [4]string) {
+		var s strings.Builder
+		s.WriteString(l[0])
 		for i, cw := range ws {
 			if i > 0 {
-				w.WriteString(mid)
+				s.WriteString(l[1])
 			}
-			w.WriteString(strings.Repeat("-", cw+2))
+			s.WriteString(strings.Repeat(l[3], cw+2))
 		}
-		w.WriteString(edge + "\n")
+		w.WriteString(st.Border.Render(s.String()+l[2]) + "\n")
 	}
-	line("+", "+")
-	w.WriteString("|")
+	v := st.Border.Render(b.v)
+	line(b.top)
+	w.WriteString(v)
 	for i, n := range names {
-		w.WriteString(" " + pad(n, ws[i], right[i]) + " |")
+		w.WriteString(" " + pad(st.Header.Render(n), ws[i], right[i]) + " " + v)
 	}
 	w.WriteString("\n")
-	line("|", "+")
+	line(b.sep)
 	for _, r := range rows {
-		w.WriteString("|")
+		w.WriteString(v)
 		for i, c := range r {
-			w.WriteString(" " + pad(c.text, ws[i], c.right) + " |")
+			cs := st.String
+			if c.null {
+				cs = st.Null
+			} else if c.right {
+				cs = st.Number
+			}
+			w.WriteString(" " + pad(cs.Render(c.text), ws[i], c.right) + " " + v)
 		}
 		w.WriteString("\n")
 	}
-	line("+", "+")
+	line(b.bot)
 }
 
 func writeVertical(w *bufio.Writer, names []string, rows [][]cell) {
