@@ -299,7 +299,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T5, T7
   - Files: `internal/tui/theme.go`, `controls.go`, `theme_test.go`, `go.mod`, `go.sum`
 
-- [ ] **T29: Prompts** (M)
+- [x] **T29: Prompts** (M)
   - Description: `Prompter(Theme)` and `Confirm(Theme, question)`, with model tests (`Update` and `View`, no real terminal). `Confirm` serves connection prompts and non-interactive on a TTY; the REPL confirms inline (`SPEC-repl.md`).
   - Acceptance: Success 4 (the password is masked in `View()` and returned on Enter; Esc or Ctrl+C returns `ErrCanceled`), Success 5 (only `y` is yes; Enter is no).
   - Verification: `go test -race -cover ./internal/tui/...`
