@@ -107,44 +107,44 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Files: `internal/config/config.go`, `config_test.go`
 
 ### Checkpoint 3: after T9
-- [ ] All ten config criteria pass and statement coverage is at least 90% (`SPEC-config.md`).
-- [ ] `SPEC-config.md` Open Questions are closed.
+- [x] All ten config criteria pass and statement coverage is at least 90% (`SPEC-config.md`).
+- [x] `SPEC-config.md` Open Questions are closed.
 
 ---
 
 ## Phase 3: connection
 
-- [ ] **T10: Registry, `Connect` and validation, with a fake driver** (M)
+- [x] **T10: Registry, `Connect` and validation, with a fake driver** (M)
   - Description: the `Driver` interface, `Register`, `Lookup`, `Connect` through steps 1 to 6, defaults, validation, redaction and the connect timeout.
   - Acceptance: Success 1 (registry, duplicate panics, unknown driver lists names), 2 (`ssh_*` and `ssl_*` keys on a non-network driver), 3 (host and port defaults, network drivers only), 6 (no error contains the password, plain or URL-encoded), 8 (timeout error names `host:port`), 10 (`ReadOnly` reaches `Driver.Open` unchanged).
   - Verification: `go test -race -cover ./internal/connection/...`
   - Dependencies: T7
   - Files: `internal/connection/registry.go`, `connection.go`, `connection_test.go`
 
-- [ ] **T11: TLS** (S)
+- [x] **T11: TLS** (S)
   - Acceptance: Success 4: all six `ssl_mode` values and the unset case, `require` plus `ssl_ca` acting as `verify-ca`, `ServerName` equal to the original host when tunnelled.
   - Verification: `go test -race ./internal/connection/...`
   - Dependencies: T10
   - Files: `internal/connection/tls.go`, `tls_test.go`
 
-- [ ] **T12: Session, pool and Interrupt** (M)
+- [x] **T12: Session, pool and Interrupt** (M)
   - Description: `Conn{Session, DB, Driver, SessionID}`, `MaxOpenConns(3)`, `SessionDriver` and `InitSession`, `Conn.Interrupt`, the `ValueHints` interface.
   - Acceptance:
-    - [ ] Success 9: three statements on `Session` open one connection; a `DB` query during an open `Session` result set does not block; a dropped session returns an `ErrBadConn` error and never reconnects.
-    - [ ] Success 11: a plain driver's `Interrupt` calls the `CancelFunc` once; a `SessionDriver` calls its own `Interrupt` with the stored id and never the `CancelFunc`; `InitSession` runs once; an `InitSession` error closes everything.
-    - [ ] The pool allows 3 connections (a test opens session, load and interrupt together).
+    - [x] Success 9: three statements on `Session` open one connection; a `DB` query during an open `Session` result set does not block; a dropped session returns an `ErrBadConn` error and never reconnects.
+    - [x] Success 11: a plain driver's `Interrupt` calls the `CancelFunc` once; a `SessionDriver` calls its own `Interrupt` with the stored id and never the `CancelFunc`; `InitSession` runs once; an `InitSession` error closes everything.
+    - [x] The pool allows 3 connections (a test opens session, load and interrupt together).
   - Verification: `go test -race -cover ./internal/connection/...`
   - Dependencies: T10
   - Files: `internal/connection/connection.go`, `registry.go`, `connection_test.go`
 
-- [ ] **T13: Password prompt flow** (S)
+- [x] **T13: Password prompt flow** (S)
   - Description: after an auth failure with an empty password and a non-nil prompter, prompt once and retry. Tested with a fake prompter. Does not write `cmd/dbcli/prompt.go`: `cmd/dbcli` passes `tui.Prompter` (`SPEC-connection.md` amended).
   - Acceptance: Success 5: the prompt runs only then, at most once, a nil prompter never prompts, and the prompted password is not retained.
   - Verification: `go test -race ./internal/connection/...`
   - Dependencies: T12
   - Files: `internal/connection/connection.go`, `connection_test.go`
 
-- [ ] **T14: SSH tunnel** (M)
+- [x] **T14: SSH tunnel** (M)
   - Description: local port forward through `x/crypto/ssh`, `known_hosts` trust on first use, keys and agent. Tests use an in-process SSH server and a TCP echo target.
   - Acceptance: Success 7: a forward carries data; two concurrent forwards both do; `Conn.Close` closes the tunnel; an unknown host key is added only after `yes` (refused with `no` or a nil prompter); a changed key is refused without prompting; an encrypted key works with and without a passphrase; no key and no agent gives an error.
   - Verification: `go test -race -cover ./internal/connection/...`
@@ -152,31 +152,31 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Files: `internal/connection/ssh.go`, `ssh_test.go`, `go.mod`, `go.sum`
 
 ### Checkpoint 4: after T14
-- [ ] Success 1-11 of `SPEC-connection.md` pass with the fake driver; Success 12 (cross-build) passes.
-- [ ] Statement coverage of `internal/connection` is at least 85% (`SPEC-connection.md`).
+- [x] Success 1-11 of `SPEC-connection.md` pass with the fake driver; Success 12 (cross-build) passes.
+- [x] Statement coverage of `internal/connection` is at least 85% (`SPEC-connection.md`).
 
 ---
 
 ## Phase 4: drivers
 
-- [ ] **T15: SQLite driver** (M)
+- [x] **T15: SQLite driver** (M)
   - Description: `buildDSN`, the `file:` form with special characters, `create`, read-only (`mode=ro`), `:memory:` with shared cache, pragmas, reworded errors, `ValueHints`. Pins `modernc.org/sqlite`.
   - Acceptance:
-    - [ ] Success 1-5 and 7-9 of `SPEC-driver-sqlite.md`. Success 6 (same session works after a cancelled query, through `Conn.Interrupt`) repeats T4's result as a test.
-    - [ ] The `ATTACH` and WAL read-only cases are recorded.
-    - [ ] One test and one line in the spec for `ValueHints` (every `[]byte` is binary).
-    - [ ] `a; b` behavior from T4 has a test.
-    - [ ] The driver registers itself with `connection.Register`.
-    - [ ] Statement coverage of `sqlite.go` is at least 85%.
+    - [x] Success 1-5 and 7-9 of `SPEC-driver-sqlite.md`. Success 6 (same session works after a cancelled query, through `Conn.Interrupt`) repeats T4's result as a test.
+    - [x] The `ATTACH` and WAL read-only cases are recorded.
+    - [x] One test and one line in the spec for `ValueHints` (every `[]byte` is binary).
+    - [x] `a; b` behavior from T4 has a test.
+    - [x] The driver registers itself with `connection.Register`.
+    - [x] Statement coverage of `sqlite.go` is at least 85%.
   - Verification: `go test -race -cover ./internal/driver/sqlite/...`, then the same on macOS and Windows in CI.
   - Dependencies: T4, T12
   - Files: `internal/driver/sqlite/sqlite.go`, `sqlite_test.go`, `go.mod`, `go.sum`
 
-- [ ] **T16: Compose stack and certificates** (M)
+- [x] **T16: Compose stack and certificates** (M)
   - Description: `testdata/compose.yml` with `pg-oldest` (14), `pg-latest`, `pg-tls`, `my-oldest` (8.0), `my-latest`, `maria-oldest` (10.11), `maria-latest`, `my-tls`; the two cert scripts. Runs locally with Docker; it does not depend on CI.
   - Acceptance:
-    - [ ] `docker compose -f testdata/compose.yml up -d --wait` brings every service to healthy.
-    - [ ] The cert scripts are idempotent and produce a CA and a server cert per TLS service.
+    - [x] `docker compose -f testdata/compose.yml up -d --wait` brings every service to healthy.
+    - [x] The cert scripts are idempotent and produce a CA and a server cert per TLS service.
   - Verification: run the compose command; `docker compose ps`.
   - Dependencies: T1
   - Files: `testdata/compose.yml`, `testdata/pg-certs.sh`, `testdata/my-certs.sh`

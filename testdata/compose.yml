@@ -1,0 +1,75 @@
+# Integration databases. Run the cert scripts first:
+#   testdata/pg-certs.sh && testdata/my-certs.sh
+#   docker compose -f testdata/compose.yml up -d --wait
+# Test-only credentials: user dbcli, password dbcli-test-pw, database dbcli.
+x-pg: &pg
+  environment:
+    POSTGRES_USER: dbcli
+    POSTGRES_PASSWORD: dbcli-test-pw
+    POSTGRES_DB: dbcli
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U dbcli -d dbcli"]
+    interval: 2s
+    timeout: 5s
+    retries: 30
+x-my: &my
+  environment:
+    MYSQL_ROOT_PASSWORD: dbcli-test-pw
+    MYSQL_USER: dbcli
+    MYSQL_PASSWORD: dbcli-test-pw
+    MYSQL_DATABASE: dbcli
+  healthcheck:
+    test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -pdbcli-test-pw --silent"]
+    interval: 2s
+    timeout: 5s
+    retries: 60
+x-maria: &maria
+  environment:
+    MARIADB_ROOT_PASSWORD: dbcli-test-pw
+    MARIADB_USER: dbcli
+    MARIADB_PASSWORD: dbcli-test-pw
+    MARIADB_DATABASE: dbcli
+  healthcheck:
+    test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -uroot -pdbcli-test-pw --silent"]
+    interval: 2s
+    timeout: 5s
+    retries: 60
+
+services:
+  pg-oldest:
+    <<: *pg
+    image: postgres:14
+    ports: ["127.0.0.1:54314:5432"]
+  pg-latest:
+    <<: *pg
+    image: postgres:latest
+    ports: ["127.0.0.1:54399:5432"]
+  pg-tls:
+    <<: *pg
+    image: postgres:latest
+    ports: ["127.0.0.1:54398:5432"]
+    volumes: ["./certs/pg:/certs:ro", "./pg_hba_tls.conf:/etc/pg_hba_tls.conf:ro"]
+    # The server key must be owned by postgres with mode 0600, so copy it in.
+    entrypoint: ["bash", "-c", "install -o postgres -m 600 /certs/server.key /tmp/server.key && install -o postgres -m 644 /certs/server.crt /tmp/server.crt && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/server.crt -c ssl_key_file=/tmp/server.key -c hba_file=/etc/pg_hba_tls.conf"]
+  my-oldest:
+    <<: *my
+    image: mysql:8.0
+    ports: ["127.0.0.1:33080:3306"]
+  my-latest:
+    <<: *my
+    image: mysql:latest
+    ports: ["127.0.0.1:33099:3306"]
+  maria-oldest:
+    <<: *maria
+    image: mariadb:10.11
+    ports: ["127.0.0.1:33110:3306"]
+  maria-latest:
+    <<: *maria
+    image: mariadb:latest
+    ports: ["127.0.0.1:33199:3306"]
+  my-tls:
+    <<: *my
+    image: mysql:latest
+    ports: ["127.0.0.1:33098:3306"]
+    volumes: ["./certs/my:/certs:ro"]
+    command: ["--require-secure-transport=ON", "--ssl-ca=/certs/ca.pem", "--ssl-cert=/certs/server.crt", "--ssl-key=/certs/server.key"]

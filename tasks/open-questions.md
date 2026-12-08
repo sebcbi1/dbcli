@@ -10,3 +10,5 @@ Appended as they come up. Each entry: task, question or skip, what was done inst
 - **T8 (compat env):** libpq also defines `PGSSLCERT` and `PGSSLKEY`. Not read (new variables are "ask first"). Add them?
 - **T8 (URL):** query parameters in a connection URL (`?sslmode=...`) are ignored (shortcut).
 - **T7/T8:** committed together (one file, `Resolve` calls the compat code).
+- **T14 (SSH):** the trust-on-first-use prompt runs inside the 30 s SSH handshake deadline (shortcut). No end-to-end `Connect` test through a tunnel yet; T18 and T20 cover it against real servers.
+- **T15 (SQLite):** the WAL-in-read-only-directory case was not run. ATTACH under `mode=ro` can write the attached file, so safety must refuse ATTACH (it does per spec).
