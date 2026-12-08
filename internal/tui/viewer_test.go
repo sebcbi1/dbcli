@@ -1,0 +1,96 @@
+package tui
+
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/sebcbi1/dbcli/internal/output"
+)
+
+func grid(t *testing.T, rows int, word string, o output.Options) string {
+	t.Helper()
+	tb := output.Table{Columns: []string{"id", "word"}}
+	for i := range rows {
+		tb.Rows = append(tb.Rows, []any{i, word})
+	}
+	var b bytes.Buffer
+	o.Footer = true
+	if _, err := output.RenderTable(&b, tb, o); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+func TestUseViewer(t *testing.T) {
+	long := strings.Repeat("x", 60)
+	for _, c := range []struct {
+		name  string
+		pager string
+		s     string
+		want  bool
+	}{
+		{"short and narrow prints", "viewer", grid(t, 3, "a", output.Options{}), false},
+		{"more lines than the height", "viewer", grid(t, 30, "a", output.Options{}), true},
+		{"5 rows wider than the terminal", "viewer", grid(t, 5, long, output.Options{}), true},
+		{"auto_expand prints vertical", "viewer", grid(t, 1, strings.Repeat("x", 38), output.Options{AutoExpand: true, Width: 45}), false},
+		{"the same grid without auto_expand", "viewer", grid(t, 1, strings.Repeat("x", 38), output.Options{}), true},
+		{"double width measured in columns", "viewer", grid(t, 2, strings.Repeat("宇", 15), output.Options{}), false},
+		{"double width too wide", "viewer", grid(t, 2, strings.Repeat("宇", 22), output.Options{}), true},
+		{"pager off prints everything", "off", grid(t, 30, long, output.Options{}), false},
+		{"a pager command is output.Open's", "less -SRXF", grid(t, 30, long, output.Options{}), false},
+		{"unknown size prints", "viewer", "", false},
+	} {
+		w, h := 45, 20
+		if c.s == "" {
+			w, h = 0, 0
+		}
+		if got := UseViewer(c.pager, c.s, w, h); got != c.want {
+			t.Errorf("%s: got %v, want %v\n%s", c.name, got, c.want, c.s)
+		}
+	}
+}
+
+func TestViewerModel(t *testing.T) {
+	var lines []string
+	for i := range 100 {
+		lines = append(lines, fmt.Sprintf("%03d %s", i, strings.Repeat("abcdefghij", 10)))
+	}
+	m := tea.Model(newViewer(strings.Join(lines, "\n")))
+	m, _ = drive(m, tea.WindowSizeMsg{Width: 40, Height: 10})
+	vm := func() *viewerModel { v := m.(viewerModel); return &v }
+	if !m.View().AltScreen || !strings.Contains(m.View().Content, "000 ") {
+		t.Fatalf("viewer must open on the alt screen at the top: %q", m.View().Content)
+	}
+	m, _ = drive(m, tea.KeyPressMsg{Code: tea.KeyRight})
+	if vm().vp.XOffset() == 0 {
+		t.Error("right must scroll horizontally")
+	}
+	m, _ = drive(m, tea.KeyPressMsg{Code: tea.KeyPgDown})
+	if vm().vp.YOffset() == 0 {
+		t.Error("pgdn must move the offset")
+	}
+	m, _ = drive(m, typed("G")...)
+	if !vm().vp.AtBottom() {
+		t.Error("G goes to the bottom")
+	}
+	m, _ = drive(m, typed("g")...)
+	if vm().vp.YOffset() != 0 {
+		t.Error("g goes to the top")
+	}
+	for _, k := range []tea.Msg{typed("q")[0], keyEsc, keyCtrlC} {
+		if _, cmd := drive(m, k); !isQuit(cmd) {
+			t.Errorf("%v must quit", k)
+		}
+	}
+}
+
+func TestViewRun(t *testing.T) {
+	withInput(t, "jq")
+	if err := View("a\nb\n"); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -139,8 +139,12 @@ Output whose stdout is not a terminal, and `\o file`, never use any of these.
 ## Results viewer (`internal/tui/viewer.go`)
 
 ```go
-func View(t Theme, rendered string) error
+func View(rendered string) error
+// UseViewer: pager "viewer" and more lines than h or a line wider than w (lipgloss.Width).
+func UseViewer(pager, rendered string, w, h int) bool
 ```
+
+(T31: `View` takes no theme: the grid is already styled, and the viewer draws nothing of its own.)
 
 - A `viewport` over the rendered grid with `SoftWrap = false`. Up and down, `j`/`k`, `pgup`/`pgdn`, `space`/`b`, `g`/`G` scroll. Left and right, `h`/`l`, scroll horizontally.
 - `q` or Esc quits. Bubble Tea restores the terminal, including after a panic.

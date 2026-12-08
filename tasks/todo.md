@@ -313,7 +313,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T21, T28
   - Files: `internal/output/grid.go`, `grid_test.go`, `testdata/*.golden`
 
-- [ ] **T31: Results viewer** (M)
+- [x] **T31: Results viewer** (M)
   - Description: a `viewport` viewer with scroll keys; results that fit go to scrollback.
   - Acceptance: Success 3 (a result that fits the terminal prints to scrollback; a longer one opens the viewer, scrolls with up/down, pgup/pgdn and left/right, and `q` restores the terminal), Success 9 (`pager = "less -SRXF"` runs the command; `"off"` prints everything), Success 10 (cross-compiles for linux, darwin and windows).
   - Verification: `go test -race -cover ./internal/tui/...` and a cross-build.
@@ -321,8 +321,8 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Files: `internal/tui/viewer.go`, `viewer_test.go`
 
 ### Checkpoint 8: after T31
-- [ ] Success 1-5 and 7-10 of `SPEC-tui.md` pass. Success 6 (Ctrl+C during a query) needs `repl` and moves to its plan.
-- [ ] Statement coverage of `internal/tui` is at least 85% (`SPEC-tui.md`).
+- [ ] Success 1-5 and 7-10 of `SPEC-tui.md` pass. Success 6 (Ctrl+C during a query) needs `repl` and moves to its plan. (Unit level and Linux pass; open: Windows terminals (T5), and Success 7 against the built binary, which comes with T40.)
+- [x] Statement coverage of `internal/tui` is at least 85% (`SPEC-tui.md`): 97.3%.
 
 ---
 
