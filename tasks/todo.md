@@ -237,7 +237,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T21
   - Files: `internal/output/csvjson.go`, `csvjson_test.go`
 
-- [ ] **T23: Destinations and pager, with row-limit integration** (M)
+- [x] **T23: Destinations and pager, with row-limit integration** (M)
   - Description: `Open` for the terminal, a file and the pager command.
   - Acceptance: Success 3 (with `row_limit = 100` on a 10-million-row table, the first 100 rows print and the prompt returns in under 2 s on PostgreSQL, MySQL and SQLite, and `SELECT 1` works afterwards), Success 5 (quitting the pager early shows no error and keeps the session usable), Success 8 (vet and race pass).
   - Verification: `go test -race ./internal/output/... && go test -tags integration ./internal/output/...`
@@ -245,8 +245,8 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Files: `internal/output/open.go`, `open_test.go`, `integration_test.go`
 
 ### Checkpoint 6: after T23
-- [ ] All eight output criteria pass except the grid-dependent parts, which move to T30.
-- [ ] Statement coverage of `internal/output` is at least 85% (`SPEC-output.md`).
+- [x] All eight output criteria pass except the grid-dependent parts, which move to T30.
+- [x] Statement coverage of `internal/output` is at least 85% (`SPEC-output.md`): 95.1%.
 
 ---
 
