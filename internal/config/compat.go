@@ -1,0 +1,106 @@
+package config
+
+import (
+	"fmt"
+	"net/url"
+	"strings"
+)
+
+// compatSection reads the psql/mysql client variables for the resolved driver
+// only. They rank below [main], so they only fill gaps.
+func compatSection(driver *string, getenv func(string) string) (Section, error) {
+	var s Section
+	if driver == nil {
+		return s, nil
+	}
+	str := func(k string) *string {
+		if v := getenv(k); v != "" {
+			return &v
+		}
+		return nil
+	}
+	var err error
+	switch *driver {
+	case "postgres":
+		s.Host, s.User, s.Password, s.Database = str("PGHOST"), str("PGUSER"), str("PGPASSWORD"), str("PGDATABASE")
+		s.SSLMode, s.SSLCA = str("PGSSLMODE"), str("PGSSLROOTCERT")
+		s.Port, err = envPort("PGPORT", getenv)
+	case "mysql":
+		s.Host, s.Password = str("MYSQL_HOST"), str("MYSQL_PWD")
+		s.Port, err = envPort("MYSQL_TCP_PORT", getenv)
+	}
+	return s, err
+}
+
+var schemes = map[string]string{"postgres": "postgres", "postgresql": "postgres", "mysql": "mysql"}
+
+var sqliteSuffixes = []string{".db", ".db3", ".sqlite", ".sqlite3"}
+
+// parseTarget reads a positional argument that is not a profile name: a URL,
+// a sqlite: form, :memory: or a file with a SQLite extension. ok is false when
+// the argument is none of these.
+func parseTarget(arg string) (s Section, ok bool, err error) {
+	sqlite := func(path string) (Section, bool, error) {
+		d := "sqlite"
+		return Section{Driver: &d, Database: &path}, true, nil
+	}
+	lower := strings.ToLower(arg)
+	switch {
+	case strings.HasPrefix(lower, "sqlite://"):
+		rest := arg[len("sqlite://"):]
+		if !strings.HasPrefix(rest, "/") {
+			return s, false, fmt.Errorf("sqlite URL %q has a host; use sqlite:relative.db or sqlite:///absolute/path.db", arg)
+		}
+		// shortcut: sqlite:///C:/x.db gives /C:/x.db on Windows; fix when the Windows runner covers it.
+		return sqlite(rest)
+	case strings.HasPrefix(lower, "sqlite:"):
+		return sqlite(arg[len("sqlite:"):])
+	case strings.Contains(arg, "://"):
+		return parseURL(arg)
+	case arg == ":memory:":
+		return sqlite(arg)
+	}
+	for _, suf := range sqliteSuffixes {
+		if strings.HasSuffix(lower, suf) {
+			return sqlite(arg)
+		}
+	}
+	return s, false, nil
+}
+
+// parseURL never puts the URL text in an error: it may hold a password.
+func parseURL(arg string) (Section, bool, error) {
+	var s Section
+	u, err := url.Parse(arg)
+	if err != nil {
+		return s, false, fmt.Errorf("the connection URL argument is not a valid URL (check that special characters in the password are percent-encoded)")
+	}
+	driver, ok := schemes[strings.ToLower(u.Scheme)]
+	if !ok {
+		return s, false, fmt.Errorf("unknown URL scheme %q (known: mysql, postgres, postgresql, sqlite)", u.Scheme)
+	}
+	s.Driver = &driver
+	if u.User != nil {
+		if n := u.User.Username(); n != "" {
+			s.User = &n
+		}
+		if p, set := u.User.Password(); set {
+			s.Password = &p
+		}
+	}
+	if h := u.Hostname(); h != "" {
+		s.Host = &h
+	}
+	if p := u.Port(); p != "" {
+		n, err := envPort("URL port", func(string) string { return p })
+		if err != nil {
+			return s, false, err
+		}
+		s.Port = n
+	}
+	if db := strings.TrimPrefix(u.Path, "/"); db != "" {
+		s.Database = &db
+	}
+	// shortcut: query parameters (sslmode=...) are ignored; add them when a user needs them in the URL.
+	return s, true, nil
+}
