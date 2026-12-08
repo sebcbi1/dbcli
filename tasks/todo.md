@@ -252,7 +252,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ## Phase 6: sqllex (no dependencies; can start any time after T1)
 
-- [ ] **T24: Dialects and the lexer** (M)
+- [x] **T24: Dialects and the lexer** (M)
   - Description: `Dialect`, `DialectFor`, `Env`, `Tokenize`, token kinds, the keyword set and `IsKeyword`; comments, quoted strings and identifiers, PostgreSQL dollar quotes (one `String` token), `$digits` as `Param` in every dialect, `\` always its own `Op` token, MySQL backticks and executable comments.
   - Acceptance: Success 10 (`DialectFor` for `postgres`, `mysql`, `mariadb`, `sqlite`; unknown is Generic); the token part of Success 11 (`\dt` is `Op("\")`, `Word("dt")`; a `$tag$` body is one `String`; `$1` is one `Param`); a round-trip test (the concatenated tokens equal the input) over the corpus.
   - Verification: `go test -race -cover ./internal/sqllex/...`
