@@ -70,11 +70,11 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ## Phase 2: config
 
-- [ ] **T6: Load the file** (M)
+- [x] **T6: Load the file** (M)
   - Description: `Load`, the default path from `os.UserConfigDir()/dbcli/config.toml`, profiles, defaults, errors, warnings. Pins `github.com/BurntSushi/toml` after its spike.
   - Acceptance:
-    - [ ] TOML spike results recorded in `SPEC-config.md`: 1.0 conformance, Go minimum, maintenance status, encoder behavior. If it fails, stop and come back to the user (fallback: `pelletier/go-toml/v2`).
-    - [ ] Success 2 (missing default file vs explicit path), 3 (invalid values name key or line, and the file), 4 (unknown keys warn), 6 (loose-permission warning on Unix only, which is also `SPEC.md` v1 criterion 7), 8 (default path on all three systems).
+    - [x] TOML spike results recorded in `SPEC-config.md`: 1.0 conformance, Go minimum, maintenance status, encoder behavior. If it fails, stop and come back to the user (fallback: `pelletier/go-toml/v2`).
+    - [x] Success 2 (missing default file vs explicit path), 3 (invalid values name key or line, and the file), 4 (unknown keys warn), 6 (loose-permission warning on Unix only, which is also `SPEC.md` v1 criterion 7), 8 (default path on all three systems).
   - Verification: `go test -race -cover ./internal/config/...`
   - Dependencies: T1
   - Files: `internal/config/config.go`, `config_test.go`, `testdata/*.toml`, `go.mod`, `go.sum`

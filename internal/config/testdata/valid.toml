@@ -1,0 +1,39 @@
+[main]
+smart_completion = true
+multi_line = false
+prompt = "\\u@\\h:\\d\\t> "
+pager = "viewer"
+output_format = "fancy_grid"
+theme = "auto"
+null_string = "<null>"
+auto_expand = false
+row_limit = 1000
+timing = true
+history_file = "default"
+read_only = false
+confirm_destructive = false
+connect_timeout = 10
+create = false
+default_profile = "local"
+
+[profile.local]
+driver = "postgres"
+host = "localhost"
+port = 5432
+user = "me"
+database = "app"
+ssl_mode = "require"
+read_only = true
+
+[profile.prod-ssh]
+driver = "mysql"
+host = "db.internal"
+user = "ro"
+database = "shop"
+ssh_host = "bastion.example.com"
+ssh_port = 22
+ssh_user = "me"
+ssh_key = "~/.ssh/id_ed25519"
+
+[named_queries]
+top = "select * from t limit 10"

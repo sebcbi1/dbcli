@@ -233,5 +233,5 @@ Only `main` calls `os.Getenv` and `os.Args`; `config` never does.
 
 ## Open Questions
 
-- Spike results: BurntSushi/toml TOML 1.0 conformance, Go minimum, maintenance status, encoder behavior.
+- Spike results (T6, 2026-12-09): BurntSushi/toml v1.6.0 is the latest tag; its `go.mod` says `go 1.18`; the README claims TOML v1.1.0 compatibility (a superset of 1.0); maintained (v1.6.0 is recent). Type errors name the line and the full key (`line 2 (last key "main.timing"): incompatible types`), syntax errors the line. Encoder behavior is checked by the `WriteTable` tests (T9).
 - Verify the compatibility variable list against the PostgreSQL and MySQL docs.

@@ -1,0 +1,166 @@
+// Package config loads the TOML file, resolves a profile and merges it with
+// environment variables and flags into one Settings value.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+
+	"github.com/BurntSushi/toml"
+)
+
+// Section holds the keys valid in [main] and in a [profile.<name>] table.
+// A nil field was not set in the file.
+type Section struct {
+	Driver   *string `toml:"driver"`
+	Host     *string `toml:"host"`
+	Port     *int    `toml:"port"`
+	User     *string `toml:"user"`
+	Password *string `toml:"password"`
+	Database *string `toml:"database"`
+
+	SSLMode *string `toml:"ssl_mode"`
+	SSLCA   *string `toml:"ssl_ca"`
+	SSLCert *string `toml:"ssl_cert"`
+	SSLKey  *string `toml:"ssl_key"`
+
+	SSHHost *string `toml:"ssh_host"`
+	SSHPort *int    `toml:"ssh_port"`
+	SSHUser *string `toml:"ssh_user"`
+	SSHKey  *string `toml:"ssh_key"`
+
+	ReadOnly       *bool `toml:"read_only"`
+	Create         *bool `toml:"create"`
+	ConnectTimeout *int  `toml:"connect_timeout"`
+
+	SmartCompletion *bool   `toml:"smart_completion"`
+	MultiLine       *bool   `toml:"multi_line"`
+	AutoExpand      *bool   `toml:"auto_expand"`
+	Timing          *bool   `toml:"timing"`
+	Pager           *string `toml:"pager"`
+	OutputFormat    *string `toml:"output_format"`
+	Theme           *string `toml:"theme"`
+	NullString      *string `toml:"null_string"`
+	HistoryFile     *string `toml:"history_file"`
+	Prompt          *string `toml:"prompt"`
+	RowLimit        *int    `toml:"row_limit"`
+}
+
+// MainSection is [main]: every Section key plus the [main]-only keys.
+type MainSection struct {
+	Section
+	DefaultProfile     *string `toml:"default_profile"`
+	ConfirmDestructive *bool   `toml:"confirm_destructive"`
+}
+
+// File is a loaded config file. A missing default file loads as empty.
+type File struct {
+	Path     string
+	Main     MainSection
+	Profiles map[string]Section
+	// Warnings are for the user (unknown keys, loose permissions); main prints them.
+	Warnings []string
+}
+
+type rawFile struct {
+	Main     MainSection        `toml:"main"`
+	Profile  map[string]Section `toml:"profile"`
+	NamedQry map[string]any     `toml:"named_queries"` // owned by saved-queries (ReadTable)
+}
+
+// OutputFormats are the valid output_format values.
+var OutputFormats = []string{"fancy_grid", "table", "csv", "json", "vertical"}
+
+// DefaultPath is os.UserConfigDir()/dbcli/config.toml.
+func DefaultPath() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("config directory: %w", err)
+	}
+	return filepath.Join(dir, "dbcli", "config.toml"), nil
+}
+
+// Load reads the file at path. explicit is true when the path came from
+// --config or DBCLI_CONFIG; then a missing file is an error.
+func Load(path string, explicit bool) (*File, error) {
+	f := &File{Path: path, Profiles: map[string]Section{}}
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) && !explicit {
+		return f, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("config file %s: %w", path, err)
+	}
+	var raw rawFile
+	md, err := toml.Decode(string(data), &raw)
+	if err != nil {
+		return nil, fmt.Errorf("config file %s: %w", path, err)
+	}
+	f.Main = raw.Main
+	if raw.Profile != nil {
+		f.Profiles = raw.Profile
+	}
+	for _, k := range md.Undecoded() {
+		f.Warnings = append(f.Warnings, fmt.Sprintf("%s: unknown key %q ignored", path, k.String()))
+	}
+	if err := validate("main", &f.Main.Section, path); err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(f.Profiles))
+	for n := range f.Profiles {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	hasPassword := f.Main.Password != nil
+	for _, n := range names {
+		p := f.Profiles[n]
+		if err := validate("profile."+n, &p, path); err != nil {
+			return nil, err
+		}
+		hasPassword = hasPassword || p.Password != nil
+	}
+	if hasPassword && runtime.GOOS != "windows" {
+		if st, err := os.Stat(path); err == nil && st.Mode().Perm()&0o077 != 0 {
+			f.Warnings = append(f.Warnings, fmt.Sprintf(
+				"%s contains a password and is readable by other users (mode %04o); run: chmod 600 %s",
+				path, st.Mode().Perm(), path))
+		}
+	}
+	return f, nil
+}
+
+func validate(table string, s *Section, path string) error {
+	bad := func(key string, v any, why string) error {
+		return fmt.Errorf("config file %s: [%s] %s = %v: %s", path, table, key, v, why)
+	}
+	if s.OutputFormat != nil && !contains(OutputFormats, *s.OutputFormat) {
+		return bad("output_format", fmt.Sprintf("%q", *s.OutputFormat), "must be one of "+strings.Join(OutputFormats, ", "))
+	}
+	for key, p := range map[string]*int{"port": s.Port, "ssh_port": s.SSHPort} {
+		if p != nil && (*p < 1 || *p > 65535) {
+			return bad(key, *p, "must be between 1 and 65535")
+		}
+	}
+	if s.ConnectTimeout != nil && *s.ConnectTimeout <= 0 {
+		return bad("connect_timeout", *s.ConnectTimeout, "must be a positive number of seconds")
+	}
+	if s.RowLimit != nil && *s.RowLimit < 0 {
+		return bad("row_limit", *s.RowLimit, "must be 0 (no limit) or more")
+	}
+	return nil
+}
+
+func contains(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}

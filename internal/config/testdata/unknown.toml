@@ -1,0 +1,7 @@
+extra = 1
+[main]
+colour = "red"
+[profile.a]
+confirm_destructive = false
+[named_queries]
+q = "select 1"
