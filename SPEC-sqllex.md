@@ -236,6 +236,7 @@ Small functions over one scanner state. No package-level mutable state. The keyw
 - **Streaming:** the splitter fed through a reader one byte at a time returns the same statements as the splitter fed the whole string.
 - **Fuzz** (`FuzzSplit`, `FuzzTokenize`): no panic, the round-trip property holds, and streaming equals whole-string splitting.
 - **Benchmark:** a 10 MB generated script (mixed statements, strings, comments, blocks) splits in under 1 s on the CI runner. Recorded, not a hard gate, until measured.
+  **Measured (T27, dev machine, 16 threads, Go 1.26):** 10 MB of mixed PostgreSQL statements (strings, `$$` bodies, line and block comments) split in 115 ms (91 MB/s, 108 MB allocated per run, 1.27 M allocations).
 - Target: at least 85% statement coverage for this package, set by the user.
 - Runs on Linux, macOS and Windows (pure Go, no build tags).
 

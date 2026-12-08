@@ -52,10 +52,10 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Description: a throwaway Bubble Tea v2 program, run on Linux and macOS, and on Windows conhost and Windows Terminal. The Windows run needs the user or a Windows machine.
   - Acceptance, each result recorded in `SPEC-tui.md`:
     - [ ] Spike 1: raw input, Ctrl+C as a key message, and `Println` in the inline renderer on conhost and Windows Terminal.
-    - [ ] Spike 2: background colour query for `theme = "auto"` (message name, behavior over SSH and in tmux; the fallback is `dark`).
-    - [ ] Spike 3: `Program.Println` with long content and its order relative to the prompt.
-    - [ ] Spike 4: two programs in sequence leave the terminal clean.
-    - [ ] Spike 5: the key message type for Ctrl+C and Esc in v2.
+    - [x] Spike 2: background colour query for `theme = "auto"` (message name, behavior over SSH and in tmux; the fallback is `dark`).
+    - [x] Spike 3: `Program.Println` with long content and its order relative to the prompt.
+    - [x] Spike 4: two programs in sequence leave the terminal clean.
+    - [x] Spike 5: the key message type for Ctrl+C and Esc in v2.
     - [ ] A failing spike stops the task and brings options to the user.
   - Verification: run the program in each terminal and record the result.
   - Dependencies: T1
@@ -259,24 +259,24 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T1
   - Files: `internal/sqllex/dialect.go`, `lexer.go`, `keywords.go`, `lexer_test.go`
 
-- [ ] **T25: The splitter** (M)
+- [x] **T25: The splitter** (M)
   - Description: `Splitter`, `Complete`, terminators (`;`, `\G`, `\gx`), `DELIMITER`, PostgreSQL `$$` bodies, SQLite `CREATE TRIGGER ... BEGIN ... END`, meta lines, `Unterminated` and `Open`, streaming.
   - Acceptance:
-    - [ ] Success 1, 2, 7, 8, 9 (the `/*!40014 SET FOREIGN_KEY_CHECKS=0 */;` line from a dump is a statement, never dropped as empty).
-    - [ ] Rule 6: `SELECT 1;`, `SELECT 1 \G`, `SELECT 1 \gx` and `SELECT 1//` under `DELIMITER //` give `Text == "SELECT 1"`.
-    - [ ] Rule 4: a meta line runs to the end of its line, and a trailing `;` or `\G` stays in its `Text`.
+    - [x] Success 1, 2, 7, 8, 9 (the `/*!40014 SET FOREIGN_KEY_CHECKS=0 */;` line from a dump is a statement, never dropped as empty).
+    - [x] Rule 6: `SELECT 1;`, `SELECT 1 \G`, `SELECT 1 \gx` and `SELECT 1//` under `DELIMITER //` give `Text == "SELECT 1"`.
+    - [x] Rule 4: a meta line runs to the end of its line, and a trailing `;` or `\G` stays in its `Text`.
   - Verification: `go test -race -cover ./internal/sqllex/...`
   - Dependencies: T24
   - Files: `internal/sqllex/split.go`, `split_test.go`, `testdata/`
 
-- [ ] **T26: Classification** (M)
+- [x] **T26: Classification** (M)
   - Description: `Classify` into Empty, Read, Write, Txn, Session; verb; `HasWhere`; `WITH` and `EXPLAIN` rules; the read-only override list; executable-comment bodies.
   - Acceptance: Success 3, 4, 5, 6 (every override form is Write, and `SET TRANSACTION READ ONLY` is Session).
   - Verification: `go test -race -cover ./internal/sqllex/...`
   - Dependencies: T24
   - Files: `internal/sqllex/classify.go`, `classify_test.go`
 
-- [ ] **T27: Context, corpus, fuzz and benchmark** (M)
+- [x] **T27: Context, corpus, fuzz and benchmark** (M)
   - Description: `ContextAt` (with `PrefixStart`, `PrefixQuote`, `StmtEnd` past the cursor, statement ownership at a terminator, an unterminated quoted identifier as a quoted prefix), the per-dialect corpus, a fuzz test, the 10 MB benchmark.
   - Acceptance: the context part of Success 11; Success 12 (round-trip, streaming and fuzz tests pass; the benchmark result is recorded in `SPEC-sqllex.md`).
   - Verification: `go test -race -cover ./internal/sqllex/... && go test -run xxx -fuzz . -fuzztime 60s ./internal/sqllex/` and `go test -bench . ./internal/sqllex/`
@@ -284,7 +284,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Files: `internal/sqllex/context.go`, `context_test.go`, `fuzz_test.go`, `testdata/`
 
 ### Checkpoint 7: after T27
-- [ ] All twelve sqllex criteria pass; statement coverage is at least 85% (`SPEC-sqllex.md`).
+- [x] All twelve sqllex criteria pass; statement coverage is at least 85% (`SPEC-sqllex.md`).
 
 ---
 
