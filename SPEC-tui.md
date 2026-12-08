@@ -250,6 +250,14 @@ No package-level state. Each program owns its model. Styles come from `Theme`, n
 4. **Two programs in sequence** (connect-time prompt, then the REPL) leave the terminal clean.
 5. **Key message type** in bubbletea v2 for Ctrl+C and Esc (`tea.KeyPressMsg` expected; to confirm).
 
+**Results (T5, Linux, bubbletea v2.2.0, Rex terminal `TERM=xterm-256color`, 80x24; macOS and Windows not run yet):**
+
+- Spike 1: Linux only. Raw input works, Ctrl+C is a key message (no SIGINT), `Println` in the inline renderer prints above the view. **Windows conhost and Windows Terminal are still open** and need the user or a Windows machine.
+- Spike 2: the message is `tea.BackgroundColorMsg` (`IsDark()`, `Color`), asked for with `tea.RequestBackgroundColor`. The Rex terminal never answers OSC 11 (a raw `printf '\e]11;?\e\\'` gets no reply either), so no message arrives at all: `auto` must not wait for it, and resolves to `dark` until a reply comes. tmux is not installed here and SSH was not tried.
+- Spike 3: a long `Println` is wrapped by the terminal and stays above the prompt. **Separate `tea.Println` commands in one `tea.Batch` run concurrently and can print out of order** (two key lines came out reversed). The REPL must send one `Println` per output block, or chain them with `tea.Sequence`. The view itself is erased when the program quits, so the REPL prints the submitted line itself.
+- Spike 4: two programs in sequence leave the terminal clean (`icanon echo isig opost onlcr` restored; a plain `fmt.Println` afterwards starts at column 0).
+- Spike 5: `tea.KeyPressMsg`. `String()` gives `"ctrl+c"` (`Code` `'c'`, `Mod` `tea.ModCtrl`) and `"esc"` (`Code` 27); arrows are `"up"` and so on.
+
 ## Decisions
 
 - Interactive grid: yes, as the viewer. Static grid: yes, as `fancy_grid`. Default format on a terminal: `fancy_grid`.
