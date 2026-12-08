@@ -231,7 +231,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T12
   - Files: `internal/output/render.go`, `table.go`, `render_test.go`, `testdata/*.golden`
 
-- [ ] **T22: CSV and JSON** (S)
+- [x] **T22: CSV and JSON** (S)
   - Acceptance: Success 1 for `csv` and `json`, Success 9 for both (`RenderTable` equals `Render`; JSON escapes DEL and C1 as `\u00XX` and never holds them raw), Success 4 (a 1-million-row result keeps heap growth under 50 MB), Success 7 (`NUMERIC(30,10)` keeps all digits; `JSONB` is embedded, not double-encoded).
   - Verification: `go test -race -cover ./internal/output/...`
   - Dependencies: T21

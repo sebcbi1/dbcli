@@ -1,0 +1,7 @@
+[
+{"v":"line1\nline2\tx"},
+{"v":"\u001b[31mred"},
+{"v":"del\u007f c1\u0085"},
+{"v":"bad�utf8"},
+{"v":"longlonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglong"}
+]
