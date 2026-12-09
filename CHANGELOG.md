@@ -22,4 +22,6 @@
 
 ### Fixed
 
+- Windows: quitting the pager early ("The pipe has been ended") is no longer reported as an error.
+- JSON output writes an invalid UTF-8 byte as the raw replacement character U+FFFD with every supported Go version (Go 1.26 wrote the `�` escape).
 - `dbcli -c "select 1"` with no profile, URL, file or `--driver` now exits 2 (`no database driver`), not 3.

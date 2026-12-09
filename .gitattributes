@@ -1,0 +1,2 @@
+# Keep LF on every platform: golden files and test fixtures are compared byte for byte.
+* text=auto eol=lf

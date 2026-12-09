@@ -9,6 +9,7 @@ import (
 	"io"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 )
@@ -148,7 +149,8 @@ func jsonString(s string) []byte {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
-	enc.Encode(s)
+	// Replace bad UTF-8 first: Go 1.26 writes it as \ufffd, Go 1.27 as a raw U+FFFD.
+	enc.Encode(strings.ToValidUTF8(s, "\uFFFD"))
 	return escapeDELC1(bytes.TrimSuffix(buf.Bytes(), []byte("\n")))
 }
 

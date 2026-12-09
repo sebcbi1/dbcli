@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -62,6 +63,9 @@ func TestBuildConfigFields(t *testing.T) {
 		{"ipv6", config.Settings{Host: "::1", Port: 6543, User: "u", Database: "d"}, "::1", 6543},
 		{"socket", config.Settings{Host: "/var/run/postgresql", Port: 5433, User: "u", Database: "d"}, "/var/run/postgresql", 5433},
 	}
+	// pgx fills an empty password from PGPASSWORD or the passfile (CI Windows sets PGPASSWORD).
+	t.Setenv("PGPASSWORD", "")
+	t.Setenv("PGPASSFILE", filepath.Join(t.TempDir(), "none"))
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			cfg := mustBuild(t, target(c.s))

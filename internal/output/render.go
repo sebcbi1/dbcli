@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -285,5 +287,14 @@ func formatTime(t time.Time, typ string) string {
 
 // IsClosedPipe reports a write error that means the pager quit early.
 func IsClosedPipe(err error) bool {
-	return err != nil && (errors.Is(err, io.ErrClosedPipe) || strings.Contains(err.Error(), "broken pipe") || strings.Contains(err.Error(), "file already closed"))
+	if err == nil {
+		return false
+	}
+	// Windows: ERROR_BROKEN_PIPE (109) or ERROR_NO_DATA (232, "The pipe has been ended");
+	// its message text is localized, so match the code.
+	var errno syscall.Errno
+	if runtime.GOOS == "windows" && errors.As(err, &errno) && (errno == 109 || errno == 232) {
+		return true
+	}
+	return errors.Is(err, io.ErrClosedPipe) || strings.Contains(err.Error(), "broken pipe") || strings.Contains(err.Error(), "file already closed")
 }
