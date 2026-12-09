@@ -335,7 +335,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T4 (its multi-statement result can reopen `SPEC-safety.md`), T7, T26
   - Files: `internal/safety/safety.go`, `destructive.go`, `safety_test.go`
 
-- [ ] **T33: Schema core and cache** (M)
+- [x] **T33: Schema core and cache** (M)
   - Description: `Snapshot`, `NewSnapshot` (used by the loader and by the tests of completion and meta), `Relation`, `Lookup`, `Cache` (`Snapshot`, `Kick`, `Invalidate`, `Refresh`, `Close`), `ListDatabases`, the catalog interface and `ErrUnsupported`, with a fake catalog and fake session. `Refresh` returns only after an in-flight scope read has ended.
   - Acceptance: `SPEC-schema.md` Success 2 (`Snapshot` never blocks), 6 (a failed load keeps the snapshot, reports once, is not retried), 7, 8 (a fresh snapshot costs no session read), 9 (`ErrUnsupported` once), 10 (race), 11 (85% coverage excluding catalog files), and a cancelled `Refresh` returns no earlier than the end of a running scope read (fake session).
   - Verification: `go test -race -cover ./internal/schema/...`
