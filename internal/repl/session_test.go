@@ -152,6 +152,14 @@ func TestMarkerAndKick(t *testing.T) {
 	if n := strings.Count(h.out(), "schema: permission denied"); n != 1 || k.n != 4 {
 		t.Fatalf("kick error printed %d times, kicks %d", n, k.n)
 	}
+	k.err = errors.New("schema: load failed") // the cache's onErr text, passed on by Kick
+	h.typ("rows 1").keys("enter")
+	if n := strings.Count(h.out(), "schema: load failed"); n != 1 {
+		t.Fatalf("a second error text printed %d times", n)
+	}
+	if m := newModel(config.Settings{}, Deps{Format: output.FormatCSV}, Backend{}); m.sess.Output.Format != output.FormatCSV {
+		t.Fatalf("output_format: %v", m.sess.Output.Format)
+	}
 }
 
 func TestConnLost(t *testing.T) {
@@ -305,5 +313,32 @@ func TestNoKickOnQuit(t *testing.T) {
 	h.typ(`\q`).keys("enter")
 	if !h.quit || k.n != 0 {
 		t.Fatalf("quit %v, kicks %d", h.quit, k.n)
+	}
+}
+
+// The kick's scope read and a running batch share the pinned session: pgx answers "conn busy" to
+// a second user, so each holds Session.conn.
+func TestSessionConnSerialized(t *testing.T) {
+	var free bool
+	var h *harness
+	h = newHarness(t, config.Settings{}, Backend{
+		Runner: runFn(func(sqllex.Stmt, io.Writer, output.Options) (execute.Result, error) {
+			if h.m.sess.conn.TryLock() {
+				h.m.sess.conn.Unlock()
+				free = true
+			}
+			return execute.Result{}, nil
+		}),
+		Kick: func(context.Context) error {
+			if h.m.sess.conn.TryLock() {
+				h.m.sess.conn.Unlock()
+				free = true
+			}
+			return nil
+		},
+	})
+	h.send(startMsg{}).typ("select 1;").keys("enter")
+	if free {
+		t.Fatal("the session lock was free during a kick or a statement")
 	}
 }

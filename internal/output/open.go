@@ -115,7 +115,7 @@ func (p *pagerWriter) Close() error {
 	if errors.As(werr, &exit) {
 		werr = nil // the pager's own exit status is its business
 	}
-	if isClosedPipe(cerr) {
+	if IsClosedPipe(cerr) {
 		cerr = nil
 	}
 	return errors.Join(cerr, werr)

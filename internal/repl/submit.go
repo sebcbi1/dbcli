@@ -56,6 +56,8 @@ func (m *model) submit(src string) tea.Cmd {
 	env := m.env
 	return tea.Batch(save, m.print(echo), func() tea.Msg {
 		defer cancel()
+		b.s.conn.Lock()
+		defer b.s.conn.Unlock()
 		return b.run(src, env)
 	})
 }

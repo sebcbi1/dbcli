@@ -127,8 +127,8 @@ func TestClosedPagerIsNotAnError(t *testing.T) {
 			t.Errorf("format %d: %v", f, err)
 		}
 	}
-	if !isClosedPipe(errors.New("write |1: broken pipe")) || isClosedPipe(nil) {
-		t.Fatal("isClosedPipe")
+	if !IsClosedPipe(errors.New("write |1: broken pipe")) || IsClosedPipe(nil) {
+		t.Fatal("IsClosedPipe")
 	}
 }
 

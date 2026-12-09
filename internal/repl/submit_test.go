@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -418,5 +419,28 @@ func TestBusyWhileRunning(t *testing.T) {
 	h.typ("select 1").keys("enter")
 	if !equal(views, []string{""}) || len(busy) != 1 || !busy[0] || h.m.busy {
 		t.Fatalf("during the run: busy %v, view %q; after: busy %v", busy, views, h.m.busy)
+	}
+}
+
+// A failed hand-off prints its error, and the next input still shows (the print was once dropped,
+// leaving the queue stuck).
+func TestHandOffError(t *testing.T) {
+	var got []string
+	h := newHarness(t, config.Settings{Pager: "less"}, Backend{Runner: rowsRunner(&got)})
+	h.m.page = func(string, string) error { return errors.New("boom") }
+	h.typ("rows 2").keys("enter")
+	h.typ("rows 1").keys("enter")
+	if want := "> rows 2\nERROR: boom\n> rows 1\nERROR: boom"; h.out() != want {
+		t.Fatalf("got %q, want %q", h.out(), want)
+	}
+}
+
+// Quitting the pager before it read everything is not an error.
+func TestPageOutPagerQuitEarly(t *testing.T) {
+	if _, err := exec.LookPath("true"); err != nil {
+		t.Skip("no true command")
+	}
+	if err := pageOut("true", strings.Repeat("x\n", 1<<20)); err != nil {
+		t.Fatal(err)
 	}
 }

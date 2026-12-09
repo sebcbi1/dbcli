@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"sync"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -78,6 +79,7 @@ type Session struct {
 	Width, Height int  // terminal size, 0 = unknown
 	InTxn         bool // a transaction is open or failed; meta does not refresh the schema then
 	theme         tui.Theme
+	conn          sync.Mutex // one user of the pinned session at a time: a batch or a kick's scope read
 }
 
 // RenderOptions is Session.Output styled for the terminal, or plain when OutFile is set.
@@ -109,12 +111,14 @@ type Deps struct {
 	Theme       tui.Theme
 	HistoryPath string // "" = no history
 	Version     string
+	Format      output.Format // from output_format; \x, \pset and \format change it in the session
 	In          io.Reader
 	Out         io.Writer
 }
 
 // Run runs the session until quit. exit is 0, 3 when the first Open fails (no terminal
-// state has changed then), or 1 when the terminal program fails.
+// state has changed then), or 1 when the terminal program fails. ctx bounds the first Open
+// only: a SIGINT while a pager has the terminal must not end the session.
 func Run(ctx context.Context, s config.Settings, d Deps) (exit int, err error) {
 	var prog *tea.Program // set before any statement can call ask
 	done := make(chan struct{})
@@ -132,7 +136,7 @@ func Run(ctx context.Context, s config.Settings, d Deps) (exit int, err error) {
 	if err != nil {
 		return 3, err
 	}
-	opts := []tea.ProgramOption{tea.WithContext(ctx)}
+	var opts []tea.ProgramOption
 	if d.In != nil {
 		opts = append(opts, tea.WithInput(d.In))
 	}

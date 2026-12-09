@@ -100,9 +100,9 @@ func (m *model) handed(msg handedMsg) tea.Cmd {
 	m.handing = false
 	switch {
 	case msg.err != nil:
-		m.print(m.theme.Error.Render("ERROR: " + msg.err.Error()))
+		m.queue = append(m.queue, m.theme.Error.Render("ERROR: "+msg.err.Error()))
 	case msg.foot != "":
-		m.print(m.theme.Comment.Render(msg.foot))
+		m.queue = append(m.queue, m.theme.Comment.Render(msg.foot))
 	}
 	return m.present()
 }
@@ -144,7 +144,9 @@ func pageOut(pager, text string) error {
 	if err != nil {
 		return err
 	}
-	_, err = io.WriteString(w, text)
+	if _, err = io.WriteString(w, text); output.IsClosedPipe(err) {
+		err = nil // the user quit the pager early
+	}
 	return errors.Join(err, w.Close())
 }
 

@@ -110,3 +110,19 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **The transaction marker** reads only the first two words. `ROLLBACK TO` keeps `in`, and a failing `COMMIT`, `ROLLBACK` or `BEGIN` leaves the state unchanged. On PostgreSQL any other failing statement inside a transaction gives `failed`.
 - **Ctrl+C between two statements** (no statement running, so `Interrupt` does nothing) stops the rest of the input with `ERROR: canceled`. The next press then exits 130 only if the input is still running.
 - **SIGTERM** is handled by Bubble Tea (`signal.Notify` for SIGINT and SIGTERM), which quits and restores the terminal. No REPL code is involved; check it by hand in T46.
+
+## T46: interactive wiring
+
+- **Bug found and fixed: "conn busy".** The startup kick's scope read and the first statement used the pinned session at the same time; pgx refuses a second user. `Session.conn` (a mutex) now serializes a batch and a kick's scope read. A statement typed right at start can wait up to the 2 s scope limit.
+- **The schema cache's `onErr`** is stored and shown by the next `Kick` (at the next idle prompt, dim, once per text), not pushed in while the user types.
+- **Ctrl+C integration test** passes on PostgreSQL, MySQL, MariaDB and SQLite: the prompt is back in under 2 s and the `SET` value survives.
+- **A pty run on Linux** (Python driving the real binary, `pager = "less"`) found and fixed two bugs. (1) Quitting `less` early gave "broken pipe" as an error. (2) Any hand-off error froze the REPL for good, because the print command was dropped. Checked after the fix: Ctrl+C inside `less` keeps the session, the next statement runs, Ctrl+D exits 0, and SIGTERM restores the terminal and exits 130.
+- **Manual check still open** on macOS and Windows: multi-line edit, history after a restart, a result in the viewer.
+- **`\q` says "unknown command"** until the meta plug-in lands, though the banner advertises it. `exit`, `quit` and Ctrl+D work.
+- **The default prompt on SQLite reads `@:x.db>`**: `\u` and `\h` are empty. Should empty parts drop their separators?
+- **A pager command only starts past 64 KiB of output** (output's batch threshold). Shorter results still release the terminal for a moment, then print directly.
+- **The integration test lives in `cmd/dbcli/interactive_integration_test.go`**, not `internal/repl/integration_test.go` as the task listed: it needs `openBackend`, which is in `main`.
+- **`version` is `"dev"`** until a release sets it with `-ldflags -X main.version=…`.
+- **Signals:** the signal context bounds only the first connect, so SIGINT there gives 130. Later, a SIGINT (Ctrl+C inside a pager, where the terminal is in cooked mode) is ignored. SIGTERM is watched on its own channel and gives 130.
+- **Rule for plug-ins (T47+):** the pinned session is the batch's alone. Completers and highlighters read the schema snapshot or the pool, never `Session`; a query from a cmd goroutine would bring back "conn busy". A Ctrl+C while a statement waits behind the startup kick interrupts the kick's scope read, which prints one dim `schema:` line.
+- **Checkpoint 12 review with the user is skipped** (autonomous run); `SPEC-repl.md` Success 9 waits for `\c` (T52).

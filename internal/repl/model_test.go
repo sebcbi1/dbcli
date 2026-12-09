@@ -532,4 +532,18 @@ func TestRun(t *testing.T) {
 	if exit != 0 || err != nil || closes != 1 {
 		t.Fatalf("ctrl+d: %d %v closes=%d", exit, err, closes)
 	}
+
+	// ctx bounds Open only: a SIGINT while less has the terminal must not end the session.
+	ctx, cancel := context.WithCancel(context.Background())
+	exit, err = Run(ctx, config.Settings{}, Deps{
+		Open: func(context.Context, config.Settings, safety.Confirmer) (Backend, error) {
+			cancel()
+			return Backend{Runner: &fakeRunner{}}, nil
+		},
+		In:  strings.NewReader("\x04"),
+		Out: &out,
+	})
+	if exit != 0 || err != nil {
+		t.Fatalf("ctx cancelled after Open: %d %v", exit, err)
+	}
 }

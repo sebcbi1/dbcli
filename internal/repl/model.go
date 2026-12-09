@@ -49,10 +49,10 @@ type model struct {
 	outFile  string // the \o file last truncated
 
 	tx          txState
-	lost        bool // execute.ErrConnLost: the prompt says (disconnected) until \c
-	interrupted bool // Ctrl+C was pressed while this input runs
-	aborted     bool // a second Ctrl+C: exit 130
-	kickErr     bool // a schema Kick error was printed
+	lost        bool            // execute.ErrConnLost: the prompt says (disconnected) until \c
+	interrupted bool            // Ctrl+C was pressed while this input runs
+	aborted     bool            // a second Ctrl+C: exit 130
+	kickErrs    map[string]bool // Kick error texts already printed: each prints once
 
 	pending      []piece
 	handing      bool // the viewer or a pager command has the terminal
@@ -73,7 +73,7 @@ func newModel(s config.Settings, d Deps, be Backend) model {
 		be: be,
 		sess: &Session{
 			Settings: s,
-			Output:   output.Options{NullText: s.NullString, AutoExpand: s.AutoExpand, RowLimit: s.RowLimit},
+			Output:   output.Options{Format: d.Format, NullText: s.NullString, AutoExpand: s.AutoExpand, RowLimit: s.RowLimit},
 			Timing:   s.Timing,
 			Pager:    s.Pager,
 			theme:    d.Theme,
@@ -120,8 +120,11 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 	case startMsg:
 		return tea.Batch(m.pump(), m.kick())
 	case kickErrMsg:
-		if !m.kickErr {
-			m.kickErr = true
+		if t := msg.err.Error(); !m.kickErrs[t] {
+			if m.kickErrs == nil {
+				m.kickErrs = map[string]bool{}
+			}
+			m.kickErrs[t] = true
 			return m.print(m.theme.Comment.Render(msg.err.Error()))
 		}
 	case confirmMsg:
@@ -390,7 +393,10 @@ func (m *model) kick() tea.Cmd {
 	if k == nil || m.tx != txIdle || m.lost || m.quitting {
 		return nil
 	}
+	mu := &m.sess.conn
 	return func() tea.Msg {
+		mu.Lock()
+		defer mu.Unlock()
 		if err := k(context.Background()); err != nil {
 			return kickErrMsg{err}
 		}

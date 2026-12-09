@@ -466,10 +466,10 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T44
   - Files: `internal/repl/prompt.go`, `txn.go`, `session_test.go`
 
-- [ ] **T46: `cmd/dbcli` interactive wiring** (M)
+- [x] **T46: `cmd/dbcli` interactive wiring** (M) — manual per-platform session still open (see open questions)
   - Description: `Deps.Open` with `connection.Connect`, a `schema.Cache` and an `execute.Runner` in the `Backend`; `Session.Output.Format` from `output_format` (the batch path's format map); the repl branch of the mode table; the startup error path (exit 3, terminal untouched).
   - Acceptance:
-    - [ ] `SPEC-repl.md` Success 5 on PostgreSQL, MySQL and SQLite (integration): Ctrl+C returns the prompt within 2 s with the session intact. This also closes `SPEC-tui.md` Success 6.
+    - [x] `SPEC-repl.md` Success 5 on PostgreSQL, MySQL and SQLite (integration): Ctrl+C returns the prompt within 2 s with the session intact. This also closes `SPEC-tui.md` Success 6.
     - [ ] A manual session on each platform in the CI matrix: multi-line edit, history after a restart, a result in the viewer.
   - Verification: `go test -tags integration ./internal/repl/... ./cmd/dbcli/...` and the manual check.
   - Dependencies: T45, T43, T40, T33

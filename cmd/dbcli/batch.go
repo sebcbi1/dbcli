@@ -57,11 +57,9 @@ func run(args []string) int {
 		return exitUsage // flag has printed the error and the usage
 	}
 	inTTY, outTTY := term.IsTerminal(os.Stdin.Fd()), term.IsTerminal(os.Stdout.Fd())
-	if !o.hasCommand && inTTY {
-		if !outTTY {
-			return fail(exitUsage, errors.New("interactive mode needs a terminal; use -c or pipe a script"))
-		}
-		return fail(exitUsage, errors.New("interactive mode is not built yet; use -c or pipe a script"))
+	repl := !o.hasCommand && inTTY
+	if repl && !outTTY {
+		return fail(exitUsage, errors.New("interactive mode needs a terminal; use -c or pipe a script"))
 	}
 
 	s, err := settings(o, stderr)
@@ -83,6 +81,9 @@ func run(args []string) int {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if repl {
+		return interactive(ctx, s, theme, stderr)
+	}
 	var prompt connection.Prompter
 	if inTTY && outTTY {
 		prompt = tui.Prompter(theme)

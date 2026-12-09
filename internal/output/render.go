@@ -117,7 +117,7 @@ func Render(w io.Writer, rows *sql.Rows, o Options) (info Info, err error) {
 		return row, nil
 	}
 	err = render(w, src, o, &info)
-	if isClosedPipe(err) { // the user quit the pager early
+	if IsClosedPipe(err) { // the user quit the pager early
 		err = nil
 		if !done && !info.Truncated && o.Stop != nil {
 			stopped = true
@@ -143,7 +143,7 @@ func RenderTable(w io.Writer, t Table, o Options) (Info, error) {
 	}
 	o.RowLimit, o.Stop = 0, nil
 	err := render(w, src, o, &info)
-	if isClosedPipe(err) {
+	if IsClosedPipe(err) {
 		err = nil
 	}
 	return info, err
@@ -260,7 +260,7 @@ func formatTime(t time.Time, typ string) string {
 	return t.Format("2006-01-02 15:04:05.999999-07")
 }
 
-// isClosedPipe: the pager quit early.
-func isClosedPipe(err error) bool {
+// IsClosedPipe reports a write error that means the pager quit early.
+func IsClosedPipe(err error) bool {
 	return err != nil && (errors.Is(err, io.ErrClosedPipe) || strings.Contains(err.Error(), "broken pipe") || strings.Contains(err.Error(), "file already closed"))
 }
