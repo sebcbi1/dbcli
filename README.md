@@ -1,12 +1,20 @@
 # dbcli
 
+[![CI](https://github.com/sebcbi1/dbcli/actions/workflows/ci.yml/badge.svg)](https://github.com/sebcbi1/dbcli/actions/workflows/ci.yml)
+
 A command line client for PostgreSQL, MySQL/MariaDB and SQLite, with a terminal UI for people and a plain, scriptable mode for programs and AI agents.
 
 ## Install
 
+Download an archive for your system from [Releases](https://github.com/sebcbi1/dbcli/releases): Linux, macOS, Windows and FreeBSD, each for amd64 and arm64. Unpack it and put `dbcli` (`dbcli.exe` on Windows) on your `PATH`. `checksums.txt` holds the SHA-256 of every archive. The binaries are not signed: on macOS, run `xattr -d com.apple.quarantine dbcli` once if Gatekeeper blocks it.
+
+With Go 1.26 or newer (no cgo needed):
+
 ```sh
-go build -o dbcli ./cmd/dbcli      # Go 1.26 or newer; no cgo needed
+go install github.com/sebcbi1/dbcli/cmd/dbcli@latest
 ```
+
+or from a clone: `go build -o dbcli ./cmd/dbcli`.
 
 ## Connect
 
@@ -50,7 +58,55 @@ dbcli prod < restore.sql
 | `--preview-themes` | show every `theme` value with a sample query and result table, and exit; pipe it to `less -R` |
 | `--version` | print the version and exit |
 
+## Read-only and destructive statements
+
+`read_only = true` in `[main]` or a profile, `DBCLI_READ_ONLY=true` or `--read-only` refuses every write: `INSERT`, `UPDATE`, `DELETE`, DDL, and anything the classifier cannot prove is a read. It is one-way: `true` in any layer wins over every `false`, and `--yes` does not lift it. dbcli also asks the database to enforce it where it can: SQLite opens the file with `mode=ro`, PostgreSQL sets `default_transaction_read_only`, MySQL and MariaDB run `SET SESSION TRANSACTION READ ONLY`.
+
+```toml
+[profile.prod]
+url = "postgres://me@localhost/app"
+read_only = true
+```
+
 Destructive statements (`DROP`, `TRUNCATE`, `DELETE` or `UPDATE` without `WHERE`) ask for confirmation on a terminal. A script cannot answer, so they fail with `not confirmed` unless you pass `--yes`.
+
+## Backslash commands
+
+`\?` lists them in a session. The ones marked "batch" also work with `-c` and in scripts.
+
+| Command | Does |
+|---|---|
+| `\dt [pattern]` | list tables (batch) |
+| `\d [name\|pattern]` | list relations, or describe one or each match (batch) |
+| `\l` | list databases (batch) |
+| `\c [database [user]]` | reconnect, optionally to another database and user |
+| `\q` | quit (batch) |
+| `\x [on\|off\|auto]` | vertical output |
+| `\timing [on\|off]` | print the time each statement took |
+| `\o [file]` | send results to a file; no file: back to the terminal |
+| `\limit [N]` | row limit for this session, 0 = unlimited |
+| `\format [name]` | output format for this session |
+| `\refresh` | reload the schema now |
+| `\n [name [args]]` | list saved queries, or run one (running works in batch) |
+| `\ns <name> <query>`, `\ns!` | save a query (`!` replaces one with the same name) |
+| `\nd <name>` | delete a saved query |
+
+End a statement with `\G` instead of `;` to show it vertically.
+
+## Saved queries
+
+Save a query in a session, then run it by name there or from a script. `$1` to `$9` are replaced by the arguments:
+
+```
+\ns big select * from orders where total > $1 order by total desc
+\n big 100
+```
+
+```sh
+dbcli shop.db --format json -c '\n big 100'
+```
+
+They are stored in the `[named_queries]` table of the config file (a `config.toml.bak` copy is made first; comments in the file are not kept).
 
 ## AI agents
 
@@ -63,5 +119,7 @@ go test ./...                                  # unit tests
 go test -tags cli ./cmd/dbcli/...              # runs the built binary (SQLite)
 docker compose -f testdata/compose.yml up -d --wait && go test -tags integration ./...
 ```
+
+CI (GitHub Actions) runs the unit and `cli` tests on Linux, macOS and Windows, the integration tests on Linux, and cross-builds every release target. A tag `v*` builds the release archives; the Release workflow can also be run by hand from the Actions tab to build them without publishing.
 
 The specs are in `SPEC.md` and the `SPEC-*.md` files next to it; `CHANGELOG.md` lists what changed.

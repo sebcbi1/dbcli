@@ -2,8 +2,16 @@
 
 ## Unreleased
 
+### Release notes (v1 candidate)
+
+- Builds: Linux, macOS, Windows and FreeBSD, each for amd64 and arm64, with `CGO_ENABLED=0`. Stripped binary sizes (2026-12-09, `-trimpath -ldflags "-s -w"`): linux/amd64 18.8 MB, linux/arm64 17.8 MB, darwin/amd64 19.0 MB, darwin/arm64 18.1 MB, windows/amd64 19.1 MB, windows/arm64 17.8 MB, freebsd/amd64 18.5 MB, freebsd/arm64 17.5 MB.
+- Statement splitter benchmark (`BenchmarkSplit`, 10 MB of mixed PostgreSQL statements, AMD Ryzen 7 8745H, Go 1.27): 97 ms from a reader (108 MB/s, 75 MB allocated), 91 ms from a string (115 MB/s, 53 MB allocated).
+- Each archive holds `LICENSE`, `README.md`, `THIRD_PARTY.md` and `THIRD_PARTY_LICENSES.txt` (the license text of every compiled-in module). `checksums.txt` lists the SHA-256 of each archive.
+- Tested in CI on Linux (amd64 and arm64), macOS and Windows; the database-server integration tests run on Linux only. FreeBSD and darwin/amd64 are built, not run.
+
 ### Added
 
+- GitHub Actions: `ci.yml` runs the tests on Linux, macOS and Windows, the integration tests on Linux and the cross-build of every release target; `release.yml` builds the release archives on a `v*` tag (and publishes them), or by hand from the Actions tab (artifacts only).
 - `url` in a profile takes the same text as the command-line argument (`postgres://me@host/app`, `mysql://...`, `sqlite:x.db`, a `.db` file), so a profile can be one line. Keys beside it, such as `password`, override its parts. A password inside the url triggers the `chmod 600` warning.
 - `continuation_prompt` in the config file sets the prefix of the later lines of a multi-line input. `"none"` removes the `->` prefix and its padding, so text copied from the terminal is clean SQL; any other text is used as typed; the default is unchanged.
 - Completion: with an item selected in the popup, typing a character that cannot be part of a word (space, comma, parenthesis, semicolon, dot, quote) accepts the item and then types the character. Letters and digits still narrow the list.
