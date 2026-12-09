@@ -431,7 +431,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T5
   - Files: spec edit only (`SPEC-repl.md`)
 
-- [ ] **T42: Hook types and `Chain`** (S)
+- [x] **T42: Hook types and `Chain`** (S) — `Run` itself lands with the model (T42b)
   - Description: the contract the plug-ins build on: `Completer`, `Completion`, `Item`, `Highlighter`, `MetaHandler`, `MetaResult` (with `Notice`, `RunSQL`, `Reconnect`, `Quit`), `Chain`, `Session` (with `InTxn`, `RenderOptions()`), `Backend`, `Deps`, `Run`'s signature.
   - Acceptance: `Chain` asks handlers in order and stops at the first `handled`; `RenderOptions()` is plain when `OutFile` is set and terminal-styled otherwise (unit tests). The types match `SPEC-repl.md` field for field.
   - Verification: `go test -race -cover ./internal/repl/...`
