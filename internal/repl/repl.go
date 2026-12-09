@@ -100,6 +100,8 @@ type Backend struct {
 	Kick      func(context.Context) error // schema.Cache.Kick; may be nil
 	Meta      MetaHandler                 // already chained; may be nil
 	Settings  config.Settings
+	PID       string // the server's id for this session, for the \i prompt escape; "" = unknown
+	Superuser bool   // the connected role is a superuser, for \#
 	Close     func() error
 }
 

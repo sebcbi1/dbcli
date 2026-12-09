@@ -144,3 +144,28 @@ func TestCtrlCKeepsSession(t *testing.T) {
 		})
 	}
 }
+
+// The \i and \# prompt escapes read PID and Superuser from the opened backend.
+func TestBackendPromptInfo(t *testing.T) {
+	for _, tc := range []struct {
+		driver string
+		port   int
+		pid    bool
+		super  bool
+	}{{"postgres", 54399, true, true}, {"mysql", 33099, true, false}, {"sqlite", 0, false, false}} {
+		t.Run(tc.driver, func(t *testing.T) {
+			s := config.Settings{Driver: tc.driver, Host: "127.0.0.1", Port: tc.port, User: "dbcli", Password: "dbcli-test-pw", Database: "dbcli"}
+			if tc.driver == "sqlite" {
+				s = config.Settings{Driver: "sqlite", Database: filepath.Join(t.TempDir(), "x.db"), Create: true}
+			}
+			be, err := openBackend(nil, "")(context.Background(), s, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer be.Close()
+			if (be.PID != "") != tc.pid || be.Superuser != tc.super {
+				t.Fatalf("PID %q Superuser %v, want pid set %v superuser %v", be.PID, be.Superuser, tc.pid, tc.super)
+			}
+		})
+	}
+}

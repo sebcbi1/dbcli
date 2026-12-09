@@ -13,11 +13,12 @@ import (
 
 // expandPrompt fills the prompt template: \u user, \h host, \H host up to its first dot (an IP
 // address whole), \p port (empty when 0), \d database (SQLite: the file's base name; empty:
-// "(none)"), \t the transaction marker, \n a newline (the input is drawn on the last line),
+// "(none)"), \i the server's session id (pid), \# "#" for a superuser and ">" otherwise,
+// \t the transaction marker, \n a newline (the input is drawn on the last line),
 // \\ a backslash. An unknown escape is kept as typed; the password has no escape.
 // An empty \u, \h or \p drops the separator ("@", ":" or "/") after it, or else the one
 // just before it, so SQLite's default prompt reads "app.db> ", not "@:app.db> ".
-func expandPrompt(tmpl string, s config.Settings, tx txState) string {
+func expandPrompt(tmpl string, s config.Settings, tx txState, be Backend) string {
 	var b strings.Builder
 	port := ""
 	if s.Port != 0 {
@@ -40,6 +41,14 @@ func expandPrompt(tmpl string, s config.Settings, tx txState) string {
 			field, isField = s.Host, true
 		case 'H':
 			field, isField = shortHost(s.Host), true
+		case 'i':
+			field, isField = be.PID, true
+		case '#':
+			if be.Superuser {
+				b.WriteByte('#')
+			} else {
+				b.WriteByte('>')
+			}
 		case 'n':
 			b.WriteByte('\n')
 		case 'p':

@@ -84,13 +84,25 @@ func openBackend(prompt connection.Prompter, cfgPath string) func(context.Contex
 				}
 				return cache.Kick(ctx)
 			},
-			Settings: s,
+			Settings:  s,
+			PID:       conn.SessionID,
+			Superuser: isSuperuser(ctx, conn),
 			Close: func() error {
 				cache.Close()
 				return conn.Close()
 			},
 		}, nil
 	}
+}
+
+// isSuperuser asks PostgreSQL once at connect, for the \# prompt escape.
+// shortcut: MySQL and SQLite report false (no cheap equivalent), when a user asks, query SUPER/grants.
+func isSuperuser(ctx context.Context, c *connection.Conn) bool {
+	if c.Driver.Name() != "postgres" {
+		return false
+	}
+	var v string
+	return c.Session.QueryRowContext(ctx, "select current_setting('is_superuser')").Scan(&v) == nil && v == "on"
 }
 
 // metaCommands converts meta's table for completion; the ArgKind values match (TestArgKinds).

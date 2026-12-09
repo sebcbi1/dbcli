@@ -362,7 +362,7 @@ func (m *model) quit() tea.Cmd {
 
 // promptText is the expanded prompt, after "(disconnected) " when the connection is lost.
 func (m *model) promptText() string {
-	p := expandPrompt(m.sess.Settings.Prompt, m.sess.Settings, m.tx)
+	p := expandPrompt(m.sess.Settings.Prompt, m.sess.Settings, m.tx, m.be)
 	if m.lost {
 		p = "(disconnected) " + p
 	}

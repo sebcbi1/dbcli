@@ -51,9 +51,25 @@ func TestExpandPrompt(t *testing.T) {
 		{`\n\u@\h> `, config.Settings{User: "me", Host: "db"}, txIdle, "\nme@db> "},
 		{`\d\n\t> `, config.Settings{Driver: "sqlite", Database: "/x/app.db"}, txIdle, "app.db\n> "},
 	} {
-		got := expandPrompt(tc.tmpl, tc.s, tc.tx)
+		got := expandPrompt(tc.tmpl, tc.s, tc.tx, Backend{})
 		if got != tc.want || strings.Contains(got, "secret") {
 			t.Errorf("%q: %q, want %q", tc.tmpl, got, tc.want)
+		}
+	}
+
+	// \i is the server's session id, \# is "#" for a superuser and ">" otherwise; no id drops its separator.
+	for _, tc := range []struct {
+		tmpl string
+		be   Backend
+		want string
+	}{
+		{`\d:\i\#`, Backend{PID: "4242"}, "app:4242>"},
+		{`\d:\i\#`, Backend{PID: "4242", Superuser: true}, "app:4242#"},
+		{`\d:\i\#`, Backend{}, "app>"},
+		{`\i/\d\#`, Backend{}, "app>"},
+	} {
+		if got := expandPrompt(tc.tmpl, config.Settings{Database: "app"}, txIdle, tc.be); got != tc.want {
+			t.Errorf("%q %+v: %q, want %q", tc.tmpl, tc.be, got, tc.want)
 		}
 	}
 
