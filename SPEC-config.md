@@ -29,6 +29,7 @@ smart_completion = true
 multi_line = false
 vi = false                    # true: edit the input line with vi keys; starts in insert mode, Esc for normal mode (SPEC-repl.md)
 prompt = "\\u@\\h:\\d\\t> "   # REPL prompt, escapes in SPEC-repl.md
+continuation_prompt = "default"  # "default" = "->" under the prompt | "none" = no prefix on later lines (clean to copy) | any other text
 pager = "viewer"              # viewer (default on a terminal) | "off" | a command such as "less -SRXF"
 output_format = "fancy_grid"  # fancy_grid | table | csv | json | vertical
 theme = "auto"                # auto | dark | light | none | a syntax style name such as "monokai"

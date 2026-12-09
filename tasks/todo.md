@@ -673,6 +673,8 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Verification: `go test ./... && go test -tags cli ./cmd/dbcli/...`
   - Files: `internal/repl/vi.go`, `model.go`, `submit.go`, `vi_test.go`, `internal/config/{config.go,resolve.go,default.toml}`, the specs, `README.md`, `CHANGELOG.md`, `internal/skill/content/references/config.md`
 
+- [x] **T69: `continuation_prompt`** (S): config key (`default`, `none` or text) for the prefix of later input lines, in the view, the cursor column and the scrollback echo; specs, template, skill `config.md`, README and CHANGELOG follow. Verification: `go test ./... && go test -tags cli ./cmd/dbcli/...`
+
 ### Checkpoint 16: skill done
 - [ ] All eight `SPEC-skill.md` criteria pass; the keep-it-true tests fail when a flag, config key, meta command or exit code is added without the skill following.
 - [ ] Review with the user before T56.

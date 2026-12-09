@@ -635,3 +635,28 @@ func TestCtrlCTwiceExits(t *testing.T) {
 		t.Fatal("ctrl+c twice must exit")
 	}
 }
+
+// continuation_prompt = "none" draws later lines with no prefix, in the view and in scrollback,
+// so a selection copied from the terminal is clean SQL; the cursor follows the missing prefix.
+func TestContinuationPrompt(t *testing.T) {
+	for _, tc := range []struct {
+		setting, wantView string
+		cursorX           int
+	}{
+		{"", "> select\n-> 1", 4}, // a prompt of 2 columns still gets the 3-column "-> ", and the cursor follows it
+		{"default", "> select\n-> 1", 4},
+		{"none", "> select\n1", 1},
+		{".. ", "> select\n.. 1", 4},
+	} {
+		h := newHarness(t, config.Settings{ContinuationPrompt: tc.setting}, Backend{})
+		h.typ("select").keys("alt+enter").typ("1")
+		v := h.m.View()
+		if got := ansi.Strip(v.Content); got != tc.wantView || v.Cursor.X != tc.cursorX || v.Cursor.Y != 1 {
+			t.Errorf("%q: view %q cursor %d,%d, want %q %d,1", tc.setting, got, v.Cursor.X, v.Cursor.Y, tc.wantView, tc.cursorX)
+		}
+	}
+	h := newHarness(t, config.Settings{ContinuationPrompt: "none"}, Backend{})
+	if got := ansi.Strip(h.m.echo("select\n1")); got != "> select\n1" {
+		t.Errorf("echo %q", got)
+	}
+}

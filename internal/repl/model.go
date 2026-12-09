@@ -444,9 +444,18 @@ func (m *model) echo(src string) string {
 	return m.promptText() + strings.ReplaceAll(body, "\n", "\n"+cont)
 }
 
-// continuation is spaces to the prompt's width minus 3, then "-> ".
+// continuation is the prefix of the input's later lines: by default spaces to the prompt's
+// width minus 3, then "-> "; with continuation_prompt = "none" nothing, so a selection copied
+// from the terminal is clean SQL; any other value is used as typed.
 func (m *model) continuation() string {
-	return strings.Repeat(" ", max(0, lipgloss.Width(lastLine(m.promptText()))-3)) + "-> "
+	switch s := m.sess.Settings.ContinuationPrompt; s {
+	case "", "default":
+		return strings.Repeat(" ", max(0, lipgloss.Width(lastLine(m.promptText()))-3)) + "-> "
+	case "none":
+		return ""
+	default:
+		return tui.ShowControls(s)
+	}
 }
 
 // lastLine is the part of a prompt that sits on the input's row (after a \n escape).
@@ -501,14 +510,25 @@ func (m model) view() tea.View {
 		head, prompt = strings.Split(prompt[:i], "\n"), prompt[i+1:]
 	}
 	pw := lipgloss.Width(prompt)
+	cont := m.continuation()
+	cw := lipgloss.Width(cont)
 	row, col := m.ed.row(), m.ed.col()
+	prefix := func(r int) int { // width of what precedes the text on input row r
+		if r == 0 {
+			return pw
+		}
+		return cw
+	}
 	off, avail := 0, 0
 	if m.width > 0 {
-		avail = max(1, m.width-pw-1)
+		lead := pw // the default "->" is as wide as the prompt, bar a prompt narrower than 3
+		if s := m.sess.Settings.ContinuationPrompt; s != "" && s != "default" {
+			lead = max(pw, cw)
+		}
+		avail = max(1, m.width-lead-1)
 		off = max(0, col-avail)
 	}
 	rows := make([]string, len(plain))
-	cont := m.continuation()
 	for i, p := range plain {
 		s := tui.ShowControls(p) // a highlighter that drops a line must not leak raw bytes
 		if i < len(styled) {
@@ -526,10 +546,11 @@ func (m model) view() tea.View {
 	}
 
 	rows = append(head, rows...)
+	cursorX := prefix(row) + col - off
 	row += len(head)
 	// The popup starts under the word being replaced, shifted like the input row.
 	start := min(m.pop.c.Start, len(m.ed.buf))
-	wordCol := pw + column(m.ed.buf[strings.LastIndex(m.ed.buf[:start], "\n")+1:start]) - off
+	wordCol := prefix(strings.Count(m.ed.buf[:start], "\n")) + column(m.ed.buf[strings.LastIndex(m.ed.buf[:start], "\n")+1:start]) - off
 	pop := m.popupRows(wordCol)
 	top := 0
 	if m.height > 0 && len(rows)+len(pop) > m.height {
@@ -538,7 +559,7 @@ func (m model) view() tea.View {
 		rows = rows[top:min(len(rows), top+visible)]
 	}
 	v := tea.NewView(strings.Join(append(rows, pop...), "\n"))
-	v.Cursor = tea.NewCursor(pw+col-off, row-top)
+	v.Cursor = tea.NewCursor(cursorX, row-top)
 	if m.sess.Settings.Vi { // the cursor shows the mode: a block in normal mode, a bar in insert mode
 		v.Cursor.Shape = tea.CursorBar
 		if m.vi.normal {

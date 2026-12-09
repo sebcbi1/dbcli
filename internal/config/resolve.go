@@ -22,6 +22,7 @@ type Settings struct {
 	Timing                                 bool
 	Pager, OutputFormat, Theme, NullString string
 	HistoryFile, Prompt                    string
+	ContinuationPrompt                     string
 	RowLimit, MaxCellWidth                 int
 }
 
@@ -54,7 +55,7 @@ func defaults() Section {
 	return Section{
 		ConnectTimeout: ptrTo(10), SmartCompletion: ptrTo(true), MultiLine: ptrTo(false), Vi: ptrTo(false), AutoExpand: ptrTo(false),
 		Timing: ptrTo(true), Pager: ptrTo("viewer"), OutputFormat: ptrTo("fancy_grid"), Theme: ptrTo("auto"),
-		NullString: ptrTo("<null>"), HistoryFile: ptrTo("default"), Prompt: ptrTo(defaultPrompt), RowLimit: ptrTo(1000), MaxCellWidth: ptrTo(128),
+		NullString: ptrTo("<null>"), HistoryFile: ptrTo("default"), Prompt: ptrTo(defaultPrompt), ContinuationPrompt: ptrTo("default"), RowLimit: ptrTo(1000), MaxCellWidth: ptrTo(128),
 	}
 }
 

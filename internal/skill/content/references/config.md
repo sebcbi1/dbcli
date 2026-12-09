@@ -55,6 +55,7 @@ Precedence, highest first: flags, the positional argument, `DBCLI_*`, the profil
 | `pager` | `viewer` | interactive only; a script and `-o` never use a pager |
 | `theme` | `auto` | interactive colours |
 | `prompt` | `\u@\h:\d\t> ` | interactive prompt |
+| `continuation_prompt` | `default` | interactive: the prefix of later lines of a multi-line input; `none` for no prefix, so a selection copied from the terminal is clean SQL; for people, not agents |
 | `smart_completion` | true | interactive completion |
 | `multi_line` | false | interactive input |
 | `vi` | false | interactive input: edit the line with vi keys (starts in insert mode, Esc for normal mode); for people, not agents |

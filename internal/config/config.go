@@ -40,19 +40,20 @@ type Section struct {
 	Create         *bool `toml:"create"`
 	ConnectTimeout *int  `toml:"connect_timeout"`
 
-	SmartCompletion *bool   `toml:"smart_completion"`
-	MultiLine       *bool   `toml:"multi_line"`
-	Vi              *bool   `toml:"vi"`
-	AutoExpand      *bool   `toml:"auto_expand"`
-	Timing          *bool   `toml:"timing"`
-	Pager           *string `toml:"pager"`
-	OutputFormat    *string `toml:"output_format"`
-	Theme           *string `toml:"theme"`
-	NullString      *string `toml:"null_string"`
-	HistoryFile     *string `toml:"history_file"`
-	Prompt          *string `toml:"prompt"`
-	RowLimit        *int    `toml:"row_limit"`
-	MaxCellWidth    *int    `toml:"max_cell_width"`
+	SmartCompletion    *bool   `toml:"smart_completion"`
+	MultiLine          *bool   `toml:"multi_line"`
+	Vi                 *bool   `toml:"vi"`
+	AutoExpand         *bool   `toml:"auto_expand"`
+	Timing             *bool   `toml:"timing"`
+	Pager              *string `toml:"pager"`
+	OutputFormat       *string `toml:"output_format"`
+	Theme              *string `toml:"theme"`
+	NullString         *string `toml:"null_string"`
+	HistoryFile        *string `toml:"history_file"`
+	Prompt             *string `toml:"prompt"`
+	ContinuationPrompt *string `toml:"continuation_prompt"`
+	RowLimit           *int    `toml:"row_limit"`
+	MaxCellWidth       *int    `toml:"max_cell_width"`
 }
 
 // MainSection is [main]: every Section key plus the [main]-only keys.

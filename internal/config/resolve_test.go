@@ -119,7 +119,7 @@ func TestDefaults(t *testing.T) {
 	}
 	want := Settings{ConfirmDestructive: true, ConnectTimeout: 10, SmartCompletion: true, Timing: true,
 		Pager: "viewer", OutputFormat: "fancy_grid", Theme: "auto", NullString: "<null>",
-		HistoryFile: "default", Prompt: `\u@\h:\d\t> `, RowLimit: 1000, MaxCellWidth: 128}
+		HistoryFile: "default", Prompt: `\u@\h:\d\t> `, ContinuationPrompt: "default", RowLimit: 1000, MaxCellWidth: 128}
 	if s != want {
 		t.Fatalf("defaults:\n got %+v\nwant %+v", s, want)
 	}
