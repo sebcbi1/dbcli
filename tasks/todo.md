@@ -372,7 +372,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ## Phase 9: execute
 
-- [ ] **T37: Runner core, with a fake driver** (M)
+- [x] **T37: Runner core, with a fake driver** (M)
   - Description: `Runner.Run(ctx, stmt, w, o)`, `Result` (`Status()`, `Timing()`), the Query or Exec decision (Exec only for `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `REPLACE` without `RETURNING`; zero columns gives `OK`), `guard.Check` first, `invalidate` after a successful DDL or session statement, the statement context `WithCancel(WithoutCancel(parent))`, `ErrInterrupted`, `ErrConnLost`, `ErrBusy`.
   - Acceptance: `SPEC-execute.md` Success 1, 4 (MySQL fake: a cancelled parent takes the `Interrupt` path), 5 and 6 against the fake, 7, and the mutex rule (an interrupt never lands after the statement ended; `ErrInterrupted` only when the flag is set).
   - Verification: `go test -race -cover ./internal/execute/...`
