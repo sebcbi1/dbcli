@@ -356,7 +356,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T18, T33
   - Files: `internal/schema/catalog_postgres.go`, `testdata/postgres.sql`, `testdata/postgres.golden`
 
-- [ ] **T36: MySQL / MariaDB catalog** (M)
+- [x] **T36: MySQL / MariaDB catalog** (M)
   - Description: `DATABASE()` on the session; the load filtered by that database; empty scope gives an empty snapshot.
   - Acceptance: Success 1, 4 (no database gives an empty snapshot; `USE shop` then `Invalidate` and `Kick` loads it; `USE other` switches), a scope read stalled by a `sleep` is stopped by the timer through `Conn.Interrupt` and the session survives, and the 1,000-table timing is recorded.
   - Verification: `go test -tags integration ./internal/schema/...`

@@ -36,3 +36,9 @@ Appended as they come up. Each entry: task, question or skip, what was done inst
 - **T30, spec deviation:** `fancy_grid` is drawn by the existing table writer with a `╒═╤╕ / ╞═╪╡ / ╘═╧╛` border and `│` column rules, not by `lipgloss/table`. `SPEC-output.md` said `║` columns, which do not join `╤`/`╪`/`╧`; I used `│` (as tabulate's `fancy_grid`). No line between data rows (the spec lists only top, header and bottom lines; tabulate draws one between every row). Say if you want either changed. The psql `table` format stays unstyled; styles apply to `fancy_grid` only.
 - **T30, scope:** Success 7 at binary level (built `dbcli -c` piped to a file has no `0x1b`) needs `cmd/dbcli`; it is covered at unit level now (zero `Styles` write no escape byte) and is re-checked in T40.
 - **T33, spec wording:** `SPEC-schema.md` testing says "`Refresh` failure keeps the previous snapshot and calls `onErr`", while the `Refresh` doc says it returns the error. I made `Refresh` return the error only (meta prints it); `onErr` is for background loads, so a `\refresh` failure is not shown twice. A load cancelled by `Cache.Close` is not reported either.
+
+## T36: MySQL vs MariaDB column defaults
+`information_schema.COLUMNS.COLUMN_DEFAULT` differs: MySQL gives the bare value (`x`), MariaDB gives SQL text (`'x'`, and the literal `NULL` for a nullable column with no default). `Column.Default` keeps each server's form (goldens `mysql.golden` and `mariadb.golden`). Normalize later if completion or `\d` shows defaults? `NULLIF(.., 'NULL')` would wrongly drop a MySQL string default of `NULL`.
+
+## T35/T36: integration-only catalog files lower the unit coverage
+`go test -cover ./internal/schema` reports ~60-70% because `catalog_postgres.go` and `catalog_mysql.go` only run under `-tags integration`. SPEC-schema's 85% target excludes the catalog files, so this is expected; a CI coverage gate on the package would need the integration run.

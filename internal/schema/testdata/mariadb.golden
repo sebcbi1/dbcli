@@ -1,0 +1,13 @@
+search path ["dbcli_shop"]
+dbcli_shop.child kind=0
+  col id int(11) null=false default="" pk=false
+  col parent_id int(11) null=true default="NULL" pk=false
+  idx parent_id ["parent_id" "id"] unique=true primary=false
+  fk child_parent ["parent_id"] -> dbcli_shop.parent ["id"]
+dbcli_shop.parent kind=0
+  col id int(11) null=false default="" pk=true
+  col name varchar(40) null=false default="'x'" pk=false
+  idx PRIMARY ["id"] unique=true primary=true
+dbcli_shop.v kind=1
+  col id int(11) null=false default="" pk=false
+  col name varchar(40) null=false default="'x'" pk=false
