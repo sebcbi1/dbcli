@@ -46,6 +46,7 @@ create = false                # sqlite: create a missing database file (also --c
 default_profile = "local"     # optional
 
 [profile.local]
+url = "postgres://me@localhost:5432/app"   # optional; same forms as the command-line argument, see "The url key"
 driver = "postgres"
 host = "localhost"
 port = 5432
@@ -57,6 +58,9 @@ ssl_ca = "/path/ca.pem"
 ssl_cert = "/path/client.pem" # client certificate, optional
 ssl_key = "/path/client.key"
 read_only = true              # overrides [main] for this profile
+
+[profile.notes]
+url = "sqlite:notes.db"       # the url key: one line for a whole connection, see "The url key"
 
 [profile.prod-ssh]
 driver = "mysql"
@@ -142,7 +146,15 @@ Read as a **fallback only**, and only for the matching driver, so an ambient `PG
 - dbcli itself does not read `~/.pgpass`, `~/.my.cnf` or other client config files. The PostgreSQL driver's library (pgx) does read `~/.pgpass`, `PGSERVICE`, `PGOPTIONS` and `PGTZ` on its own, and that is accepted (see `SPEC-driver-postgres.md`).
 - The variable list above must be checked against the PostgreSQL and MySQL docs during the spike.
 
-**Positional argument:** (`skill` as the first argument is the subcommand `dbcli skill ...` of `SPEC-skill.md`, handled before any config is read; a profile named `skill` is selected with `--profile skill`.) A name matching `[profile.<name>]` selects that profile; a value containing `://` is parsed as a URL (`postgres://user:pa%40ss@host:5432/db`) into the same fields, with the scheme choosing the driver. Query parameters `sslmode`, `sslrootcert`, `sslcert` and `sslkey` (libpq names, for every scheme) fill `ssl_mode`, `ssl_ca`, `ssl_cert` and `ssl_key`; any other parameter, or one given twice, is an error that names the parameter and never echoes the URL. An argument that is `:memory:` or ends in `.db`, `.db3`, `.sqlite` or `.sqlite3` (case-insensitive) selects driver `sqlite` with that path as the database, unless a profile has that name (a profile wins). Also accepted: `sqlite:relative.db` and `sqlite:///absolute/path.db`; `sqlite://name` (a host) is an error. `Resolve` stays free of `os` calls, so there is no "does the file exist" check; a file without those extensions uses `--driver sqlite --database <path>`. Anything else is an error that lists the known profiles.
+**Positional argument:** (`skill` as the first argument is the subcommand `dbcli skill ...` of `SPEC-skill.md`, handled before any config is read; a profile named `skill` is selected with `--profile skill`.) A name matching `[profile.<name>]` selects that profile; a value containing `://` is parsed as a URL (`postgres://user:pa%40ss@host:5432/db`) into the same fields, with the scheme choosing the driver. Query parameters `sslmode`, `sslrootcert`, `sslcert` and `sslkey` (libpq names, for every scheme) fill `ssl_mode`, `ssl_ca`, `ssl_cert` and `ssl_key`; any other parameter, or one given twice, is an error that names the parameter and never echoes the URL. An argument that is `:memory:` or ends in `.db`, `.db3`, `.sqlite` or `.sqlite3` (case-insensitive) selects driver `sqlite` with that path as the database, unless a profile has that name (a profile wins). Also accepted: `sqlite:relative.db` and `sqlite:///absolute/path.db`; `sqlite://name` (a host) is an error. `Resolve` stays free of `os` calls, so there is no "does the file exist" check; a file without those extensions uses `--driver sqlite --database <path>`. Anything else is an error that lists the known profiles. A profile's `url` key accepts the same forms (see "The url key" below).
+
+## The url key
+
+`url` in a profile (or `[main]`) is a shorter way to write the connection: the same text the command-line argument takes (`postgres://u:pw@h:5432/db?sslmode=require`, `mysql://...`, `sqlite:rel.db`, `sqlite:///abs.db`, `:memory:`, or a file name ending in `.db`, `.db3`, `.sqlite`, `.sqlite3`), parsed by the same code, so a profile can be one line. Added 2026-12-09.
+
+- `Load` and `Resolve` replace `url` by the keys it stands for (`driver`, `user`, `password`, `host`, `port`, `database`, `ssl_mode`, `ssl_ca`, `ssl_cert`, `ssl_key`) before the layers are merged. A key set in the same table wins over the same part of the url, so a password can stay out of it (`url` plus `password = ...`). Other keys (`read_only`, `ssh_host`, ...) are not part of a url and apply as usual. The layer order is unchanged: flags and the command-line argument still win over the profile.
+- A `url` that is not a connection URL or has an unknown scheme or parameter is a `Load` error: `config file <path>: [profile.<name>] url: <reason>`. The url text is never in the message (it may hold a password).
+- A password inside the `url` counts as a password for the loose-permissions warning below.
 
 ## Passwords
 
@@ -202,6 +214,7 @@ Only `main` calls `os.Getenv` and `os.Args`; `config` never does.
 - Fixture files under `testdata/` for valid, wrong-type, TOML-syntax-error, unknown-key and password-with-loose-permissions cases (permission test skipped on Windows).
 - Compatibility variables: `PGHOST` fills a postgres host that no other layer set; is ignored for mysql; never overrides a profile host; `PGPORT=abc` errors naming the variable; `PGPASSWORD` never appears in output or errors.
 - URL parsing: percent-encoded passwords, missing port, unknown scheme.
+- `url` key: a profile url resolves like the argument; keys beside it win; a flag wins over it; a bad url is a `Load` error naming the table and not the text; a password in the url triggers the permissions warning.
 - Redaction test: `fmt.Sprintf("%v %+v %s", s, s, s)` and every returned error never contain the password.
 - Table read and write: `ReadTable` on a missing default file is empty, a non-string value errors naming file, table and key; `WriteTable` on a missing default file creates it (0600, directory 0700) with no `.bak` and `backedUp == false`; on a missing `--config` path it errors and creates nothing; the first write of a process makes the `.bak` (`backedUp == true`, an older `.bak` overwritten), the second does not; other tables' values are unchanged when re-read.
 - Target: at least 90% statement coverage for this package.

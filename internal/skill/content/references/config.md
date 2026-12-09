@@ -8,7 +8,7 @@ A TOML file. Read it only when the user asks about the configuration; it may hol
 - Override with `--config <path>` or `DBCLI_CONFIG`. A missing file given this way is an error and is never created.
 - On the first launch with no file, dbcli writes a commented template to the default path (mode 0600) and prints `dbcli: wrote a default config file to <path>` to stderr. Every key in it is commented out at its default.
 - An unknown key is a warning, not an error. A wrong type or value is an error that names the key, the section and the file.
-- On Unix a file with a `password` key and group or other permission bits gets a warning: `chmod 600` it.
+- On Unix, a file with a `password` key, or a password inside a `url`, and group or other permission bits gets a warning: `chmod 600` it.
 
 ## Sections
 
@@ -22,6 +22,7 @@ Precedence, highest first: flags, the positional argument, `DBCLI_*`, the profil
 
 | Key | Default | Meaning |
 |---|---|---|
+| `url` | | the command-line URL or file form (`postgres://me@localhost/db`, `sqlite:x.db`); the keys below override its parts; may hold a password |
 | `driver` | | `postgres`, `mysql` or `sqlite` |
 | `host` | | server host |
 | `port` | driver default | server port |
@@ -90,7 +91,12 @@ ssh_key = "~/.ssh/id_ed25519"
 [profile.notes]
 driver = "sqlite"
 database = "/path/notes.db"
+
+[profile.reports]
+url = "postgres://ro@db.example.com/shop?sslmode=verify-full"
 ```
+
+A profile can be one line with `url`: it takes the same text as the command-line argument. Keys beside it override its parts, so a password can stay out of the file's URL: `url = "mysql://ro@db.example.com/shop"` with `password = "..."` on the next line.
 
 Use one with `dbcli local --format json -c '\dt'`.
 

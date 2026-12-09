@@ -121,3 +121,21 @@ func parseURL(arg string) (Section, bool, error) {
 	}
 	return s, true, nil
 }
+
+// expandURL replaces the url key by the keys it stands for. A key set beside
+// url wins over the same part of the url (so a password can stay out of it).
+func expandURL(s Section) (Section, error) {
+	if s.URL == nil {
+		return s, nil
+	}
+	t, ok, err := parseTarget(*s.URL)
+	if err != nil {
+		return s, err
+	}
+	if !ok {
+		return s, errors.New("not a connection URL (use postgres://, mysql://, sqlite:, :memory: or a file ending in .db)")
+	}
+	s.URL = nil
+	overlay(&t, s)
+	return t, nil
+}

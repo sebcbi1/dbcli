@@ -303,3 +303,36 @@ func TestCompatEnv(t *testing.T) {
 		t.Fatalf("PGPORT=abc: %v", err)
 	}
 }
+
+func TestProfileURL(t *testing.T) {
+	file := &File{
+		Main: MainSection{Section: Section{User: ptr("main-user")}},
+		Profiles: map[string]Section{
+			"a":    {URL: ptr("postgres://u:p%40ss@h:5433/d?sslmode=require")},
+			"b":    {URL: ptr("mysql://root@db/shop"), Password: ptr("pw"), Database: ptr("other"), ReadOnly: ptr(true)},
+			"lite": {URL: ptr("shop.db")},
+			"bad":  {URL: ptr("nope")},
+		},
+	}
+	s, err := Resolve(file, Flags{Profile: "a"}, env(nil))
+	if err != nil || s.Driver != "postgres" || s.User != "u" || s.Password != "p@ss" || s.Host != "h" || s.Port != 5433 || s.Database != "d" || s.SSLMode != "require" {
+		t.Fatalf("url profile: %+v %v", s, err)
+	}
+	// keys beside the url win over its parts; other keys still apply
+	s, err = Resolve(file, Flags{Profile: "b"}, env(nil))
+	if err != nil || s.Driver != "mysql" || s.User != "root" || s.Password != "pw" || s.Database != "other" || !s.ReadOnly {
+		t.Fatalf("url with keys: %+v %v", s, err)
+	}
+	// a flag still wins over the profile's url
+	s, err = Resolve(file, Flags{Profile: "a", Host: ptr("x")}, env(nil))
+	if err != nil || s.Host != "x" || s.Database != "d" {
+		t.Fatalf("flag over url: %+v %v", s, err)
+	}
+	if s, err = Resolve(file, Flags{Positional: "lite"}, env(nil)); err != nil || s.Driver != "sqlite" || s.Database != "shop.db" {
+		t.Fatalf("sqlite url: %+v %v", s, err)
+	}
+	_, err = Resolve(file, Flags{Profile: "bad"}, env(nil))
+	if err == nil || !strings.Contains(err.Error(), "[profile.bad] url") || strings.Contains(err.Error(), "nope") {
+		t.Fatalf("bad url: %v", err)
+	}
+}

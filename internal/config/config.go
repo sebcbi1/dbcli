@@ -19,6 +19,7 @@ import (
 // Section holds the keys valid in [main] and in a [profile.<name>] table.
 // A nil field was not set in the file.
 type Section struct {
+	URL      *string `toml:"url"` // same forms as the command-line argument; the keys below override its parts
 	Driver   *string `toml:"driver"`
 	Host     *string `toml:"host"`
 	Port     *int    `toml:"port"`
@@ -146,13 +147,13 @@ func Load(path string, explicit bool) (*File, error) {
 		names = append(names, n)
 	}
 	sort.Strings(names)
-	hasPassword := f.Main.Password != nil
+	hasPassword := hasSecret(f.Main.Section)
 	for _, n := range names {
 		p := f.Profiles[n]
 		if err := validate("profile."+n, &p, path); err != nil {
 			return nil, err
 		}
-		hasPassword = hasPassword || p.Password != nil
+		hasPassword = hasPassword || hasSecret(p)
 	}
 	if hasPassword && runtime.GOOS != "windows" {
 		if st, err := os.Stat(path); err == nil && st.Mode().Perm()&0o077 != 0 {
@@ -164,9 +165,19 @@ func Load(path string, explicit bool) (*File, error) {
 	return f, nil
 }
 
+// hasSecret reports a password in the key or in the url.
+func hasSecret(s Section) bool {
+	e, err := expandURL(s)
+	return err == nil && e.Password != nil
+}
+
 func validate(table string, s *Section, path string) error {
 	bad := func(key string, v any, why string) error {
 		return fmt.Errorf("config file %s: [%s] %s = %v: %s", path, table, key, v, why)
+	}
+	// The url text is left out of the message: it may hold a password.
+	if _, err := expandURL(*s); err != nil {
+		return fmt.Errorf("config file %s: [%s] url: %w", path, table, err)
 	}
 	if s.OutputFormat != nil && !contains(OutputFormats, *s.OutputFormat) {
 		return bad("output_format", fmt.Sprintf("%q", *s.OutputFormat), "must be one of "+strings.Join(OutputFormats, ", "))

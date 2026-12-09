@@ -21,6 +21,8 @@ dbcli --driver mysql --host 127.0.0.1 --port 3306 --user me --database app
 
 Precedence, highest first: flags, the argument, `DBCLI_*` variables, the profile, `[main]`, `PG*` and `MYSQL_*`, the defaults. A missing password is asked for on a terminal. Do not put it on the command line: use a profile, `DBCLI_PASSWORD`, `PGPASSWORD` or `MYSQL_PWD`.
 
+A profile can be one line: `url = "postgres://me@localhost/app"` takes the same forms as the argument, and keys beside it (for example `password`) override its parts.
+
 The config file is `dbcli/config.toml` in your user config folder (`--config` or `DBCLI_CONFIG` to move it). The first run writes a commented template with every key and example profiles. `dbcli --list-profiles` prints the profile names, one per line, and nothing else from the file.
 
 ## Use

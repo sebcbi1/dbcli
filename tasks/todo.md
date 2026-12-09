@@ -675,6 +675,8 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
 
 - [x] **T69: `continuation_prompt`** (S): config key (`default`, `none` or text) for the prefix of later input lines, in the view, the cursor column and the scrollback echo; specs, template, skill `config.md`, README and CHANGELOG follow. Verification: `go test ./... && go test -tags cli ./cmd/dbcli/...`
 
+- [x] **T70: `url` key in a profile** (S): `url` in `[profile.<name>]` and `[main]` takes the argument forms; expanded before merge, same-table keys win; `Load` error without the url text; password-in-url triggers the permission warning; specs, template, skill `config.md`, README, CHANGELOG. Verification: `go test ./... && go test -tags cli ./cmd/dbcli/...`
+
 ### Checkpoint 16: skill done
 - [ ] All eight `SPEC-skill.md` criteria pass; the keep-it-true tests fail when a flag, config key, meta command or exit code is added without the skill following.
 - [ ] Review with the user before T56.

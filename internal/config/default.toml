@@ -39,6 +39,7 @@
 # Use it with: dbcli local
 #
 # [profile.local]
+# url = "postgres://me@localhost:5432/app"   # same forms as the command-line argument; the keys below override its parts
 # driver = "postgres"           # postgres | mysql | sqlite
 # host = "localhost"
 # port = 5432

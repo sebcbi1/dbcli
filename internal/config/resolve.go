@@ -79,7 +79,11 @@ func Resolve(file *File, flags Flags, getenv func(string) string) (Settings, err
 		return Settings{}, fmt.Errorf("--format %q: must be one of %s", *flags.Format, strings.Join(OutputFormats, ", "))
 	}
 
-	layers := []Section{file.Main.Section, profile, envSec, target, flagSec} // lowest first
+	main, err := expandURL(file.Main.Section)
+	if err != nil {
+		return Settings{}, fmt.Errorf("[main] url: %w", err)
+	}
+	layers := []Section{main, profile, envSec, target, flagSec} // lowest first
 	var merged Section
 	readOnly := false
 	for _, l := range layers {
@@ -132,6 +136,10 @@ func pickProfile(file *File, flags Flags, getenv func(string) string) (Section, 
 	p, ok := file.Profiles[name]
 	if !ok {
 		return Section{}, Section{}, fmt.Errorf("unknown profile %q from %s (known profiles: %s)", name, from, knownProfiles(file))
+	}
+	p, err := expandURL(p)
+	if err != nil {
+		return Section{}, Section{}, fmt.Errorf("[profile.%s] url: %w", name, err)
 	}
 	return p, target, nil
 }
