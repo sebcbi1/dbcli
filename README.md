@@ -25,7 +25,7 @@ The config file is `dbcli/config.toml` in your user config folder (`--config` or
 
 ## Use
 
-With a terminal and no `-c`, dbcli opens the interactive session: syntax highlighting, completion from the schema, a scrollable result viewer, `\` commands (`\?` lists them) and saved queries (`\ns name query`, then `\n name args`). Set `vi = true` in the config file to edit the line with vi keys: the prompt starts in insert mode and Esc enters normal mode (`h l 0 $ w b e f t`, `i a I A o O`, `x D C s`, `dd cc yy` and `d`/`c`/`y` with a motion, `p`, `u`, counts); the cursor is a bar in insert mode and a block in normal mode.
+With a terminal and no `-c`, dbcli opens the interactive session: syntax highlighting, completion from the schema (Tab or Down selects an item; Enter, or a space, comma or parenthesis typed next, accepts it), a scrollable result viewer, `\` commands (`\?` lists them) and saved queries (`\ns name query`, then `\n name args`). Set `vi = true` in the config file to edit the line with vi keys: the prompt starts in insert mode and Esc enters normal mode (`h l 0 $ w b e f t`, `i a I A o O`, `x D C s`, `dd cc yy` and `d`/`c`/`y` with a motion, `p`, `u`, counts); the cursor is a bar in insert mode and a block in normal mode.
 
 For scripts, give the SQL with `-c` or on stdin. stdout holds only data; errors go to stderr; the exit code tells the outcome (0 ok, 1 statement failed or refused, 2 usage or config, 3 connection, 130 interrupted).
 

@@ -222,11 +222,30 @@ func (m *model) key(k tea.KeyPressMsg) tea.Cmd {
 				m.pop.open = false
 			}
 		} else if k.Text != "" && k.Mod&(tea.ModCtrl|tea.ModAlt) == 0 {
+			if m.endsWord(k.Text) {
+				m.accept() // a space, comma, parenthesis...: take the selected item, then type the character
+			}
 			m.ed.insert(k.Text)
 			m.complete(false)
 		}
 	}
 	return nil
+}
+
+// endsWord reports whether typing text takes the selected popup item first: an item is selected,
+// text starts with a character that cannot be part of a word, and the item does not itself
+// continue with that character (a name such as "my table" keeps being typed).
+func (m *model) endsWord(text string) bool {
+	if !m.pop.selected() || m.pop.c.Start > m.ed.pos {
+		return false
+	}
+	c, _ := utf8.DecodeRuneInString(text)
+	if isWord(c) {
+		return false
+	}
+	typed := m.ed.buf[m.pop.c.Start:m.ed.pos] + string(c)
+	item := m.pop.c.Items[m.pop.sel].Text
+	return len(item) < len(typed) || !strings.EqualFold(item[:len(typed)], typed)
 }
 
 // searchKey handles Ctrl+R search: typing narrows, Ctrl+R finds an older match, Enter

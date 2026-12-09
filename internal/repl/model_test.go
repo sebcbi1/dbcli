@@ -318,6 +318,36 @@ func TestKeys(t *testing.T) {
 
 var items = words{{"select", "keyword"}, {"selection", "table"}, {"set", "keyword"}, {"表格", "table"}}
 
+// A selected item is accepted by the next character that ends a word, which is then typed too.
+func TestCompletionAcceptedByNextCharacter(t *testing.T) {
+	smart := config.Settings{SmartCompletion: true}
+	spaced := words{{"my table", "table"}, {"mytable2", "table"}}
+	for _, tc := range []struct {
+		name, typed string
+		down        int // Down presses: 0 selects nothing
+		c           Completer
+		next, want  string
+	}{
+		{"space", "sel", 1, items, " ", "select |"},
+		{"second item, comma", "sel", 2, items, ",", "selection,|"},
+		{"parenthesis", "se", 3, items, "(", "set(|"},
+		{"nothing selected: only the character", "sel", 0, items, " ", "sel |"},
+		{"a letter keeps narrowing", "sel", 1, items, "e", "sele|"},
+		{"the item continues with the character", "my", 1, spaced, " ", "my |"},
+		{"not the item's continuation", "my", 2, spaced, " ", "mytable2 |"},
+	} {
+		h := newHarness(t, smart, Backend{Completer: tc.c})
+		h.typ(tc.typed)
+		for range tc.down {
+			h.keys("down")
+		}
+		h.typ(tc.next)
+		if got := h.m.ed.String(); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
 func TestCompletion(t *testing.T) {
 	smart := config.Settings{SmartCompletion: true}
 	h := newHarness(t, smart, Backend{Completer: items})
