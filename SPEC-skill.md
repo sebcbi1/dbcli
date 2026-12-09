@@ -1,6 +1,6 @@
 # Spec: skill (module id `skill`)
 
-Part of `SPEC.md`. Depends on: nothing at run time (`embed` and the standard library). `cmd/dbcli` calls it before it reads config or connects. Package: `internal/skill`. Status: draft, written 2026-12-09, waiting for approval.
+Part of `SPEC.md`. Depends on: nothing at run time (`embed` and the standard library). `cmd/dbcli` calls it before it reads config or connects. Package: `internal/skill`. Status: approved 2026-12-09.
 
 ## Objective
 
@@ -153,7 +153,7 @@ The body, in this order:
 4. **Exit codes** (the table from `SPEC-non-interactive.md`) and what to do for each.
 5. **Changing data safely**: stop at the first error, earlier statements stay applied, a session lasts one `dbcli` call so a multi-statement `-c` with `begin; ...; commit;` is one transaction and two calls are not, destructive statements are refused without `--yes`.
 6. **Where to read more**: one line per file in `references/`, saying when to open it.
-7. Footer: the version (`dbcli <version>`), and "this folder is replaced by `dbcli skill setup`; copy it to keep edits".
+7. Footer: "this folder is replaced by `dbcli skill setup`; copy it to keep edits". The text carries no version number, so `show` and the installed file are the same bytes in every build; the version is in the `.dbcli-skill` marker.
 
 **`references/`** holds the detail, one level deep (nothing in it links to another reference), each file with a table of contents when over 100 lines:
 

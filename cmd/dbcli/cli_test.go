@@ -283,3 +283,43 @@ func TestFirstLaunchWritesDefaultConfig(t *testing.T) {
 		t.Fatalf("an explicit config must not write the default one: %q", out)
 	}
 }
+
+func TestSkillShow(t *testing.T) {
+	r := dbcli(t, "", nil, "skill", "show")
+	if r.code != 0 || !strings.HasPrefix(r.stdout, "---\nname: dbcli\n") || r.stderr != "" {
+		t.Errorf("show: code %d stderr %q", r.code, r.stderr)
+	}
+	if r := dbcli(t, "", nil, "skill", "show", "SKILL.md"); r.code != 0 || !strings.HasPrefix(r.stdout, "---\nname: dbcli\n") {
+		t.Errorf("show SKILL.md: %+v", r)
+	}
+	for _, args := range [][]string{{"skill", "show", "references/nope.md"}, {"skill", "show", "../x"}} {
+		if r := dbcli(t, "", nil, args...); r.code != 2 || !strings.Contains(r.stderr, "SKILL.md") {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+	for _, args := range [][]string{{"skill"}, {"skill", "nope"}, {"skill", "-c", "select 1"}, {"skill", "show", "a", "b"}} {
+		if r := dbcli(t, "", nil, args...); r.code != 2 || !strings.Contains(r.stderr, "usage: dbcli skill") {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+}
+
+// skill never reads the config or creates the default file, and needs no terminal or driver.
+func TestSkillLeavesConfigAlone(t *testing.T) {
+	home := t.TempDir()
+	cmd := command(t, "", []string{"DBCLI_CONFIG=" + filepath.Join(home, "missing.toml"), "HOME=" + home, "XDG_CONFIG_HOME=" + home, "APPDATA=" + home}, "skill", "show")
+	if out, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(out), "name: dbcli") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if entries, _ := os.ReadDir(home); len(entries) != 0 {
+		t.Errorf("skill show wrote %v", entries)
+	}
+}
+
+// Only the first argument makes skill a subcommand: --profile skill still selects a profile.
+func TestProfileNamedSkill(t *testing.T) {
+	config, _ := setup(t, "[profile.skill]\ndriver = \"sqlite\"\ndatabase = \":memory:\"\n")
+	if r := dbcli(t, "", nil, "--config", config, "--profile", "skill", "-c", "select 1 as one", "--format", "csv"); r.code != 0 || r.stdout != "one\n1\n" {
+		t.Errorf("--profile skill: %+v", r)
+	}
+}

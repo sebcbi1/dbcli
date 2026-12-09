@@ -576,13 +576,13 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Dependencies: T58
   - Files: `SPEC-skill.md`
 
-- [ ] **T58: `dbcli skill show`** (M)
+- [x] **T58: `dbcli skill show`** (M)
   - Description: mark `SPEC-skill.md` approved. `internal/skill` embeds `content/` (`go:embed`) and returns files by name; `content/SKILL.md` is written in full (front matter, the eight rules with reasons, quick start, reading the result, exit codes, changing data safely, footer; no "Where to read more" section yet, each reference task adds its own link line). `cmd/dbcli/skill.go` runs `skill show [<file>]` and prints a usage line for `skill` with no or an unknown subcommand (exit 2). `run()` dispatches `skill` when it is `args[0]`, before `parseFlags` and `settings()`, so it never reads `DBCLI_CONFIG` or writes the default config file.
   - Acceptance:
-    - [ ] `dbcli skill show` prints `SKILL.md`; `show references/nope.md` exits 2 and lists the files; `dbcli skill` and `dbcli skill nope` exit 2.
-    - [ ] With `HOME`, `XDG_CONFIG_HOME` and `APPDATA` set to an empty temp folder, `skill show` creates nothing there, and works with no terminal and no driver.
-    - [ ] `dbcli --profile skill -c 'select 1'` selects a profile named `skill`; `dbcli skill -c 'select 1'` is the subcommand and exits 2.
-    - [ ] `SKILL.md` carries every rule of the spec's section "The skill's content" item 1, and no `allowed-tools`.
+    - [x] `dbcli skill show` prints `SKILL.md`; `show references/nope.md` exits 2 and lists the files; `dbcli skill` and `dbcli skill nope` exit 2.
+    - [x] With `HOME`, `XDG_CONFIG_HOME` and `APPDATA` set to an empty temp folder, `skill show` creates nothing there, and works with no terminal and no driver.
+    - [x] `dbcli --profile skill -c 'select 1'` selects a profile named `skill`; `dbcli skill -c 'select 1'` is the subcommand and exits 2.
+    - [x] `SKILL.md` carries every rule of the spec's section "The skill's content" item 1, and no `allowed-tools`.
   - Verification: `go test ./internal/skill/... && go build -o bin/dbcli ./cmd/dbcli && go test -tags cli ./cmd/dbcli/...`
   - Dependencies: T55
   - Files: `SPEC-skill.md`, `SPEC.md`, `internal/skill/skill.go`, `internal/skill/content/SKILL.md`, `cmd/dbcli/skill.go`, `cmd/dbcli/batch.go` (dispatch), `cmd/dbcli/cli_test.go`

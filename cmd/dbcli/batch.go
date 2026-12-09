@@ -49,6 +49,9 @@ func run(args []string) int {
 		fmt.Fprintf(stderr, "dbcli: %v\n", err)
 		return code
 	}
+	if len(args) > 0 && args[0] == "skill" { // before any config is read; a profile named skill needs --profile
+		return runSkill(args[1:], os.Stdout, stderr)
+	}
 	o, err := parseFlags(args, stderr)
 	if errors.Is(err, flag.ErrHelp) {
 		return 0

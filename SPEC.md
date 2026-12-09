@@ -62,7 +62,7 @@ This file holds the approved **capability map** and the **project-wide** spec. E
 | highlighting | `SPEC-highlighting.md` | approved (open questions answered with the recommended options) |
 | meta-commands | `SPEC-meta-commands.md` | approved (open questions answered with the recommended options) |
 | saved-queries | `SPEC-saved-queries.md` | approved (open questions answered with the recommended options) |
-| skill | `SPEC-skill.md` | draft (2026-12-09), waiting for approval |
+| skill | `SPEC-skill.md` | approved (2026-12-09) |
 | v2 modules | `SPEC-<module-id>.md` | not written |
 
 ## Tech Stack
