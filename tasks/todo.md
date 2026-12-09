@@ -565,13 +565,103 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ---
 
+## Phase 12b: skill (`SPEC-skill.md`, approved 2026-12-09; plan added 2026-12-09)
+
+Slices: `skill show` prints the entry file (T58), the entry file is tested and its examples run (T59), the safe writer (T60), `skill setup` end to end (T61), then the six references, each with the tests that tie it to the program (T62-T64), then the audit (T65). T57 is manual and can run beside T58-T61.
+
+- [ ] **T57: Spikes 1 and 2, on real agents** (S) **manual; needs each agent installed**
+  - Description: install the skill folder by hand into a scratch home for each agent that is on the user's machine, start the agent, and check the skill is listed (spike 1); read each agent's docs for a variable that moves its skills folder; check whether opencode, Copilot or Goose list or warn about the same skill twice when both `~/.claude/skills` and `~/.agents/skills` hold it (spike 2). Use a plain copy of T58's `SKILL.md`, so this can start after T58.
+  - Acceptance: for each agent: tested version, listed yes/no; a path that does not load is a fix to the table in `SPEC-skill.md`; spike 2's result decides "two identical copies" or "agents only when claude is also installed" and is written in the table. Agents not installed are marked "not tested".
+  - Verification: the results are written into `SPEC-skill.md` (Spikes and the agent table).
+  - Dependencies: T58
+  - Files: `SPEC-skill.md`
+
+- [ ] **T58: `dbcli skill show`** (M)
+  - Description: mark `SPEC-skill.md` approved. `internal/skill` embeds `content/` (`go:embed`) and returns files by name; `content/SKILL.md` is written in full (front matter, the eight rules with reasons, quick start, reading the result, exit codes, changing data safely, footer; no "Where to read more" section yet, each reference task adds its own link line). `cmd/dbcli/skill.go` runs `skill show [<file>]` and prints a usage line for `skill` with no or an unknown subcommand (exit 2). `run()` dispatches `skill` when it is `args[0]`, before `parseFlags` and `settings()`, so it never reads `DBCLI_CONFIG` or writes the default config file.
+  - Acceptance:
+    - [ ] `dbcli skill show` prints `SKILL.md`; `show references/nope.md` exits 2 and lists the files; `dbcli skill` and `dbcli skill nope` exit 2.
+    - [ ] With `HOME`, `XDG_CONFIG_HOME` and `APPDATA` set to an empty temp folder, `skill show` creates nothing there, and works with no terminal and no driver.
+    - [ ] `dbcli --profile skill -c 'select 1'` selects a profile named `skill`; `dbcli skill -c 'select 1'` is the subcommand and exits 2.
+    - [ ] `SKILL.md` carries every rule of the spec's section "The skill's content" item 1, and no `allowed-tools`.
+  - Verification: `go test ./internal/skill/... && go build -o bin/dbcli ./cmd/dbcli && go test -tags cli ./cmd/dbcli/...`
+  - Dependencies: T55
+  - Files: `SPEC-skill.md`, `SPEC.md`, `internal/skill/skill.go`, `internal/skill/content/SKILL.md`, `cmd/dbcli/skill.go`, `cmd/dbcli/batch.go` (dispatch), `cmd/dbcli/cli_test.go`
+
+- [ ] **T59: Content tests and runnable examples** (M)
+  - Description: `internal/skill/skill_test.go` checks the embedded files: front matter parses (a small hand parser for `name` and `description`; no YAML dependency), `name` is `dbcli`, `description` is 1-1024 characters with no angle brackets, the body is under 200 lines, every file `SKILL.md` links exists and every `references/` file is linked, no reference links to another reference, no password-like value, real host or absolute path of the author's machine. `cmd/dbcli` gets the "keep it true" test for exit codes (0, 1, 2, 3 and 130 appear in `SKILL.md`) and a `cli` test that runs every `dbcli ...` line of a fenced block marked `sh run` against a temporary SQLite file, and checks the exit code the block states (`sh run exit=1`). Fix `SKILL.md` where a test finds it wrong.
+  - Acceptance:
+    - [ ] Spec Success 5 and 6 (exit-code part), and every line of the spec's "Content" test list passes for the files that exist.
+    - [ ] Every example in `SKILL.md` is a `sh run` block that passes; breaking one (a wrong flag) makes the test fail (try it once, then revert).
+    - [ ] Removing `130` from `SKILL.md` makes the exit-code test fail.
+  - Verification: `go test ./internal/skill/... ./cmd/dbcli/... && go test -tags cli ./cmd/dbcli/...`
+  - Dependencies: T58
+  - Files: `internal/skill/skill_test.go`, `cmd/dbcli/skill_test.go`, `cmd/dbcli/cli_test.go`, `internal/skill/content/SKILL.md`
+
+- [ ] **T60: Safe writing: `Apply`** (M)
+  - Description: `Target`, `State` and `Apply(ts, version)`: write every embedded file plus the `.dbcli-skill` marker into a staging folder `.dbcli-skill-<random>` next to the target, then remove the old `dbcli` folder and rename the staging folder into place; compare file by file and the marker's version to decide `up to date` (no write, no mtime change); `refused` for a folder without the marker (replaced with force), `refused` for a symlink even with force (use `os.Lstat`); remove a leftover staging folder; modes 0644 and 0755 on Unix; create the missing parents of the skills folder and nothing else; one failing target does not stop the others. Takes paths as arguments only.
+  - Acceptance: every item of the spec's "Apply" test list passes: new, same again, changed file, removed embedded file, older marker, no marker, force, symlink, read-only parent leaves no staging folder, leftover staging folder, two targets where the second fails.
+  - Verification: `go test -race -cover ./internal/skill/...` (coverage of `apply` above 85%)
+  - Dependencies: T58
+  - Files: `internal/skill/apply.go`, `internal/skill/apply_test.go`
+
+- [ ] **T61: `dbcli skill setup`, end to end** (M)
+  - Description: `Plan(o, home, cwd, getenv)`: the agent table (names, folder, found-directory), `--agent` list and `all` (names `claude` and `agents` accepted), found detection when no `--agent`, one target per folder naming every agent it serves, `--user` (default) and `--project` combinable, `--dir` alone, usage errors. `cmd/dbcli/skill.go` parses the flags, prints one line per folder (`installed`, `updated`, `up to date`, `skipped`, `refused`, `would install`, `would update`), runs `Apply` unless `--dry-run`, and exits 0, 1 or 2 as the spec says. Paths use `os.UserHomeDir()`, never `os.UserConfigDir()`.
+  - Acceptance:
+    - [ ] Spec Success 1-4 and 7 pass.
+    - [ ] Every item of the spec's "Plan" test list passes, table-driven in a temp home.
+    - [ ] `cli` tests with `HOME` (and `USERPROFILE`, `XDG_CONFIG_HOME`, `APPDATA`) in a temp folder: `setup --agent claude` writes the files and a second run says `up to date`; `setup` with no agent folder and no `--agent` exits 2 and lists the agents; `--agent claude,codex --dry-run` writes nothing; a foreign `dbcli` folder exits 1 and is untouched; `--dir <d>` writes `<d>/dbcli`; `--project` writes under the current directory; no `skill` command creates `config.toml` or reads `DBCLI_CONFIG`.
+    - [ ] `dbcli skill show` and the file `setup` wrote are byte-identical.
+    - [ ] Manual: `dbcli skill setup --dry-run` on the user's machine names the agents they have.
+  - Verification: `go test -race -cover ./internal/skill/... && go build -o bin/dbcli ./cmd/dbcli && go test -tags cli ./cmd/dbcli/...`
+  - Dependencies: T58, T60
+  - Files: `internal/skill/plan.go`, `internal/skill/plan_test.go`, `cmd/dbcli/skill.go`, `cmd/dbcli/cli_test.go`
+
+### Checkpoint 15: after T61 (setup works)
+- [ ] `go test ./...`, `-tags cli`, `go vet ./...`, `gofmt -l .` and the four-target `CGO_ENABLED=0` cross-build pass.
+- [ ] On the user's machine, `dbcli skill setup` installs, and an agent lists the skill (this is T57 for the agents they have).
+- [ ] Review with the user before the six references are written.
+
+- [ ] **T62: References `cli.md` and `config.md`, with their tests** (M)
+  - Description: `cli.md`: every flag (short and long), every `DBCLI_*` and `PG*`/`MYSQL_*` variable the program reads, the positional forms, precedence, stdin scripts, `-o`, `-v`, mode selection. `config.md`: file location, the first-launch template, every key with default and meaning, profiles, TLS and SSH keys, `read_only` being one-way, `named_queries`, listing profile names without printing a password. Add the two link lines to `SKILL.md`. Tests in `cmd/dbcli/skill_test.go`: every flag printed by `--help` (`PrintDefaults` lines) appears in `cli.md`; every `DBCLI_`, `PG` and `MYSQL_` variable literal in `internal/config/*.go` (not tests) appears in `cli.md`; every `toml` tag of `config.Section` and `config.MainSection` (reflection) appears in `config.md`.
+  - Acceptance: the three tests pass; deleting one flag, one variable and one key from the files each fails one test (try, then revert); examples are `sh run` blocks; no real host, user or password.
+  - Verification: `go test ./cmd/dbcli/... ./internal/skill/... && go test -tags cli ./cmd/dbcli/...`
+  - Dependencies: T59
+  - Files: `internal/skill/content/references/cli.md`, `config.md`, `SKILL.md`, `cmd/dbcli/skill_test.go`
+
+- [ ] **T63: References `output.md` and `meta-commands.md`, with their test** (M)
+  - Description: `output.md`: the five formats and what each is for, the JSON and CSV rules in full (checked against `SPEC-output.md` and by running them), NULL, `max_cell_width` and where it does not apply, vertical, `-o`. `meta-commands.md`: each command, which work in a script and which fail, what `\d` prints in `json`, saved queries with `$1`..`$9`. Link lines in `SKILL.md`. Test: every command and alias from `meta.Commands()` and the four saved-query names appears in `meta-commands.md`.
+  - Acceptance: the test passes and fails when a command is removed from the file; every JSON and CSV example is a `sh run` block whose shown output is compared with the real one (a block marked `sh run out` is followed by an output block the test checks); batch-mode failures named in the file match `dbcli -c '\x'` (`not available in batch mode`).
+  - Verification: `go test ./cmd/dbcli/... ./internal/skill/... && go test -tags cli ./cmd/dbcli/...`
+  - Dependencies: T59
+  - Files: `internal/skill/content/references/output.md`, `meta-commands.md`, `SKILL.md`, `cmd/dbcli/skill_test.go`
+
+- [ ] **T64: References `sql-by-database.md` and `troubleshooting.md`** (M)
+  - Description: `sql-by-database.md`: per database, quoting, `LIMIT`, catalog queries, current database, explain, date functions; the SQLite lines are `sh run` blocks, the PostgreSQL and MySQL queries are run once against the compose servers (`-tags integration`) and recorded. `troubleshooting.md`: each message dbcli prints and what to do (no driver, unknown profile, connect failure, `read-only mode is on`, `not confirmed`, unterminated string, `not available in batch mode`, lost connection, the first-launch `wrote a default config file` line). A `cli` test table runs the cases that can be triggered with SQLite and checks that stderr holds the quoted text and the exit code stated in the file.
+  - Acceptance: every quoted message and exit code in `troubleshooting.md` is produced by the binary (test), except connect failure (exit 3 via an unreachable port, as `TestExitCodes` does) and lost connection (quoted from `execute`, checked by a source search in the test); the integration run of the PostgreSQL and MySQL catalog queries passes; link lines added, so every `references/` file is linked from `SKILL.md`.
+  - Verification: `go test -tags cli ./cmd/dbcli/... && go test -tags integration ./cmd/dbcli/... ./internal/skill/...`
+  - Dependencies: T63
+  - Files: `internal/skill/content/references/sql-by-database.md`, `troubleshooting.md`, `SKILL.md`, `cmd/dbcli/skill_test.go`, `cmd/dbcli/cli_test.go`, `cmd/dbcli/skill_integration_test.go`
+
+- [ ] **T65: Skill audit and sign-off** (S)
+  - Description: walk the eight Success Criteria of `SPEC-skill.md`; coverage of `internal/skill` at least 85% with `-race`; Linux, macOS and Windows (path building with `os.UserHomeDir`, no mode assertions on Windows, `os.Rename` over a removed folder); `skills-ref validate` when installed; record T57's results; set the spec's agent table; add `skill setup` to the README list in T56 and the changelog.
+  - Acceptance: each Success Criterion has a named passing test or a recorded manual check; the four-target `CGO_ENABLED=0` cross-build passes; the open questions of the spec stay answered as recommended.
+  - Verification: `go test -race -cover ./... && go test -tags integration ./... && go test -tags cli ./cmd/dbcli/...` and the cross-build.
+  - Dependencies: T57, T61, T64
+  - Files: `SPEC-skill.md`, `SPEC.md`, `CHANGELOG.md`
+
+### Checkpoint 16: skill done
+- [ ] All eight `SPEC-skill.md` criteria pass; the keep-it-true tests fail when a flag, config key, meta command or exit code is added without the skill following.
+- [ ] Review with the user before T56.
+
+---
+
 ## Phase 13: release
 
 - [ ] **T56: v1 acceptance and release checklist** (M)
-  - Description: check `SPEC.md` v1 criteria 1-7 end to end on the CI matrix; record the binary size per target; complete `THIRD_PARTY.md`; a `README.md` with install, connection (profiles, env, flags, URLs), `read_only`, the backslash commands and saved queries; the 10 MB sqllex benchmark in the release notes.
+  - Description: check `SPEC.md` v1 criteria 1-7 end to end on the CI matrix; record the binary size per target; complete `THIRD_PARTY.md`; a `README.md` with install, connection (profiles, env, flags, URLs), `read_only`, the backslash commands and saved queries, and `dbcli skill setup`; the 10 MB sqllex benchmark in the release notes.
   - Acceptance: each v1 criterion has a named passing test or a recorded manual check; the four-target cross-build passes; README commands run as written.
   - Verification: `go test -race -cover ./... && go test -tags integration ./... && go test -tags cli ./cmd/dbcli/...` and the cross-build.
-  - Dependencies: T55, T2, T3
+  - Dependencies: T55, T65, T2, T3
   - Files: `README.md`, `THIRD_PARTY.md`, `CHANGELOG.md`
 
 ### Checkpoint 14: v1 done

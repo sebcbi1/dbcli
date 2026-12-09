@@ -1,6 +1,6 @@
 # Implementation Plan: dbcli v1
 
-Source: `SPEC.md` and the seventeen approved v1 module specs (`SPEC-config`, `-connection`, `-driver-postgres`, `-driver-mysql`, `-driver-sqlite`, `-output`, `-sqllex`, `-tui`, `-safety`, `-schema`, `-execute`, `-non-interactive`, `-repl`, `-completion`, `-highlighting`, `-meta-commands`, `-saved-queries`). Task state lives in `tasks/todo.md`; this file holds the reasoning. Nothing is built yet: no `go.mod`, no code.
+Source: `SPEC.md` and the seventeen approved v1 module specs (`SPEC-config`, `-connection`, `-driver-postgres`, `-driver-mysql`, `-driver-sqlite`, `-output`, `-sqllex`, `-tui`, `-safety`, `-schema`, `-execute`, `-non-interactive`, `-repl`, `-completion`, `-highlighting`, `-meta-commands`, `-saved-queries`), and `SPEC-skill` (approved 2026-12-09, planned in Phase 12b, T57-T65). Task state lives in `tasks/todo.md`; this file holds the reasoning. Nothing is built yet: no `go.mod`, no code.
 
 ## Overview
 
@@ -44,7 +44,8 @@ go.mod / scaffold (T1)
                                      ├── highlighting (T49-T50)    needs sqllex, tui
                                      ├── meta-commands (T51-T52)   needs output RenderTable, schema
                                      └── saved-queries (T53-T54)   needs config tables, sqllex
-                                           └── wiring (T55) → release (T56)
+                                           └── wiring (T55) ──┬── skill (T58-T64, T57 manual) → T65 ──┐
+                                                              └──────────────────────────────────────┴── release (T56)
 ```
 
 ## Slicing
@@ -68,9 +69,10 @@ The foundation modules are horizontal layers by nature, so I slice inside a modu
 | 10 non-interactive | T39-T40 | First runnable slice |
 | 11 repl | T41-T46 (with T42b) | Spikes first; gated by T41 |
 | 12 plug-ins | T47-T55 (with T47b, T51b) | Four independent chains, then wiring |
+| 12b skill | T57-T65 | `dbcli skill show` and `setup`; the embedded agent skill; needs only T55 |
 | 13 release | T56 | v1 criteria end to end, README, third-party notes |
 
-Checkpoints are in `todo.md` after T3, T5, T9, T14, T20, T23, T27, T31, T36, T38, T40, T46, T55 and T56.
+Checkpoints are in `todo.md` after T3, T5, T9, T14, T20, T23, T27, T31, T36, T38, T40, T46, T55, T61, T65 and T56.
 
 ## Parallelization
 
@@ -113,6 +115,41 @@ Checkpoints are in `todo.md` after T3, T5, T9, T14, T20, T23, T27, T31, T36, T38
 3. **Windows access for T5 and T41.** Windows conhost and Windows Terminal checks are interactive. Can the user run the spike programs there, or is there a Windows CI runner with a console?
 
 Answered earlier: the prompter (`cmd/dbcli` passes `tui.Prompter`), dependency approval (pgx, go-sql-driver/mysql, modernc sqlite), the tui interpretations, the 85% coverage targets, and every open question of the seventeen module specs (recommended options, recorded in each spec).
+
+## Phase 12b: skill (`SPEC-skill.md`)
+
+**What it adds.** `dbcli skill setup` writes an embedded Agent Skills folder into `~/.claude/skills/dbcli` and `~/.agents/skills/dbcli` (or the project folders, or `--dir`); `dbcli skill show` prints it. `SPEC.md` lists `skill` as v1, so it goes before T56. It depends on nothing but `embed`, and `cmd/dbcli` calls it before `settings()`, so it can start now. T3 and T5 stay blocked on the user and do not affect it.
+
+**Order, and why.**
+
+1. **T58 first.** It fixes the two shared things: the `go:embed` content API that Apply, Plan and the references all use, and the dispatch rule (`skill` only as `args[0]`, before config). `skill show` is the first thing a user can run, and its cli test proves the "never touches config" criterion early, when it is cheapest to fix.
+2. **T59 next.** The tests that stop the skill lying (front matter, length, links, `sh run` examples, exit codes) exist before the references, so each reference is written against a test, not reviewed afterwards. The `sh run` harness is built once here.
+3. **T60 then T61.** The writer is pure file work in a temp folder and is the risky code (it deletes and renames a directory), so it gets its own task and tests. T61 adds the agent table and the flags on top and is the checkpoint: after it, `dbcli skill setup` works end to end.
+4. **T62-T64, the six references,** in the order the agent needs them: flags and config, then output and meta-commands, then SQL differences and errors. Each task adds its own link line to `SKILL.md`, so the "every linked file exists, every reference is linked" test never goes red between tasks. They edit the same `SKILL.md` section, so they run one after another. T60-T61 and T62-T64 touch different files and can run in parallel sessions.
+5. **T57 (manual) beside T58-T61.** It needs the user's agents. It only corrects data (the table), so no code waits for it, but T65 does.
+6. **T65 closes** with the criteria audit and feeds T56.
+
+**Decisions made while planning (small, reversible).**
+
+- The keep-it-true test for environment variables scans the string literals `DBCLI_*`, `PG*` and `MYSQL_*` in `internal/config/*.go` (non-test), not the tables in `SPEC-config.md`. The program is the source of truth, and the test does not depend on where the spec file is. (The spec says "in the tables"; the effect is the same and stricter.)
+- The flag test reads `PrintDefaults` output from `--help` (lines starting `  -name`), so `parseFlags` is not refactored. If that proves brittle, split out a `newFlagSet` in the same task.
+- Front matter is parsed by hand in tests, because the spec forbids a new dependency. `// shortcut: handles only the name and a folded description; use a YAML parser if the front matter grows.`
+- `sh run exit=N` marks a block the test runs; blocks that need a server are plain `sh`.
+- T57's two spikes do not gate code. A wrong path in the table is a data fix.
+
+**Risks specific to this phase.**
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| An agent path in the table is wrong or an agent moved its folder (the Cursor, Goose and Windsurf paths are not confirmed from official pages) | Medium | T57 checks the agents the user has; the rest are marked "not tested" in the table; `--dir` covers a wrong path. |
+| `Apply` removes then renames a folder: a crash between the two leaves no skill | Low | Staging folder next to the target, so the window is two syscalls; the next `setup` repairs it; the skill folder holds no user data. |
+| Replacing a symlink or a folder someone owns | High | `Lstat` check before anything, marker check, tests for both; `--force` never follows a symlink. |
+| The skill text drifts from the program | High (an agent obeys it) | T59, T62, T63 and T64 tie every flag, variable, key, command, exit code and error text to a test. |
+| `sql-by-database.md` states a wrong fact about PostgreSQL or MySQL | Medium | The SQLite lines run in `cli` tests; the other two run once against the compose servers in T64. |
+| Windows: `os.Rename` onto a path just removed, home from `USERPROFILE`, no Unix modes | Medium | T60 and T61 tests set `HOME` and `USERPROFILE` and assert modes only on Unix; T65 runs the matrix. |
+| A skill that is too long is skipped by the agent | Medium | `SKILL.md` under 200 lines (tested); detail in references. |
+
+**Open questions.** None block this phase. The spec's five (no picker, no stale-skill notice, no `skill remove`, no plugin marketplace, hand-written references) stand as recommended. For the user: T57 needs them to run each agent they use.
 
 ## Not planned (later than v1)
 
