@@ -342,7 +342,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T12
   - Files: `internal/schema/schema.go`, `cache.go`, `catalog.go`, `cache_test.go`, `schema_test.go`
 
-- [ ] **T34: SQLite catalog** (S)
+- [x] **T34: SQLite catalog** (S)
   - Description: relations, columns, indexes and foreign keys with table-valued pragma functions joined to `sqlite_master`.
   - Acceptance: Success 1 and 5 for SQLite (golden snapshot, committed vs uncommitted DDL), and the `odd "name"` table loads. Confirms that modernc exposes `pragma_table_xinfo`, `pragma_index_list`, `pragma_index_info` and `pragma_foreign_key_list`.
   - Verification: `go test -race ./internal/schema/...`

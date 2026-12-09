@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 
 	"github.com/sebcbi1/dbcli/internal/connection"
 )
@@ -16,9 +17,9 @@ type queryer interface {
 }
 
 type catalog interface {
-	scope(ctx context.Context, s queryer) ([]string, error)                       // run on Session
+	scope(ctx context.Context, s queryer) ([]string, error)                        // run on Session
 	relations(ctx context.Context, q queryer, scope []string) ([]*Relation, error) // run on one pool connection
-	databases(ctx context.Context, q queryer) ([]string, error)                   // run on the pool
+	databases(ctx context.Context, q queryer) ([]string, error)                    // run on the pool
 }
 
 // catalogs maps Driver.Name() to its catalog; each catalog_*.go file adds itself.
@@ -31,4 +32,49 @@ func ListDatabases(ctx context.Context, c *connection.Conn) ([]string, error) {
 		return nil, ErrUnsupported
 	}
 	return cat.databases(ctx, c.DB)
+}
+
+// each runs one catalog query and calls row for each result row; errors name the step.
+func each(ctx context.Context, q queryer, step, query string, args []any, row func(scan func(...any) error) error) error {
+	rows, err := q.QueryContext(ctx, query, args...)
+	if err != nil {
+		return fmt.Errorf("%s: %w", step, err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		if err := row(rows.Scan); err != nil {
+			return fmt.Errorf("%s: %w", step, err)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("%s: %w", step, err)
+	}
+	return nil
+}
+
+// relset collects relations by schema and name while the per-fact queries fill them.
+type relset struct {
+	list []*Relation
+	by   map[[2]string]*Relation
+}
+
+func (s *relset) add(r *Relation) {
+	if s.by == nil {
+		s.by = map[[2]string]*Relation{}
+	}
+	s.list = append(s.list, r)
+	s.by[[2]string{r.Schema, r.Name}] = r
+}
+
+// get returns the relation, or nil for one the relations query did not list.
+func (s *relset) get(schema, name string) *Relation { return s.by[[2]string{schema, name}] }
+
+// index appends col to the relation's index name, creating it on its first column;
+// rows arrive ordered by index, then column position.
+func (r *Relation) index(name, col string, unique, primary bool) {
+	if n := len(r.Indexes); n > 0 && r.Indexes[n-1].Name == name {
+		r.Indexes[n-1].Columns = append(r.Indexes[n-1].Columns, col)
+		return
+	}
+	r.Indexes = append(r.Indexes, Index{Name: name, Columns: []string{col}, Unique: unique, Primary: primary})
 }

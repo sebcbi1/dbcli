@@ -1,0 +1,16 @@
+search path ["main"]
+main.child kind=0
+  col id INTEGER null=false default="" pk=false
+  col parent_id INTEGER null=true default="" pk=false
+  idx sqlite_autoindex_child_1 ["parent_id" "id"] unique=true primary=false
+  fk  ["parent_id"] -> main.parent ["id"]
+main.odd "name" kind=0
+  col a INT null=true default="" pk=false
+  col b c TEXT null=true default="" pk=false
+  idx odd_a ["a"] unique=false primary=false
+main.parent kind=0
+  col id INTEGER null=false default="" pk=true
+  col name TEXT null=false default="'x'" pk=false
+main.v kind=1
+  col id INTEGER null=true default="" pk=false
+  col name TEXT null=true default="" pk=false

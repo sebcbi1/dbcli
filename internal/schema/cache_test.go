@@ -76,7 +76,11 @@ func newHarness(t *testing.T) *harness {
 	return h
 }
 
-func (h *harness) reported() []error { h.mu.Lock(); defer h.mu.Unlock(); return append([]error(nil), h.errs...) }
+func (h *harness) reported() []error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return append([]error(nil), h.errs...)
+}
 
 // wait polls until the cache has no running load.
 func (h *harness) wait(t *testing.T) {
