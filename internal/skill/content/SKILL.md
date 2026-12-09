@@ -92,6 +92,8 @@ Open a file only when the task needs it. Each one is complete on its own topic.
 
 - [references/cli.md](references/cli.md): every flag, the positional forms, environment variables, modes, passwords.
 - [references/config.md](references/config.md): the config file, every key, profiles, `read_only`.
+- [references/output.md](references/output.md): the five formats, the JSON and CSV rules, NULL, cut values, `--output`.
+- [references/meta-commands.md](references/meta-commands.md): which `\` commands work in a script, `\d` in json, saved queries.
 
 ## Version
 

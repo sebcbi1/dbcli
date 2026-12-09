@@ -53,6 +53,54 @@ func shellFields(line string) ([]string, error) {
 
 var fence = regexp.MustCompile("(?s)```sh run( exit=(\\d+))?\n(.*?)```")
 
+// seedShop returns a temp folder holding shop.db, the small database the examples use.
+func seedShop(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	seed := command(t, "", nil, "shop.db", "--create", "-c", `
+create table orders (id integer primary key, customer text, total numeric, shipped_at text);
+insert into orders values (1, 'Ana', 19.90, '2026-01-03'), (2, 'Ben', null, null), (3, 'Ana', 5, '2026-01-04');`)
+	seed.Dir = dir
+	if out, err := seed.CombinedOutput(); err != nil {
+		t.Fatalf("seed: %v\n%s", err, out)
+	}
+	return dir
+}
+
+// outFence is a one-line command block marked `out`, then the stdout it must print.
+var outFence = regexp.MustCompile("(?s)```sh run out\n(dbcli [^\n]*)\n```\n\n```text\n(.*?)```")
+
+// TestSkillOutputExamples compares the output shown after a `sh run out` block with the real one.
+func TestSkillOutputExamples(t *testing.T) {
+	ran := 0
+	for _, name := range skill.Files() {
+		if !strings.HasSuffix(name, ".md") {
+			continue
+		}
+		b, _ := skill.Read(name)
+		for _, m := range outFence.FindAllStringSubmatch(string(b), -1) {
+			ran++
+			t.Run(name+": "+m[1], func(t *testing.T) {
+				args, err := shellFields(strings.TrimPrefix(m[1], "dbcli "))
+				if err != nil {
+					t.Fatal(err)
+				}
+				cmd := command(t, "", nil, args...)
+				cmd.Dir = seedShop(t)
+				var stdout, stderr bytes.Buffer
+				cmd.Stdout, cmd.Stderr = &stdout, &stderr
+				_ = cmd.Run()
+				if stdout.String() != m[2] {
+					t.Errorf("shown output differs from the real one\nshown:\n%s\nreal:\n%s\nstderr: %s", m[2], &stdout, &stderr)
+				}
+			})
+		}
+	}
+	if ran < 5 {
+		t.Errorf("only %d `sh run out` blocks found; has the fence syntax changed?", ran)
+	}
+}
+
 // TestSkillExamplesRun runs every `dbcli ...` line of a ```sh run block against a small
 // SQLite database in a temp folder, and checks the exit code the block states (0 by default).
 func TestSkillExamplesRun(t *testing.T) {
@@ -82,14 +130,7 @@ func TestSkillExamplesRun(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					dir := t.TempDir()
-					seed := command(t, "", nil, "shop.db", "--create", "-c", `
-create table orders (id integer primary key, customer text, total numeric, shipped_at text);
-insert into orders values (1, 'Ana', 19.90, '2026-01-03'), (2, 'Ben', null, null), (3, 'Ana', 5, '2026-01-04');`)
-					seed.Dir = dir
-					if out, err := seed.CombinedOutput(); err != nil {
-						t.Fatalf("seed: %v\n%s", err, out)
-					}
+					dir := seedShop(t)
 					cmd := command(t, "", nil, args...)
 					cmd.Dir = dir
 					var stdout, stderr bytes.Buffer

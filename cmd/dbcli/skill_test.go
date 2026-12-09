@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/sebcbi1/dbcli/internal/config"
+	"github.com/sebcbi1/dbcli/internal/meta"
 	"github.com/sebcbi1/dbcli/internal/skill"
 )
 
@@ -108,4 +109,38 @@ func tomlKeys(typ reflect.Type) []string {
 		}
 	}
 	return keys
+}
+
+// Every command and alias in the meta table, and the saved-query commands, are in meta-commands.md.
+func TestSkillMetaCommandsListed(t *testing.T) {
+	doc := readRef(t, "references/meta-commands.md")
+	names := []string{`\n`, `\ns`, `\ns!`, `\nd`} // saved-query commands, owned by internal/saved
+	for _, c := range meta.Commands() {
+		names = append(names, c.Name)
+		names = append(names, c.Aliases...)
+	}
+	if len(names) < 16 {
+		t.Fatalf("only %d command names; did meta.Commands change?", len(names))
+	}
+	for _, n := range names {
+		if !strings.Contains(doc, "`"+n+"`") {
+			t.Errorf("meta-commands.md does not mention %s", n)
+		}
+	}
+}
+
+// The commands the file says fail in a script do fail, and the ones it says work do not.
+func TestSkillMetaBatchClaims(t *testing.T) {
+	doc := readRef(t, "references/meta-commands.md")
+	_, after, _ := strings.Cut(doc, "## Commands that fail in a script")
+	failing, _, _ := strings.Cut(after, "## Saved queries")
+	for _, c := range meta.Commands() {
+		inFailing := strings.Contains(failing, "`"+c.Name+"`")
+		if c.Batch && inFailing {
+			t.Errorf("%s works in batch but meta-commands.md lists it as failing", c.Name)
+		}
+		if !c.Batch && !inFailing {
+			t.Errorf("%s fails in batch but is not in the failing table of meta-commands.md", c.Name)
+		}
+	}
 }

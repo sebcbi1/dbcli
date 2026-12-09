@@ -628,7 +628,7 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Dependencies: T59
   - Files: `internal/skill/content/references/cli.md`, `config.md`, `SKILL.md`, `cmd/dbcli/skill_test.go`
 
-- [ ] **T63: References `output.md` and `meta-commands.md`, with their test** (M)
+- [x] **T63: References `output.md` and `meta-commands.md`, with their test** (M)
   - Description: `output.md`: the five formats and what each is for, the JSON and CSV rules in full (checked against `SPEC-output.md` and by running them), NULL, `max_cell_width` and where it does not apply, vertical, `-o`. `meta-commands.md`: each command, which work in a script and which fail, what `\d` prints in `json`, saved queries with `$1`..`$9`. Link lines in `SKILL.md`. Test: every command and alias from `meta.Commands()` and the four saved-query names appears in `meta-commands.md`.
   - Acceptance: the test passes and fails when a command is removed from the file; every JSON and CSV example is a `sh run` block whose shown output is compared with the real one (a block marked `sh run out` is followed by an output block the test checks); batch-mode failures named in the file match `dbcli -c '\x'` (`not available in batch mode`).
   - Verification: `go test ./cmd/dbcli/... ./internal/skill/... && go test -tags cli ./cmd/dbcli/...`
