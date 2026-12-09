@@ -34,7 +34,7 @@ theme = "auto"                # auto | dark | light | none | a syntax style name
 null_string = "<null>"        # how NULL is shown in table and vertical output
 auto_expand = false           # switch a too-wide table to vertical
 row_limit = 1000             # interactive sessions only; batch ignores it (SPEC-non-interactive.md)
-max_cell_width = 64           # cut a longer text value in table output and end it with "⋯"; 0 = never
+max_cell_width = 128          # cut a longer text value in table output and end it with "⋯"; 0 = never
 timing = true
 history_file = "default"      # "default" = os.UserConfigDir()/dbcli/history
 read_only = false
@@ -73,7 +73,7 @@ top = "select * from t limit 10"
 - Comments use `#` only, which is the TOML form.
 - Booleans are TOML booleans: `true` or `false`, lowercase. A quoted `"true"` is a type error that names the key.
 - Strings are quoted. Integers (`port`, `row_limit`, `ssh_port`) are unquoted.
-- Key names follow pgcli/mycli/litecli where one exists. Keys needed by later modules (e.g. `vi`) are added in that module's spec, which amends this table. `prompt` (string, default `\u@\h:\d\t> `, `[main]` and profiles, no flag or env var) is in the table above for `SPEC-repl.md`. `row_limit` applies to interactive sessions only. `max_cell_width` (integer columns, default 64, 0 = no cut, negative is an error; `[main]` and profiles, no flag or env var) is read by `SPEC-output.md`.
+- Key names follow pgcli/mycli/litecli where one exists. Keys needed by later modules (e.g. `vi`) are added in that module's spec, which amends this table. `prompt` (string, default `\u@\h:\d\t> `, `[main]` and profiles, no flag or env var) is in the table above for `SPEC-repl.md`. `row_limit` applies to interactive sessions only. `max_cell_width` (integer columns, default 128, 0 = no cut, negative is an error; `[main]` and profiles, no flag or env var) is read by `SPEC-output.md`.
 
 ### The `Settings` fields
 
