@@ -29,7 +29,7 @@ func at(t *testing.T, s string) (string, int) {
 func analyzeAt(t *testing.T, d sqllex.Dialect, s string) analysis {
 	t.Helper()
 	src, cur := at(t, s)
-	_, a := readStmt(src, sqllex.ContextAt(src, cur, sqllex.Env{Dialect: d}), d)
+	_, a, _ := readStmt(src, sqllex.ContextAt(src, cur, sqllex.Env{Dialect: d}), d)
 	return a
 }
 
@@ -124,6 +124,9 @@ func TestScope(t *testing.T) {
 		{"select * from |", nil, nil},
 	} {
 		a := analyzeAt(t, pg, tc.src)
+		for i := range a.scope { // raw text is checked by the qualified-name rows of TestNames
+			a.scope[i].schema.raw, a.scope[i].name.raw, a.scope[i].aliasRaw = "", "", ""
+		}
 		if !reflect.DeepEqual(a.scope, tc.want) || !reflect.DeepEqual(a.ctes, tc.ctes) {
 			t.Errorf("%q: scope %+v ctes %v, want %+v %v", tc.src, a.scope, a.ctes, tc.want, tc.ctes)
 		}

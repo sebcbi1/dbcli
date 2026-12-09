@@ -134,3 +134,14 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **A value list `in (1, |`** follows the outer clause (columns). Only `in (|` right after the parenthesis offers statement-start keywords (a subquery).
 - **`desc`/`describe` take a relation only as the first word, and only on MySQL.** `for update` is not a relation position.
 - **A relation named by a structural keyword** (for example a table named `values`) is not read into the scope unless it is quoted. Other keywords (`user`) work.
+
+## T47b: completion index, matching and quoting
+
+- **Aliases and relation names as typed.** The qualifier on an ambiguous column (`O.id`) and the alias hint are inserted exactly as the user wrote them. Running them through `quoteIdent` would turn PostgreSQL's unquoted `O` into `"O"`, which does not resolve. Only catalog names are quoted.
+- **Keywords in the column position.** A keyword at the prefix tier ranks above a column at the segment tier (`select i|` gives `in`, `is` before `customer_id`). The spec says this: tier first, then source.
+- **Tab on a finished word.** The word is dropped only when it is the only match (`select id|` still lists `id` next to `customer_id`), as the spec says.
+- **Alias matching ignores case** (`o.` finds the alias `O` on every dialect). A quoted mixed-case alias that differs from another only in case is not told apart.
+- **Allocations for T48 to measure:**
+  - The warm path is not yet allocation-free. These allocate per call: the qualified `alias.column` text, the per-call alias hints and CTE entries, and the column merge when two or more relations are in scope (marked as a shortcut).
+  - `kwUpper` tokenizes all the text before the statement on every keystroke whose prefix has fewer than two letters, when the statement itself has no keyword. This cost grows with the buffer.
+- **The schema and qualifier lookup on MySQL** tries the exact name first, then ignores case (the spec's rule). This does not depend on the server's `lower_case_table_names`.

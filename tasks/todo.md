@@ -490,7 +490,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T27, T33, T42
   - Files: `internal/completion/completion.go`, `context.go`, `keywords.go`, `context_test.go`
 
-- [ ] **T47b: Completion index, matching and quoting** (M)
+- [x] **T47b: Completion index, matching and quoting** (M)
   - Description: the per-snapshot index with lazy column lists, tiers (prefix, segment, substring), ranking, top 50 without duplicates, qualified items for ambiguous columns, quoting per dialect with `sqllex.IsKeyword`.
   - Acceptance: Success 3, 5, 10, and Success 2 end to end (the right names in each context).
   - Verification: `go test -race -cover ./internal/completion/...`

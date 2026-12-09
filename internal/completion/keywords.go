@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/sebcbi1/dbcli/internal/repl"
 	"github.com/sebcbi1/dbcli/internal/sqllex"
 )
 
@@ -32,13 +33,22 @@ var (
 )
 
 // keywords is one sorted list in both cases.
-type keywords struct{ upper, lower []string }
+// keywords is one keyword list as entries, in upper and in lower case, sorted.
+type keywords struct{ upper, lower []entry }
 
 func newKeywords(common, dialect string) keywords {
-	up := slices.Compact(slices.Sorted(slices.Values(strings.Fields(common + " " + dialect))))
-	lo := make([]string, len(up))
-	for i, w := range up {
-		lo[i] = strings.ToLower(w)
+	var k keywords
+	for _, w := range slices.Compact(slices.Sorted(slices.Values(strings.Fields(common + " " + dialect)))) {
+		lo := strings.ToLower(w)
+		k.upper = append(k.upper, entry{key: lo, name: w, item: repl.Item{Text: w, Detail: "keyword"}})
+		k.lower = append(k.lower, entry{key: lo, name: lo, item: repl.Item{Text: lo, Detail: "keyword"}})
 	}
-	return keywords{up, lo}
+	return k
+}
+
+func (k keywords) list(up bool) []entry {
+	if up {
+		return k.upper
+	}
+	return k.lower
 }

@@ -4,8 +4,8 @@ package completion
 
 import (
 	"slices"
-	"sort"
 	"strings"
+	"sync/atomic"
 	"unicode"
 	"unicode/utf8"
 
@@ -43,6 +43,7 @@ type Completer struct {
 	start  keywords // statement-start keywords
 	clause keywords
 	meta   []MetaCommand // sorted by name
+	idx    atomic.Pointer[index]
 }
 
 const (
@@ -79,34 +80,72 @@ func (c *Completer) Complete(src string, cursor int) repl.Completion {
 	out := repl.Completion{Start: ctx.PrefixStart}
 	if len(stmt) > maxStmt {
 		// shortcut: statements over 256 KiB get keywords only to keep the 10 ms bound, upgrade by caching the token slice per statement.
-		out.Items = c.keywordItems(c.clause, ctx.Prefix, kwUpper(ctx.Prefix, nil, src[:ctx.StmtStart], d))
+		out.Items = match(ctx.Prefix, c.clause.list(kwUpper(ctx.Prefix, nil, src[:ctx.StmtStart], d)))
 		return out
 	}
-	toks, a := readStmt(src, ctx, d)
-	if ctx.PrefixQuote != 0 || len(ctx.Qualifier) > 0 {
-		return out // names only: T47b's index answers these
-	}
+	toks, a, quals := readStmt(src, ctx, d)
+	x := c.index()
 	up := kwUpper(ctx.Prefix, before(toks, ctx.PrefixStart), src[:ctx.StmtStart], d)
-	switch a.pos {
-	case posStart:
-		out.Items = c.keywordItems(c.start, ctx.Prefix, up)
-	case posKeyword, posColumn:
-		out.Items = c.keywordItems(c.clause, ctx.Prefix, up)
+	kw := c.clause.list(up)
+	switch {
+	case len(quals) > 0:
+		if x != nil {
+			out.Items = x.qualified(a, quals, ctx.Prefix)
+		}
+	case a.pos == posStart:
+		out.Items = match(ctx.Prefix, c.start.list(up))
+	case a.pos == posKeyword:
+		out.Items = match(ctx.Prefix, kw)
+	case a.pos == posRelation:
+		if x != nil {
+			out.Items = match(ctx.Prefix, x.visible, x.schemas, cteEntries(a.ctes, d))
+		}
+	case a.pos == posColumn:
+		out.Items = x.columnItems(a, ctx.Prefix, kw)
+	}
+	if ctx.PrefixQuote != 0 {
+		out.Items = requote(out.Items, byte(ctx.PrefixQuote), cursor < len(src) && src[cursor] == closeOf(byte(ctx.PrefixQuote)), d)
 	}
 	return out
 }
 
-// readStmt tokenizes the cursor's statement (offsets in src) and analyzes it.
-func readStmt(src string, ctx sqllex.Context, d sqllex.Dialect) ([]sqllex.Token, analysis) {
-	toks := significant(sqllex.Tokenize(src[ctx.StmtStart:ctx.StmtEnd], d))
+// index is the index of the current snapshot, built on the first call that sees it; nil without one.
+// shortcut: the index is built on the calling goroutine at the first keystroke after a reload, not in the background; upgrade if the cold benchmark exceeds 10 ms on a 50,000-table database.
+func (c *Completer) index() *index {
+	if c.o.Snapshot == nil {
+		return nil
+	}
+	s := c.o.Snapshot()
+	if s == nil {
+		return nil
+	}
+	if x := c.idx.Load(); x != nil && x.snap == s {
+		return x
+	}
+	x := buildIndex(s, c.o.Dialect)
+	c.idx.Store(x)
+	return x
+}
+
+// readStmt tokenizes the cursor's statement (offsets in src) and analyzes it. quals is the
+// qualifier before the prefix (a.b.), as written.
+func readStmt(src string, ctx sqllex.Context, d sqllex.Dialect) (toks []sqllex.Token, a analysis, quals []ident) {
+	toks = significant(sqllex.Tokenize(src[ctx.StmtStart:ctx.StmtEnd], d))
 	for i := range toks {
 		toks[i].Pos += ctx.StmtStart
 	}
 	cut := ctx.PrefixStart
 	if b, q := before(toks, cut), 2*len(ctx.Qualifier); q > 0 && len(b) >= q { // the walk starts before "a.b."
 		cut = b[len(b)-q].Pos
+		for k, name := range ctx.Qualifier {
+			id := ident{name: name}
+			if t := b[len(b)-q+2*k]; isName(t) {
+				id = identOf(t)
+			}
+			quals = append(quals, id)
+		}
 	}
-	return toks, analyze(toks, cut, ctx.PrefixStart, d)
+	return toks, analyze(toks, cut, ctx.PrefixStart, d), quals
 }
 
 // backslash completes a backslash line starting at start: the command word, or its argument.
@@ -123,25 +162,35 @@ func (c *Completer) backslash(src string, start, cursor int) repl.Completion {
 		return repl.Completion{Start: start, Items: dropExact(items, typed)}
 	}
 	// shortcut: backslash arguments are split on spaces, so a table name with a space or a dot in it is not completed; upgrade with meta-commands' own tokenizer.
-	argStart := start + sp + 1
-	if i := strings.LastIndexByte(typed[sp+1:], '.'); i >= 0 {
-		argStart += i + 1
+	arg, out := typed[sp+1:], repl.Completion{Start: start + sp + 1}
+	x := c.index()
+	if x == nil || c.argKind(typed[:strings.IndexAny(typed, " \t")]) != ArgRelation {
+		if i := strings.LastIndexByte(arg, '.'); i >= 0 {
+			out.Start += i + 1
+		}
+		return out
 	}
-	return repl.Completion{Start: argStart} // relation arguments come with T47b's index
+	if i := strings.LastIndexByte(arg, '.'); i >= 0 {
+		out.Start += i + 1
+		out.Items = match(arg[i+1:], x.schemaRels(identOf(sqllex.Token{Text: arg[:i], Kind: quotedKind(arg[:i])})))
+		return out
+	}
+	out.Items = match(arg, x.visible, x.schemas)
+	return out
 }
 
-// keywordItems is the keywords starting with prefix, in the case the user types.
-func (c *Completer) keywordItems(k keywords, prefix string, up bool) []repl.Item {
-	p := strings.ToLower(prefix)
-	list := k.lower
-	if up {
-		list = k.upper
+func (c *Completer) argKind(name string) ArgKind {
+	if i, ok := slices.BinarySearchFunc(c.meta, name, func(m MetaCommand, n string) int { return strings.Compare(m.Name, n) }); ok {
+		return c.meta[i].Arg
 	}
-	var items []repl.Item
-	for i := sort.SearchStrings(k.lower, p); i < len(k.lower) && strings.HasPrefix(k.lower[i], p) && len(items) < maxItems; i++ {
-		items = append(items, repl.Item{Text: list[i], Detail: "keyword"})
+	return ArgNone
+}
+
+func quotedKind(s string) sqllex.Kind {
+	if s != "" && (s[0] == '"' || s[0] == '`') {
+		return sqllex.QuotedIdent
 	}
-	return dropExact(items, prefix)
+	return sqllex.Word
 }
 
 // dropExact drops a lone item equal to what is typed, so Tab on a finished word offers nothing.

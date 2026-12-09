@@ -19,6 +19,7 @@ const (
 // ident is one name part as written: unquoted text, and whether it was quoted.
 type ident struct {
 	name   string
+	raw    string // the token as typed, valid as a reference in this statement
 	quoted bool
 }
 
@@ -26,6 +27,7 @@ type ident struct {
 type ref struct {
 	schema, name ident // schema.name == "" when unqualified
 	alias        string
+	aliasRaw     string // as typed
 }
 
 // analysis is what the statement says about the cursor.
@@ -186,12 +188,12 @@ func parseRef(toks []sqllex.Token, j int, into bool) (r ref, next int, ok bool) 
 	switch {
 	case j < len(toks) && upper(toks[j]) == "AS":
 		if j+1 < len(toks) && isName(toks[j+1]) {
-			r.alias = unquote(toks[j+1].Text)
+			r.alias, r.aliasRaw = unquote(toks[j+1].Text), toks[j+1].Text
 			j++
 		}
 		j++
 	case j < len(toks) && (toks[j].Kind == sqllex.Word || toks[j].Kind == sqllex.QuotedIdent):
-		r.alias = unquote(toks[j].Text)
+		r.alias, r.aliasRaw = unquote(toks[j].Text), toks[j].Text
 		j++
 	}
 	return r, j, true
@@ -210,7 +212,7 @@ func isName(t sqllex.Token) bool {
 }
 
 func identOf(t sqllex.Token) ident {
-	return ident{name: unquote(t.Text), quoted: t.Kind == sqllex.QuotedIdent}
+	return ident{name: unquote(t.Text), raw: t.Text, quoted: t.Kind == sqllex.QuotedIdent}
 }
 
 func upper(t sqllex.Token) string {
