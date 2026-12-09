@@ -35,6 +35,7 @@ type Handler struct {
 	dia     dialect
 	bound   time.Duration // Refresh wait for \dt and \d
 	reBound time.Duration // Refresh wait for \refresh: the 30 s load plus the 2 s scope read
+	xPrev   output.Format // the format \x off goes back to
 }
 
 func New(d Deps) *Handler {

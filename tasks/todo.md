@@ -524,7 +524,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T21, T22, T33, T44, T45
   - Files: `internal/meta/meta.go`, `table.go`, `args.go`, `names.go`, `meta_test.go`
 
-- [ ] **T51b: Session commands and help** (S)
+- [x] **T51b: Session commands and help** (S)
   - Description: `\x`, `\timing`, `\o`, `\limit`, `\format`, `\q`, `\refresh`, and `\?` from the table plus `ExtraHelp`.
   - Acceptance: Success 8 (`\x`, `\timing`, `\o`, `\limit`, `\format`, `\c` and `\refresh` fail in batch with `not available in batch mode`), 9 (`\?` lists every command and alias, golden).
   - Verification: `go test -race -cover ./internal/meta/...`

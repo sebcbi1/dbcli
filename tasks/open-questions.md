@@ -177,3 +177,11 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **An interactive `\dt` keeps the `(N rows)` footer.** Only the `\d <name>` sections turn the footer off.
 - **The cause in a "schema may be stale" notice goes through `EscapeText`**, so a driver error cannot put a control byte on the terminal.
 - **The describe goldens are fake-schema goldens.** The per-driver goldens come with T52.
+
+## T51b: session commands and help
+
+- **`\format name` and a bare `\format` both give the notice `Output format is csv. Valid: ...`** The spec gives no wording for the set case.
+- **`\x on` and `\x off` turn auto-expand off.** psql does the same. A bare `\x` toggles on the format only: from `auto` it goes to `on`.
+- **`\o` rejects any path that starts with `>`, not only `>>`.** A file really named `>x` must be given as `./>x`.
+- **The `Aliases:` line of `\?` is generated from the table, in table order**, rather than taken as fixed text.
+- **The switches use `ArgFree` for completion.** Nothing is offered after `\x` or `\format`. Offering `on|off` or the format names is a later completion change.

@@ -1,0 +1,12 @@
+\dt [pattern]     list tables (also in batch mode)
+\d [name]         list relations, or describe one (also in batch mode)
+\q                quit (also in batch mode)
+\?                this list (also in batch mode)
+\x [on|off|auto]  vertical output
+\timing [on|off]  print the time each statement took
+\o [file]         send results to a file; no file: back to the terminal
+\limit [N]        row limit for this session, 0 = unlimited
+\format [name]    output format for this session
+\refresh          reload the schema now
+Run SQL ending with ; or \G (vertical).
+Aliases: \quit \help

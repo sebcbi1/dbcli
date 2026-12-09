@@ -37,6 +37,13 @@ func init() { // init, not a literal: \? reads the table it is part of
 	commands = []entry{
 		{Command{Name: `\dt`, Usage: `\dt [pattern]`, Help: "list tables", Arg: ArgRelation, Batch: true}, cmdTables},
 		{Command{Name: `\d`, Usage: `\d [name]`, Help: "list relations, or describe one", Arg: ArgRelation, Batch: true}, cmdDescribe},
+		{Command{Name: `\q`, Aliases: []string{`\quit`}, Usage: `\q`, Help: "quit", Batch: true}, cmdQuit},
+		{Command{Name: `\?`, Aliases: []string{`\help`}, Usage: `\?`, Help: "this list", Batch: true}, cmdHelp},
+		{Command{Name: `\x`, Usage: `\x [on|off|auto]`, Help: "vertical output", Arg: ArgFree}, cmdExpanded},
+		{Command{Name: `\timing`, Usage: `\timing [on|off]`, Help: "print the time each statement took", Arg: ArgFree}, cmdTiming},
+		{Command{Name: `\o`, Usage: `\o [file]`, Help: "send results to a file; no file: back to the terminal", Arg: ArgFree}, cmdOutput},
+		{Command{Name: `\limit`, Usage: `\limit [N]`, Help: "row limit for this session, 0 = unlimited", Arg: ArgFree}, cmdLimit},
+		{Command{Name: `\format`, Usage: `\format [name]`, Help: "output format for this session", Arg: ArgFree}, cmdFormat},
 		{Command{Name: `\refresh`, Usage: `\refresh`, Help: "reload the schema now"}, cmdRefresh},
 	}
 }
