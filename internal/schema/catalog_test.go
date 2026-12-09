@@ -80,3 +80,42 @@ func load(t *testing.T, c *connection.Conn) (*Cache, *Snapshot) {
 	}
 	return k, k.Snapshot()
 }
+
+// settle waits for a background load started by Kick.
+func settle(k *Cache) {
+	k.mu.Lock()
+	d := k.done
+	k.mu.Unlock()
+	if d != nil {
+		<-d
+	}
+}
+
+// checkDDL is Success 5: a CREATE TABLE in an open session transaction is not
+// seen by Refresh; once committed, Invalidate and Kick show it.
+func checkDDL(t *testing.T, c *connection.Conn, k *Cache) {
+	t.Helper()
+	ctx := context.Background()
+	for _, st := range []string{"BEGIN", "CREATE TABLE fresh (a int)"} {
+		if _, err := c.Session.ExecContext(ctx, st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := k.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := k.Snapshot().Lookup("fresh"); ok {
+		t.Error("an uncommitted table is visible")
+	}
+	if _, err := c.Session.ExecContext(ctx, "COMMIT"); err != nil {
+		t.Fatal(err)
+	}
+	k.Invalidate()
+	if err := k.Kick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	settle(k)
+	if _, ok := k.Snapshot().Lookup("fresh"); !ok {
+		t.Error("a committed table is missing after Invalidate and Kick")
+	}
+}

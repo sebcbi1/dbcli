@@ -349,7 +349,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T15, T33
   - Files: `internal/schema/catalog_sqlite.go`, `testdata/sqlite.sql`, `testdata/sqlite.golden`
 
-- [ ] **T35: PostgreSQL catalog** (M)
+- [x] **T35: PostgreSQL catalog** (M)
   - Description: `current_schemas(false)` on the session; relations, columns, indexes and foreign keys in one query per fact, arrays unnested in SQL.
   - Acceptance: Success 1, 3 (`public` vs `other`, and `SET search_path` then `Invalidate` and `Kick`), 5; the 1,000-table fixture loads in under 2 s (recorded, not a gate).
   - Verification: `go test -tags integration ./internal/schema/...`

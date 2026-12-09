@@ -1,0 +1,20 @@
+search path ["public"]
+other.dup kind=0
+  col b character varying(40) null=true default="" pk=false
+  idx dup_expr [""] unique=false primary=false
+public.child kind=0
+  col id integer null=false default="" pk=false
+  col parent_id integer null=true default="" pk=false
+  idx child_parent_id_id_key ["parent_id" "id"] unique=true primary=false
+  fk child_parent_id_fkey ["parent_id"] -> public.parent ["id"]
+public.dup kind=0
+  col a integer null=true default="" pk=false
+public.mv kind=2
+  col id integer null=true default="" pk=false
+public.parent kind=0
+  col id integer null=false default="" pk=true
+  col name text null=false default="'x'::text" pk=false
+  idx parent_pkey ["id"] unique=true primary=true
+public.v kind=1
+  col id integer null=true default="" pk=false
+  col name text null=true default="" pk=false

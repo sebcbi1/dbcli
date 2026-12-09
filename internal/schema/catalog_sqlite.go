@@ -46,8 +46,9 @@ func (sqliteCatalog) relations(ctx context.Context, q queryer, _ []string) ([]*R
 			}
 			c.PrimaryKey = pk > 0
 			c.Nullable = notNull == 0 && !c.PrimaryKey
-			r := rs.get("main", rel)
-			r.Columns = append(r.Columns, c)
+			if r := rs.get("main", rel); r != nil { // nil: created after the relations query
+				r.Columns = append(r.Columns, c)
+			}
 			return nil
 		})
 	if err != nil {
@@ -63,7 +64,9 @@ func (sqliteCatalog) relations(ctx context.Context, q queryer, _ []string) ([]*R
 			if err := scan(&rel, &name, &unique, &origin, &col); err != nil {
 				return err
 			}
-			rs.get("main", rel).index(name, col, unique == 1, origin == "pk")
+			if r := rs.get("main", rel); r != nil {
+				r.index(name, col, unique == 1, origin == "pk")
+			}
 			return nil
 		})
 	if err != nil {
@@ -80,6 +83,9 @@ func (sqliteCatalog) relations(ctx context.Context, q queryer, _ []string) ([]*R
 				return err
 			}
 			r := rs.get("main", rel)
+			if r == nil {
+				return nil
+			}
 			if last, seen := lastID[rel]; !seen || last != id {
 				lastID[rel] = id
 				r.ForeignKeys = append(r.ForeignKeys, ForeignKey{RefSchema: "main", RefTable: table})
