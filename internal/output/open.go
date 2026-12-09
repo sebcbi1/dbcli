@@ -19,22 +19,33 @@ const pagerThreshold = 64 << 10
 //     query that fails before writing leaves an existing file alone.
 //   - pager is a command and tty is true: output is held until 64 KiB, then
 //     the pager is started; a shorter result goes straight to stdout.
-//   - otherwise stdout ("viewer" and "off" are handled by the caller).
+//   - otherwise stdout ("viewer" and "off" are handled by the caller), and also when the
+//     pager command is not installed: cmd/dbcli warns about that once, with MissingPager.
 func Open(dest, pager string, tty bool) (io.WriteCloser, error) {
 	if dest != "" {
 		return &lazyFile{path: dest}, nil
 	}
-	if tty && pager != "" && pager != "viewer" && pager != "off" {
+	if tty && isCommand(pager) && MissingPager(pager) == "" {
 		// shortcut: no shell quoting, add shlex when a user needs it.
-		args := strings.Fields(pager)
-		if len(args) > 0 {
-			if _, err := exec.LookPath(args[0]); err != nil {
-				return nil, err
-			}
-			return &pagerWriter{args: args}, nil
-		}
+		return &pagerWriter{args: strings.Fields(pager)}, nil
 	}
 	return nopCloser{stdout}, nil
+}
+
+func isCommand(pager string) bool {
+	return strings.TrimSpace(pager) != "" && pager != "viewer" && pager != "off"
+}
+
+// MissingPager returns the program of a pager command that is not in PATH, or "".
+func MissingPager(pager string) string {
+	if !isCommand(pager) {
+		return ""
+	}
+	prog := strings.Fields(pager)[0]
+	if _, err := exec.LookPath(prog); err != nil {
+		return prog
+	}
+	return ""
 }
 
 type nopCloser struct{ io.Writer }

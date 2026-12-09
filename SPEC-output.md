@@ -150,7 +150,7 @@ A streamed array of objects in column order, one object per line, `[` first and 
 
 ### Destinations (`Open`)
 
-- `dest == ""`: stdout, or the pager command when `pager` is a command.
+- `dest == ""`: stdout, or the pager command when `pager` is a command. A pager command that is not in `PATH` falls back to stdout (decided 2026-12-09); `MissingPager(pager)` names the missing program so `cmd/dbcli` warns once at start, on a terminal: `dbcli: warning: pager "x" not found; results are printed without a pager`.
 - Who decides: `repl` and `non-interactive` render into a buffer. On a terminal with `pager = "viewer"` (the default), a result that fits the terminal height is printed to scrollback and a longer one opens the viewer (`SPEC-tui.md`). `pager = "off"` prints everything to scrollback. `pager` set to a command goes through `Open`.
 - Pager value: `pager` from the config: `viewer` (default on a terminal), `off`, or a command such as `less -SRXF`. The pager is run without a shell (the string is split on spaces; arguments with spaces are not supported: `// shortcut: no shell quoting, add shlex when a user needs it`).
 - Output is buffered in memory only until the first 64 KiB or the end of the result: if it all fits, no pager is started. (`less -F` also exits for a short result, so this only avoids a process.)

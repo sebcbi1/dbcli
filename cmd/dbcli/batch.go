@@ -82,6 +82,10 @@ func run(args []string) int {
 		return fail(exitUsage, err)
 	}
 
+	if p := output.MissingPager(s.Pager); p != "" && outTTY {
+		fmt.Fprintf(stderr, "dbcli: warning: pager %q not found; results are printed without a pager\n", p)
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if repl {

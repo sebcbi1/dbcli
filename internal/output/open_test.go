@@ -99,8 +99,18 @@ func TestOpenStdout(t *testing.T) {
 	if out.String() != "xxxxx" {
 		t.Fatalf("stdout %q", out)
 	}
-	if _, err := Open("", "dbcli-no-such-pager", true); err == nil {
-		t.Fatal("missing pager: no error")
+	out.Reset()
+	w, err := Open("", "dbcli-no-such-pager -R", true)
+	if err != nil {
+		t.Fatalf("missing pager: %v", err)
+	}
+	w.Write([]byte("y"))
+	w.Close()
+	if out.String() != "y" {
+		t.Fatalf("missing pager: stdout %q", out)
+	}
+	if MissingPager("dbcli-no-such-pager -R") != "dbcli-no-such-pager" || MissingPager("viewer") != "" || MissingPager("off") != "" || MissingPager("") != "" {
+		t.Fatal("MissingPager")
 	}
 }
 
