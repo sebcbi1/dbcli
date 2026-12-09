@@ -122,7 +122,7 @@ Styling: `d.Output.Styles` is set by `cmd/dbcli` only when stdout is a terminal,
 |---|---|
 | 0 | every statement ran, or `\q` |
 | 1 | a statement failed, was refused (`ErrReadOnly`, `ErrDeclined`, `ErrNotSQL`), or the input is unterminated |
-| 2 | usage or config error: bad flag, unknown profile, invalid value, no terminal for interactive mode |
+| 2 | usage or config error: bad flag, unknown profile, invalid value, no database driver (no profile, URL, file or `--driver`), no terminal for interactive mode |
 | 3 | could not connect, or `execute.ErrConnLost` during the run |
 | 130 | interrupted (SIGINT or SIGTERM) |
 
@@ -196,7 +196,7 @@ for {
   - `read_only = true` (config, then `--read-only`) refuses `insert`, creates no row, and exits 1, also with `--yes`.
   - `delete from t` from stdin without `--yes` exits 1 (`ErrDeclined`) and deletes nothing; with `--yes` it deletes.
   - `-c` wins over piped stdin.
-  - A missing profile exits 2; an unreachable PostgreSQL port exits 3.
+  - A missing profile exits 2, and so does no driver at all (`-c "select 1"` with no profile, URL or file); an unreachable PostgreSQL port exits 3.
   - `SIGINT` to a long SQLite recursive CTE exits 130 within 2 s (skipped on Windows).
   - `SIGINT` while stdin is a pipe that never writes exits 130 within 3 s (skipped on Windows).
   - `-o out.csv`: file mode 0600 on Unix, contents equal the stdout result, no styling.

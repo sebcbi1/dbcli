@@ -58,10 +58,13 @@ func (c *Conn) Interrupt(ctx context.Context, cancelStmt context.CancelFunc) err
 
 const defaultTimeout = 10 * time.Second
 
+// ErrNoDriver is a usage error, not a connection failure: nothing says which database to open.
+var ErrNoDriver = errors.New("no database driver: give a profile, a URL, a SQLite file or --driver")
+
 // Connect opens, pings and pins a session for s. prompt may be nil.
 func Connect(ctx context.Context, s config.Settings, prompt Prompter) (_ *Conn, err error) {
 	if s.Driver == "" {
-		return nil, errors.New("no database driver: give a profile, a URL, a SQLite file or --driver")
+		return nil, ErrNoDriver
 	}
 	d, err := Lookup(s.Driver)
 	if err != nil {

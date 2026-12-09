@@ -184,6 +184,9 @@ func TestExitCodes(t *testing.T) {
 	if r := dbcli(t, "", nil, "--config", filepath.Join(t.TempDir(), "missing.toml"), "local", "-c", "select 1"); r.code != 2 {
 		t.Errorf("missing --config file: %+v", r)
 	}
+	if r := dbcli(t, "", nil, "--config", config, "-c", "select 1"); r.code != 2 || !strings.Contains(r.stderr, "no database driver") {
+		t.Errorf("no driver: %+v", r)
+	}
 	if r := dbcli(t, "", nil, "--help"); r.code != 0 || !strings.Contains(r.stderr, "usage: dbcli") {
 		t.Errorf("--help: %+v", r)
 	}

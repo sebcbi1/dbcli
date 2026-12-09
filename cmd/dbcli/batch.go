@@ -103,6 +103,9 @@ func run(args []string) int {
 	if err != nil && ctx.Err() != nil {
 		return 130 // SIGINT or SIGTERM while connecting
 	}
+	if errors.Is(err, connection.ErrNoDriver) {
+		return fail(exitUsage, err)
+	}
 	if err != nil {
 		return fail(exitConnect, err)
 	}
