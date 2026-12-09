@@ -185,3 +185,11 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **`\o` rejects any path that starts with `>`, not only `>>`.** A file really named `>x` must be given as `./>x`.
 - **The `Aliases:` line of `\?` is generated from the table, in table order**, rather than taken as fixed text.
 - **The switches use `ArgFree` for completion.** Nothing is offered after `\x` or `\format`. Offering `on|off` or the format names is a later completion change.
+
+## T52: `\dt`, `\d`, `\l`, `\c` per driver
+
+- **`\c` recovery is proven at the connection level.** The integration test kills the backend: `pg_terminate_backend` on PostgreSQL, `KILL` on MySQL, and on SQLite it closes `Conn.Session`, because there is no server to kill. It then checks that the old session fails, and that `Reconnect` plus `connection.Connect` gives a session where `SELECT 1` works. `execute`'s `ErrConnLost` is not asserted here. The repl side (the `(disconnected)` prompt, then `\c`) is covered by repl's fake tests. The real end-to-end run through `repl` needs the `cmd/dbcli` wiring (T55).
+- **MySQL shows the default `x` without quotes**, while PostgreSQL and SQLite show `'x'`. This is what each catalog reports. The goldens keep it as is.
+- **SQLite foreign keys have no name**, so the `Name` column of the foreign-key section is empty.
+- **`\l` with a nil `Databases`** returns `listing databases is not available for driver <name>`. The spec does not cover this case.
+- **The integration test uses the schema package's fixture files** (`../schema/testdata/<driver>.sql`), so both packages test against the same catalog.

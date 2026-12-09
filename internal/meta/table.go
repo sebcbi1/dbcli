@@ -37,6 +37,8 @@ func init() { // init, not a literal: \? reads the table it is part of
 	commands = []entry{
 		{Command{Name: `\dt`, Usage: `\dt [pattern]`, Help: "list tables", Arg: ArgRelation, Batch: true}, cmdTables},
 		{Command{Name: `\d`, Usage: `\d [name]`, Help: "list relations, or describe one", Arg: ArgRelation, Batch: true}, cmdDescribe},
+		{Command{Name: `\l`, Aliases: []string{`\list`}, Usage: `\l`, Help: "list databases", Batch: true}, cmdDatabases},
+		{Command{Name: `\c`, Aliases: []string{`\connect`}, Usage: `\c [database [user]]`, Help: "reconnect, optionally to another database and user", Arg: ArgDatabase}, cmdConnect},
 		{Command{Name: `\q`, Aliases: []string{`\quit`}, Usage: `\q`, Help: "quit", Batch: true}, cmdQuit},
 		{Command{Name: `\?`, Aliases: []string{`\help`}, Usage: `\?`, Help: "this list", Batch: true}, cmdHelp},
 		{Command{Name: `\x`, Usage: `\x [on|off|auto]`, Help: "vertical output", Arg: ArgFree}, cmdExpanded},

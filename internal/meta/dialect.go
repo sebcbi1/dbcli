@@ -5,6 +5,7 @@ type dialect struct {
 	fold     bool // PostgreSQL: unquoted names fold to lower case, then match exactly
 	pathOnly bool // a list without a schema part shows the search path only (PostgreSQL)
 	needsDB  bool // MySQL: an empty scope means no database is selected
+	file     bool // SQLite: the database is a file and there are no users
 }
 
 func dialectOf(driver string) dialect {
@@ -13,6 +14,8 @@ func dialectOf(driver string) dialect {
 		return dialect{fold: true, pathOnly: true}
 	case "mysql":
 		return dialect{needsDB: true}
+	case "sqlite":
+		return dialect{file: true}
 	}
-	return dialect{} // sqlite and unknown drivers: exact, then case-insensitive
+	return dialect{} // unknown drivers: exact, then case-insensitive
 }

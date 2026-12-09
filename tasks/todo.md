@@ -531,7 +531,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T51
   - Files: `internal/meta/session.go`, `session_test.go`, `testdata/help.golden`
 
-- [ ] **T52: `\dt`, `\d`, `\l`, `\c` per driver** (M)
+- [x] **T52: `\dt`, `\d`, `\l`, `\c` per driver** (M)
   - Description: `list.go`, `conn.go`, `dialect.go`; per-driver describe goldens; `\c` returns `Reconnect` that changes only database and user (password cleared when the user changes).
   - Acceptance: Success 1, 2, 3, 5, 11 on PostgreSQL, MySQL and SQLite; `SPEC-repl.md` Success 9 (`\c` recovers after the backend was killed); `SPEC.md` v1 criterion 6.
   - Verification: `go test -race -tags integration ./internal/meta/... ./internal/repl/...`
