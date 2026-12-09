@@ -5,7 +5,9 @@ package main
 import (
 	"bytes"
 	"errors"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -105,5 +107,138 @@ insert into orders values (1, 'Ana', 19.90, '2026-01-03'), (2, 'Ben', null, null
 	}
 	if ran < 3 {
 		t.Errorf("only %d runnable example lines found; has the fence syntax changed?", ran)
+	}
+}
+
+// setupRun runs `dbcli skill setup ...` with home as HOME and cwd as the working folder.
+func setupRun(t *testing.T, home, cwd string, args ...string) result {
+	t.Helper()
+	cmd := command(t, "", []string{"HOME=" + home, "USERPROFILE=" + home, "XDG_CONFIG_HOME=" + home, "APPDATA=" + home},
+		append([]string{"skill", "setup"}, args...)...)
+	cmd.Dir = cwd
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	var exit *exec.ExitError
+	if err := cmd.Run(); err != nil && !errors.As(err, &exit) {
+		t.Fatal(err)
+	}
+	return result{cmd.ProcessState.ExitCode(), out.String(), errb.String()}
+}
+
+func TestSkillSetup(t *testing.T) {
+	home := t.TempDir()
+	want, _ := skill.Read(skill.Main)
+	installed := filepath.Join(home, ".claude", "skills", "dbcli", "SKILL.md")
+
+	r := setupRun(t, home, home, "--agent", "claude")
+	if r.code != 0 || !regexp.MustCompile(`claude +installed +`).MatchString(r.stdout) {
+		t.Fatalf("first run: %+v", r)
+	}
+	if got, err := os.ReadFile(installed); err != nil || string(got) != string(want) {
+		t.Errorf("installed file: %v, equal to the embedded one: %v", err, string(got) == string(want))
+	}
+	if show := dbcli(t, "", nil, "skill", "show"); show.stdout != string(want) {
+		t.Error("skill show differs from the embedded file")
+	}
+	if r := setupRun(t, home, home, "--agent", "claude"); r.code != 0 || !strings.Contains(r.stdout, "up to date") {
+		t.Errorf("second run: %+v", r)
+	}
+	// Neither command touched the config: no dbcli folder, no DBCLI_CONFIG.
+	if _, err := os.Stat(filepath.Join(home, "dbcli")); !os.IsNotExist(err) {
+		t.Errorf("skill setup created a config folder: %v", err)
+	}
+}
+
+func TestSkillSetupFindsAgents(t *testing.T) {
+	home := t.TempDir()
+	if r := setupRun(t, home, home); r.code != 2 || !strings.Contains(r.stderr, "no agent found") || !strings.Contains(r.stderr, "codex") {
+		t.Errorf("empty home: %+v", r)
+	}
+	if entries, _ := os.ReadDir(home); len(entries) != 0 {
+		t.Errorf("empty home got %v", entries)
+	}
+	os.MkdirAll(filepath.Join(home, ".codex"), 0o755)
+	os.MkdirAll(filepath.Join(home, ".pi"), 0o755)
+	r := setupRun(t, home, home)
+	if r.code != 0 || !strings.Contains(r.stdout, "codex, pi") || !strings.Contains(r.stdout, "skipped") {
+		t.Errorf("found agents: %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(home, ".agents", "skills", "dbcli", "SKILL.md")); err != nil {
+		t.Error(err)
+	}
+	if _, err := os.Stat(filepath.Join(home, ".claude")); !os.IsNotExist(err) {
+		t.Error("an agent that was not found got a folder")
+	}
+}
+
+func TestSkillSetupDryRunWritesNothing(t *testing.T) {
+	home := t.TempDir()
+	r := setupRun(t, home, home, "--agent", "claude,codex", "--dry-run")
+	if r.code != 0 || strings.Count(r.stdout, "would install") != 2 {
+		t.Errorf("%+v", r)
+	}
+	if entries, _ := os.ReadDir(home); len(entries) != 0 {
+		t.Errorf("dry run wrote %v", entries)
+	}
+}
+
+func TestSkillSetupForeignFolder(t *testing.T) {
+	home := t.TempDir()
+	dir := filepath.Join(home, ".claude", "skills", "dbcli")
+	os.MkdirAll(dir, 0o755)
+	mine := filepath.Join(dir, "mine.md")
+	os.WriteFile(mine, []byte("mine"), 0o644)
+	r := setupRun(t, home, home, "--agent", "claude")
+	if r.code != 1 || !strings.Contains(r.stdout, "refused") || !strings.Contains(r.stdout, "--force") {
+		t.Errorf("%+v", r)
+	}
+	if b, _ := os.ReadFile(mine); string(b) != "mine" {
+		t.Error("a foreign folder was changed")
+	}
+	if r := setupRun(t, home, home, "--agent", "claude", "--force"); r.code != 0 || !strings.Contains(r.stdout, "updated") {
+		t.Errorf("--force: %+v", r)
+	}
+}
+
+func TestSkillSetupDirAndProject(t *testing.T) {
+	home, repo := t.TempDir(), t.TempDir()
+	target := filepath.Join(repo, ".cursor", "skills")
+	if r := setupRun(t, home, repo, "--dir", target); r.code != 0 {
+		t.Fatalf("--dir: %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(target, "dbcli", "SKILL.md")); err != nil {
+		t.Error(err)
+	}
+	if r := setupRun(t, home, repo, "--agent", "claude,codex", "--project"); r.code != 0 {
+		t.Fatalf("--project: %+v", r)
+	}
+	for _, p := range []string{".claude/skills/dbcli/SKILL.md", ".agents/skills/dbcli/SKILL.md"} {
+		if _, err := os.Stat(filepath.Join(repo, filepath.FromSlash(p))); err != nil {
+			t.Error(err)
+		}
+	}
+	if entries, _ := os.ReadDir(home); len(entries) != 0 {
+		t.Errorf("--project wrote into the home: %v", entries)
+	}
+}
+
+func TestSkillSetupUsageErrors(t *testing.T) {
+	home := t.TempDir()
+	for _, args := range [][]string{
+		{"--agent", "vim"},
+		{"--dir", home, "--agent", "claude"},
+		{"--dir", home, "--project"},
+		{"--no-such-flag"},
+		{"extra"},
+	} {
+		if r := setupRun(t, home, home, args...); r.code != 2 {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+	if r := setupRun(t, home, home, "--help"); r.code != 0 || !strings.Contains(r.stderr, "--dry-run") {
+		t.Errorf("--help: %+v", r)
+	}
+	if entries, _ := os.ReadDir(home); len(entries) != 0 {
+		t.Errorf("usage errors wrote %v", entries)
 	}
 }

@@ -53,12 +53,12 @@ dbcli skill show [<file>]
 | `--force` | replace a `dbcli` folder that dbcli did not write |
 | `--dry-run` | print what would be done, write nothing |
 
-One line per **folder** on stdout (agents that read the same folder get one install), naming the agents it serves, then exit:
+One line per **folder** on stdout (agents that read the same folder get one install), naming the agents it serves, then exit. The agents that were not found are one `skipped` line:
 
 ```
 claude                installed   /home/me/.claude/skills/dbcli
 codex, opencode, pi   updated     /home/me/.agents/skills/dbcli
-gemini                skipped     not found (use --agent gemini to install anyway)
+pi, goose, windsurf   skipped     not found (use --agent <name> to install anyway)
 ```
 
 States: `installed` (new), `updated` (dbcli's own folder, different content), `up to date` (byte-identical, nothing written), `skipped`, `refused` (below), `would install`/`would update` with `--dry-run`. Exit 0 when every target is installed, updated, up to date or skipped; 1 when any is refused or fails to write; 2 for a usage error (unknown agent, `--dir` with `--agent`, `--user` or `--project`, no agent found and none named). With no agent found and none named, the message lists the supported agents and says to use `--agent` or `--dir`.
@@ -199,7 +199,7 @@ cmd/dbcli/cli_test.go            //go:build cli: the built binary
 
 ## Code Style
 
-`internal/skill` takes the home directory and the working directory as arguments and reads the environment through a `func(string) string`, so tests never touch the real home. It returns a plan (a list of targets with a state) separately from applying it, which is what `--dry-run` prints.
+`internal/skill` takes the home directory and the working directory as arguments, so tests never touch the real home. No environment variable is read, because no agent's variable that moves its skills folder is honoured. It returns a plan (a list of targets with a state) separately from applying it, which is what `--dry-run` prints.
 
 ```go
 type Target struct {
@@ -209,8 +209,9 @@ type Target struct {
 	Why   string // for Skipped and Refused
 }
 
-func Plan(o Options, home, cwd string, getenv func(string) string) ([]Target, error)
-func Apply(ts []Target, version string) []error
+func Plan(o Options, home, cwd string) ([]Target, error) // Options carries Version; a UsageError is exit 2
+func Inspect(dir, version string, force bool) (State, string)
+func Apply(ts []Target, version string) []error          // one error per target, nil when written or nothing to do
 ```
 
 ## Testing Strategy

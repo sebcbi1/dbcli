@@ -604,20 +604,20 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Dependencies: T58
   - Files: `internal/skill/apply.go`, `internal/skill/apply_test.go`
 
-- [ ] **T61: `dbcli skill setup`, end to end** (M)
+- [x] **T61: `dbcli skill setup`, end to end** (M)
   - Description: `Plan(o, home, cwd, getenv)`: the agent table (names, folder, found-directory), `--agent` list and `all` (names `claude` and `agents` accepted), found detection when no `--agent`, one target per folder naming every agent it serves, `--user` (default) and `--project` combinable, `--dir` alone, usage errors. `cmd/dbcli/skill.go` parses the flags, prints one line per folder (`installed`, `updated`, `up to date`, `skipped`, `refused`, `would install`, `would update`), runs `Apply` unless `--dry-run`, and exits 0, 1 or 2 as the spec says. Paths use `os.UserHomeDir()`, never `os.UserConfigDir()`.
   - Acceptance:
-    - [ ] Spec Success 1-4 and 7 pass.
-    - [ ] Every item of the spec's "Plan" test list passes, table-driven in a temp home.
-    - [ ] `cli` tests with `HOME` (and `USERPROFILE`, `XDG_CONFIG_HOME`, `APPDATA`) in a temp folder: `setup --agent claude` writes the files and a second run says `up to date`; `setup` with no agent folder and no `--agent` exits 2 and lists the agents; `--agent claude,codex --dry-run` writes nothing; a foreign `dbcli` folder exits 1 and is untouched; `--dir <d>` writes `<d>/dbcli`; `--project` writes under the current directory; no `skill` command creates `config.toml` or reads `DBCLI_CONFIG`.
-    - [ ] `dbcli skill show` and the file `setup` wrote are byte-identical.
-    - [ ] Manual: `dbcli skill setup --dry-run` on the user's machine names the agents they have.
+    - [x] Spec Success 1-4 and 7 pass.
+    - [x] Every item of the spec's "Plan" test list passes, table-driven in a temp home.
+    - [x] `cli` tests with `HOME` (and `USERPROFILE`, `XDG_CONFIG_HOME`, `APPDATA`) in a temp folder: `setup --agent claude` writes the files and a second run says `up to date`; `setup` with no agent folder and no `--agent` exits 2 and lists the agents; `--agent claude,codex --dry-run` writes nothing; a foreign `dbcli` folder exits 1 and is untouched; `--dir <d>` writes `<d>/dbcli`; `--project` writes under the current directory; no `skill` command creates `config.toml` or reads `DBCLI_CONFIG`.
+    - [x] `dbcli skill show` and the file `setup` wrote are byte-identical.
+    - [x] Manual: `dbcli skill setup --dry-run` on the user's machine names the agents they have.
   - Verification: `go test -race -cover ./internal/skill/... && go build -o bin/dbcli ./cmd/dbcli && go test -tags cli ./cmd/dbcli/...`
   - Dependencies: T58, T60
   - Files: `internal/skill/plan.go`, `internal/skill/plan_test.go`, `cmd/dbcli/skill.go`, `cmd/dbcli/cli_test.go`
 
 ### Checkpoint 15: after T61 (setup works)
-- [ ] `go test ./...`, `-tags cli`, `go vet ./...`, `gofmt -l .` and the four-target `CGO_ENABLED=0` cross-build pass.
+- [x] `go test ./...`, `-tags cli`, `go vet ./...`, `gofmt -l .` and the four-target `CGO_ENABLED=0` cross-build pass.
 - [ ] On the user's machine, `dbcli skill setup` installs, and an agent lists the skill (this is T57 for the agents they have).
 - [ ] Review with the user before the six references are written.
 
