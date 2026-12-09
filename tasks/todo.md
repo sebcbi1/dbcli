@@ -395,7 +395,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ## Phase 10: non-interactive (the first slice a user can run)
 
-- [ ] **T39: The batch loop** (M)
+- [x] **T39: The batch loop** (M)
   - Description: `noninteractive.Run`, `Deps`, `Input`, the counting reader and line lookup, the lazy destination (stdout, `--output`, pager), stop at the first error, status and timing only with `--verbose`, `RowLimit` 0, the `Meta` hook `(quit, runSQL, err)` with `runSQL` split by `Env{Dialect}` and run through `Runner`, `unknown command`, exit codes 0, 1, 3, 130. Fake `Runner`.
   - Acceptance: `SPEC-non-interactive.md` Success 1 and 2 against the fake, 3 (each exit code the package returns), 8 (a failed first statement leaves an existing `--output` file untouched), 9 (85% coverage).
   - Verification: `go test -race -cover ./internal/noninteractive/...`

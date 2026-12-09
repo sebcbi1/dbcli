@@ -45,3 +45,9 @@ Appended as they come up. Each entry: task, question or skip, what was done inst
 
 ## Checkpoint 9: review skipped in the autonomous run
 The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1.26.0`). The "Open Questions closed" and "Review with the user before Phase 9" boxes stay open: the open questions in this file need your answers, and the build went on into Phase 9 without the review. The 1,000-table timing tests now run only with `DBCLI_SLOW=1`: creating 1,000 MySQL tables made the integration run of `internal/schema` take ~7 minutes while other packages used the same servers.
+
+## T39: batch loop notes
+- The unterminated-input error reads `ERROR: unterminated string, comment or block at line N` (the spec's wording), not the `statement N, line L:` form, since nothing was sent.
+- With `--output`, `Run` clears `Styles`, `Terminal` and `Width` itself, so a file never gets escape bytes or terminal escaping of control characters even when stdout is a terminal.
+- With a pager command, a short result (under 64 KiB) goes to the process stdout via `output.Open`, not `Deps.Stdout`; only the no-pager path uses `Deps.Stdout`.
+- For T40: once `signal.NotifyContext` is installed, Ctrl-C while the splitter is blocked reading a slow stdin pipe does not end the process (the context is only checked inside `Runner.Run`). The spec tests SIGINT during a statement only. Acceptable?
