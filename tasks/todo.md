@@ -597,7 +597,7 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Dependencies: T58
   - Files: `internal/skill/skill_test.go`, `cmd/dbcli/skill_test.go`, `cmd/dbcli/cli_test.go`, `internal/skill/content/SKILL.md`
 
-- [ ] **T60: Safe writing: `Apply`** (M)
+- [x] **T60: Safe writing: `Apply`** (M)
   - Description: `Target`, `State` and `Apply(ts, version)`: write every embedded file plus the `.dbcli-skill` marker into a staging folder `.dbcli-skill-<random>` next to the target, then remove the old `dbcli` folder and rename the staging folder into place; compare file by file and the marker's version to decide `up to date` (no write, no mtime change); `refused` for a folder without the marker (replaced with force), `refused` for a symlink even with force (use `os.Lstat`); remove a leftover staging folder; modes 0644 and 0755 on Unix; create the missing parents of the skills folder and nothing else; one failing target does not stop the others. Takes paths as arguments only.
   - Acceptance: every item of the spec's "Apply" test list passes: new, same again, changed file, removed embedded file, older marker, no marker, force, symlink, read-only parent leaves no staging folder, leftover staging folder, two targets where the second fails.
   - Verification: `go test -race -cover ./internal/skill/...` (coverage of `apply` above 85%)
