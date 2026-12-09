@@ -16,6 +16,7 @@ type options struct {
 	output     string
 	yes        bool
 	verbose    bool
+	version    bool
 	configPath string
 	cfg        config.Flags
 }
@@ -43,6 +44,7 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&o.yes, "yes", false, "confirm destructive statements; never lifts read_only")
 	fs.BoolVar(&o.verbose, "v", false, "same as --verbose")
 	fs.BoolVar(&o.verbose, "verbose", false, "print each statement's status and timing to stderr")
+	fs.BoolVar(&o.version, "version", false, "print the version and exit")
 	fs.StringVar(&o.configPath, "config", "", "config file (default: the user config directory)")
 	fs.StringVar(&o.cfg.Profile, "profile", "", "connection profile")
 	twice(&driver, "", "driver", "postgres, mysql or sqlite")

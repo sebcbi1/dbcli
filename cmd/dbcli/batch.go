@@ -59,6 +59,10 @@ func run(args []string) int {
 	if err != nil {
 		return exitUsage // flag has printed the error and the usage
 	}
+	if o.version {
+		fmt.Fprintln(os.Stdout, "dbcli", version)
+		return 0
+	}
 	inTTY, outTTY := term.IsTerminal(os.Stdin.Fd()), term.IsTerminal(os.Stdout.Fd())
 	repl := !o.hasCommand && inTTY
 	if repl && !outTTY {

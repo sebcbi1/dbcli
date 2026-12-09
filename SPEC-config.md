@@ -118,7 +118,7 @@ type Settings struct {
 | read-only | `DBCLI_READ_ONLY` | `--read-only` |
 | create a missing SQLite file | — | `--create` |
 
-`--help` is the only help flag, so `-h` is free for host.
+`--help` is the only help flag, so `-h` is free for host. `--version` prints `dbcli <version>` to stdout and exits 0, before any config or connection is read.
 
 ### Compatibility environment variables
 

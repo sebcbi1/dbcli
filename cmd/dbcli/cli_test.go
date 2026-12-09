@@ -187,6 +187,9 @@ func TestExitCodes(t *testing.T) {
 	if r := dbcli(t, "", nil, "--help"); r.code != 0 || !strings.Contains(r.stderr, "usage: dbcli") {
 		t.Errorf("--help: %+v", r)
 	}
+	if r := dbcli(t, "", nil, "--version"); r.code != 0 || r.stdout != "dbcli dev\n" {
+		t.Errorf("--version: %+v", r)
+	}
 	r := dbcli(t, "", nil, "--config", config, "--driver", "postgres", "-h", "127.0.0.1", "-p", "1", "-u", "x", "-d", "x", "-c", "select 1")
 	if r.code != 3 {
 		t.Errorf("unreachable PostgreSQL: %+v", r)
