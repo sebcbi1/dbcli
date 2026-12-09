@@ -99,7 +99,7 @@ func appendLine(path, line string) error {
 // It also catches a \password line.
 // shortcut: SELECT password FROM users is skipped too (a false positive). Narrow it when a user complains.
 func sensitive(e string, d sqllex.Dialect) bool {
-	for _, t := range sqllex.Tokenize(e, d) {
+	for t := range sqllex.Tokens(e, d) {
 		if t.Kind == sqllex.ExecComment { // MySQL runs /*! ... */ as code
 			if sensitive(strings.TrimSuffix(strings.TrimPrefix(t.Text, "/*"), "*/"), d) {
 				return true

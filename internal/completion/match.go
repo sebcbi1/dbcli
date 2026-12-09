@@ -57,7 +57,7 @@ func match(prefix string, srcs ...[]entry) []repl.Item {
 	if utf8.RuneCountInString(p) >= 2 {
 		for _, src := range srcs {
 			for i := 0; i < len(src) && len(out) < maxItems; i++ {
-				if k := src[i].key; !strings.HasPrefix(k, p) && strings.Contains(k, p) && !segment(src[i].name, p) {
+				if k := src[i].key; strings.Contains(k, p) && !strings.HasPrefix(k, p) && !segment(src[i].name, p) {
 					add(src[i].item)
 				}
 			}

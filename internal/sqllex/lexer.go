@@ -1,6 +1,8 @@
 package sqllex
 
 import (
+	"iter"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -33,14 +35,19 @@ type Token struct {
 
 // Tokenize returns every token, including spaces and comments, so the
 // concatenation of Text equals the source.
-func Tokenize(src string, d Dialect) []Token {
-	var toks []Token
-	for i := 0; i < len(src); {
-		k, n := scan(src[i:], d)
-		toks = append(toks, Token{k, src[i : i+n], i})
-		i += n
+func Tokenize(src string, d Dialect) []Token { return slices.Collect(Tokens(src, d)) }
+
+// Tokens yields the tokens of Tokenize one at a time, without building the slice.
+func Tokens(src string, d Dialect) iter.Seq[Token] {
+	return func(yield func(Token) bool) {
+		for i := 0; i < len(src); {
+			k, n := scan(src[i:], d)
+			if !yield(Token{k, src[i : i+n], i}) {
+				return
+			}
+			i += n
+		}
 	}
-	return toks
 }
 
 const opChars = "+-*/<>=~!@#%^&|?:"

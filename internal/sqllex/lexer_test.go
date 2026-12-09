@@ -19,8 +19,14 @@ func TestDialectFor(t *testing.T) {
 }
 
 func TestIsKeyword(t *testing.T) {
-	if !IsKeyword("select") || !IsKeyword("SELECT") || IsKeyword("orders") {
+	if !IsKeyword("select") || !IsKeyword("SELECT") || !IsKeyword("SeLeCt") || IsKeyword("orders") || IsKeyword("") {
 		t.Fatal("IsKeyword")
+	}
+	if IsKeyword("ſelect") || IsKeyword(strings.Repeat("a", 30)) { // ASCII folding only; longer than any keyword
+		t.Fatal("IsKeyword: non-ASCII or long word")
+	}
+	if n := testing.AllocsPerRun(10, func() { IsKeyword("where") }); n != 0 {
+		t.Errorf("IsKeyword allocates %.0f times", n)
 	}
 }
 

@@ -79,7 +79,7 @@ type batch struct {
 // a quit or a reconnect.
 func (b *batch) run(src string, env sqllex.Env) doneMsg {
 	b.dia = env.Dialect
-	sp := sqllex.NewSplitter(strings.NewReader(src), env)
+	sp := sqllex.NewStringSplitter(src, env)
 	for !b.d.quit && b.d.reconnect == nil {
 		st, err := sp.Next()
 		if errors.Is(err, io.EOF) {
@@ -186,7 +186,7 @@ func (b *batch) meta(line string) error {
 	}
 	// A fresh Env: terminator ";" and no inherited DELIMITER. A meta line in it reaches
 	// the Runner, which refuses it (safety.ErrNotSQL); it never goes to Meta.
-	sp := sqllex.NewSplitter(strings.NewReader(res.RunSQL), sqllex.Env{Dialect: b.dia})
+	sp := sqllex.NewStringSplitter(res.RunSQL, sqllex.Env{Dialect: b.dia})
 	for {
 		st, err := sp.Next()
 		if errors.Is(err, io.EOF) {

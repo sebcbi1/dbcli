@@ -23,7 +23,7 @@ func words(text string, d sqllex.Dialect) []tok {
 	depth := 0
 	var walk func(string)
 	walk = func(s string) {
-		for _, t := range sqllex.Tokenize(s, d) {
+		for t := range sqllex.Tokens(s, d) {
 			switch t.Kind {
 			case sqllex.Space, sqllex.Comment:
 				continue

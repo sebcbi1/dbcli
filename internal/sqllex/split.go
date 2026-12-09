@@ -20,14 +20,15 @@ type Stmt struct {
 // Splitter reads statements one at a time. It holds the current statement
 // and a small lookahead, never the whole input.
 type Splitter struct {
-	r    io.Reader
-	env  Env
-	b    strings.Builder // append-only, so substrings of buf stay valid
-	buf  string
-	off  int // start of the unread part of buf
-	base int // source offset of buf[0]
-	eof  bool
-	err  error
+	r     io.Reader
+	env   Env
+	b     strings.Builder // append-only, so substrings of buf stay valid
+	buf   string
+	off   int // start of the unread part of buf
+	base  int // source offset of buf[0]
+	eof   bool
+	err   error
+	chunk []byte // read buffer, reused
 }
 
 // lookahead is how much text is read past a token start before scanning it,
@@ -39,6 +40,11 @@ const lookahead = 64
 const peek = 4
 
 func NewSplitter(r io.Reader, env Env) *Splitter { return &Splitter{r: r, env: env} }
+
+// NewStringSplitter splits src in place: no reader, no copy. Statement texts are substrings of src.
+func NewStringSplitter(src string, env Env) *Splitter {
+	return &Splitter{env: env, buf: src, eof: true}
+}
 
 // Env returns the environment after the statements read so far.
 func (s *Splitter) Env() Env { return s.env }
@@ -53,9 +59,11 @@ func (s *Splitter) fill() {
 		s.b.WriteString(rest)
 	}
 	// Reads grow with the pending text, so rescanning a long token stays linear.
-	chunk := make([]byte, max(32<<10, s.b.Len()))
-	n, err := s.r.Read(chunk)
-	s.b.Write(chunk[:n])
+	if want := max(32<<10, s.b.Len()); len(s.chunk) < want {
+		s.chunk = make([]byte, want)
+	}
+	n, err := s.r.Read(s.chunk)
+	s.b.Write(s.chunk[:n])
 	s.buf = s.b.String()
 	if err != nil {
 		s.eof = true
@@ -74,7 +82,8 @@ type stmt struct {
 	depth      int
 	open       bool
 	block      bool
-	words      []string
+	words      [4]string // the first nw words, upper case
+	nw         int
 	prev       string
 }
 
@@ -139,7 +148,7 @@ func (s *Splitter) Next() (Stmt, error) {
 			st.end = j + n
 			st.open = k == Error
 			if k == Word || k == Keyword {
-				st.word(strings.ToUpper(rest[:n]), d)
+				st.word(rest[:n], d)
 			}
 		}
 		if st.start < 0 {
@@ -154,7 +163,10 @@ func (s *Splitter) Next() (Stmt, error) {
 // emit returns the statement, whose terminator of length n is at j, and
 // consumes the input up to the end of the terminator.
 func (s *Splitter) emit(st stmt, j, n int, out Stmt) Stmt {
-	out.Text = strings.Clone(s.buf[s.off+st.start : s.off+st.end])
+	out.Text = s.buf[s.off+st.start : s.off+st.end]
+	if s.r != nil { // a copy, so a short statement does not keep the read buffer alive
+		out.Text = strings.Clone(out.Text)
+	}
 	out.Start = s.base + s.off + st.start
 	out.End = out.Start + len(out.Text)
 	out.term = s.base + s.off + j
@@ -205,10 +217,15 @@ func (s *Splitter) psqlTerminator(j int) (int, bool) {
 
 // word tracks the two block forms (rule 3).
 // shortcut: block tracking is keyword-based, not a grammar
-func (st *stmt) word(w string, d Dialect) {
-	if len(st.words) < 4 {
-		st.words = append(st.words, w)
-		st.block = st.block || blockStart(st.words, d)
+func (st *stmt) word(raw string, d Dialect) {
+	if st.nw == len(st.words) && !st.block {
+		return // only the first words and block keywords matter; skip the upper-casing
+	}
+	w := strings.ToUpper(raw)
+	if st.nw < len(st.words) {
+		st.words[st.nw] = w
+		st.nw++
+		st.block = st.block || blockStart(st.words[:st.nw], d)
 	}
 	if st.block {
 		switch {
@@ -248,7 +265,7 @@ func blockStart(w []string, d Dialect) bool {
 // Complete reports whether src ends with a finished statement or meta line,
 // so the REPL can run it on Enter.
 func Complete(src string, env Env) bool {
-	sp := NewSplitter(strings.NewReader(src), env)
+	sp := NewStringSplitter(src, env)
 	var last Stmt
 	found := false
 	for {

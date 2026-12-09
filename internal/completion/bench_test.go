@@ -2,6 +2,7 @@ package completion
 
 import (
 	"fmt"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -62,7 +63,10 @@ func BenchmarkCompleteCold(b *testing.B) {
 
 // maxWarmAllocs is the measured worst case (70, two relations in scope) plus a margin. The spec's
 // "token slice and result only" is not met: see the benchmark notes in SPEC-completion.md.
-const maxWarmAllocs = 80
+const (
+	maxWarmAllocs = 40
+	maxWarmBytes  = 16 << 10 // a read buffer per call (64 KB before NewStringSplitter) fails this
+)
 
 // Success 8, allocation part: a warm call allocates the token slice, the result and little else.
 func TestWarmAllocs(t *testing.T) {
@@ -72,6 +76,15 @@ func TestWarmAllocs(t *testing.T) {
 		c.Complete(src, cur)
 		if n := testing.AllocsPerRun(20, func() { c.Complete(src, cur) }); n > maxWarmAllocs {
 			t.Errorf("%q: %.0f allocations per warm call, want at most %d", in, n, maxWarmAllocs)
+		}
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		for range 100 {
+			c.Complete(src, cur)
+		}
+		runtime.ReadMemStats(&after)
+		if b := (after.TotalAlloc - before.TotalAlloc) / 100; b > maxWarmBytes {
+			t.Errorf("%q: %d bytes per warm call, want at most %d", in, b, maxWarmBytes)
 		}
 	}
 }

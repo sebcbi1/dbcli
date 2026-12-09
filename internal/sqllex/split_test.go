@@ -18,7 +18,11 @@ var update = flag.Bool("update", false, "rewrite the corpus .want files")
 
 func split(t testing.TB, r io.Reader, env Env) []Stmt {
 	t.Helper()
-	sp := NewSplitter(r, env)
+	return drain(t, NewSplitter(r, env))
+}
+
+func drain(t testing.TB, sp *Splitter) []Stmt {
+	t.Helper()
 	var out []Stmt
 	for {
 		st, err := sp.Next()
@@ -87,7 +91,7 @@ func TestSplit(t *testing.T) {
 	}
 	for _, c := range cases {
 		for _, env := range c.envs {
-			if got := shows(split(t, strings.NewReader(c.src), env)); !reflect.DeepEqual(got, c.want) {
+			if got := shows(checkSplit(t, c.src, env)); !reflect.DeepEqual(got, c.want) {
 				t.Errorf("split(%q, %v)\n got %v\nwant %v", c.src, env.Dialect, got, c.want)
 			}
 		}
@@ -95,7 +99,7 @@ func TestSplit(t *testing.T) {
 }
 
 func TestSplitterEnv(t *testing.T) {
-	sp := NewSplitter(strings.NewReader("DELIMITER //\nSELECT 1//"), Env{Dialect: MySQL})
+	sp := NewStringSplitter("DELIMITER //\nSELECT 1//", Env{Dialect: MySQL})
 	sp.Next()
 	if got := sp.Env(); got.Terminator != "//" {
 		t.Fatalf("Env after DELIMITER: %+v", got)
@@ -170,6 +174,9 @@ func checkSplit(t testing.TB, src string, env Env) []Stmt {
 	if bytewise := split(t, iotest.OneByteReader(strings.NewReader(src)), env); !reflect.DeepEqual(bytewise, whole) {
 		t.Fatalf("%q: streaming differs\n got %v\nwant %v", src, shows(bytewise), shows(whole))
 	}
+	if inPlace := drain(t, NewStringSplitter(src, env)); !reflect.DeepEqual(inPlace, whole) {
+		t.Fatalf("%q: NewStringSplitter differs\n got %v\nwant %v", src, shows(inPlace), shows(whole))
+	}
 	return whole
 }
 
@@ -191,10 +198,18 @@ func BenchmarkSplit(b *testing.B) {
 		fmt.Fprintf(&sb, "INSERT INTO t VALUES (%d, 'it''s; %d', $$x;y$$); -- note %d\n/* block; */ SELECT * FROM t WHERE id = %d;\n", i, i, i, i)
 	}
 	src := sb.String()
-	b.SetBytes(int64(len(src)))
-	for b.Loop() {
-		split(b, strings.NewReader(src), Env{Dialect: Postgres})
-	}
+	b.Run("reader", func(b *testing.B) {
+		b.SetBytes(int64(len(src)))
+		for b.Loop() {
+			split(b, strings.NewReader(src), Env{Dialect: Postgres})
+		}
+	})
+	b.Run("string", func(b *testing.B) {
+		b.SetBytes(int64(len(src)))
+		for b.Loop() {
+			drain(b, NewStringSplitter(src, Env{Dialect: Postgres}))
+		}
+	})
 }
 
 // TestStreamingPeek covers tokens that end where scan still looks past them.

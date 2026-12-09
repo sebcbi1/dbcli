@@ -134,7 +134,7 @@ func (b *batch) meta(ctx context.Context, text string, line int) (code int, done
 	}
 	// A saved query never inherits a DELIMITER and never reaches Meta: a meta
 	// line in it goes to the Runner, which refuses it.
-	sp := sqllex.NewSplitter(strings.NewReader(runSQL), sqllex.Env{Dialect: b.d.Env.Dialect})
+	sp := sqllex.NewStringSplitter(runSQL, sqllex.Env{Dialect: b.d.Env.Dialect})
 	for {
 		stmt, err := sp.Next()
 		if errors.Is(err, io.EOF) {

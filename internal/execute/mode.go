@@ -21,7 +21,7 @@ func useExec(text string, info sqllex.Info, d sqllex.Dialect) bool {
 	if _, ok := execVerbs[info.Verb]; !ok {
 		return false
 	}
-	for _, t := range sqllex.Tokenize(text, d) {
+	for t := range sqllex.Tokens(text, d) {
 		if (t.Kind == sqllex.Keyword || t.Kind == sqllex.Word) && strings.EqualFold(t.Text, "RETURNING") {
 			return false
 		}

@@ -22,7 +22,7 @@ func ContextAt(src string, off int, env Env) Context {
 	// Find the statement that owns the cursor: the first whose terminator
 	// starts at or after it. seg is where its text (with leading comments) begins.
 	seg, c := 0, Context{StmtStart: off, StmtEnd: off} // after the last terminator: a new, empty statement
-	sp := NewSplitter(strings.NewReader(src), env)
+	sp := NewStringSplitter(src, env)
 	for {
 		st, err := sp.Next()
 		if err != nil {

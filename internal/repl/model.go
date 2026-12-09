@@ -305,7 +305,7 @@ func (m *model) enter() tea.Cmd {
 // continues applies the Enter rule: an open string, comment or block, or with
 // multi_line an unfinished statement, takes a newline.
 func (m *model) continues(src string) bool {
-	sp := sqllex.NewSplitter(strings.NewReader(src), m.env)
+	sp := sqllex.NewStringSplitter(src, m.env)
 	var last sqllex.Stmt
 	for {
 		st, err := sp.Next()

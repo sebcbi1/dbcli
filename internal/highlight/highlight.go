@@ -101,7 +101,7 @@ func (h *Highlighter) sql(b *strings.Builder, text string, exec bool) {
 	if text == "" {
 		return
 	}
-	for _, t := range sqllex.Tokenize(text, h.d) {
+	for t := range sqllex.Tokens(text, h.d) {
 		switch t.Kind {
 		case sqllex.Keyword:
 			h.emit(b, keyword, t.Text)

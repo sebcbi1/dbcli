@@ -29,7 +29,7 @@ type placeholder struct{ start, end, n int }
 // unterminated tokens. A MySQL executable comment is code, so it is scanned.
 func placeholders(text string, d sqllex.Dialect) ([]placeholder, error) {
 	var out []placeholder
-	for _, t := range sqllex.Tokenize(text, d) {
+	for t := range sqllex.Tokens(text, d) {
 		switch t.Kind {
 		case sqllex.String, sqllex.Comment, sqllex.QuotedIdent, sqllex.Error:
 			continue

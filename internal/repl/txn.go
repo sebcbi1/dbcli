@@ -25,7 +25,7 @@ var mysqlDDL = map[string]bool{"CREATE": true, "ALTER": true, "DROP": true, "TRU
 func (t txState) next(stmt string, d sqllex.Dialect, failed bool) txState {
 	var w [4]string // ROLLBACK [WORK | TRANSACTION] TO [SAVEPOINT]
 	n := 0
-	for _, tok := range sqllex.Tokenize(stmt, d) {
+	for tok := range sqllex.Tokens(stmt, d) {
 		if n < len(w) && (tok.Kind == sqllex.Keyword || tok.Kind == sqllex.Word) {
 			w[n] = strings.ToUpper(tok.Text)
 			n++

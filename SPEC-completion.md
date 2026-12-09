@@ -251,8 +251,19 @@ Measured on an AMD Ryzen 7 8745H, Linux, Go 1.26, on 5,000 relations x 20 column
 - The allocation target is missed in two ways:
   - About 64 KiB per call comes from `sqllex.ContextAt`'s splitter buffer, not from this package.
   - The scope's hint and merge slices add tens of small allocations.
-- `TestWarmAllocs` bounds the count at 80. `// shortcut: warm calls allocate the splitter buffer and per-call hint lists; upgrade by pooling the sqllex buffer if a profile shows GC pressure while typing`.
-- The 0.15 ms case is the segment and substring scan over all 5,000 names, which runs when the prefix tier finds fewer than 50 items.
+
+**Q13 update (2026-12-09).** `ContextAt` now uses `sqllex.NewStringSplitter` (no read buffer) and `IsKeyword` no longer allocates:
+
+| Input | ns/op | B/op | allocs/op |
+|---|---|---|---|
+| warm `sel\|` | 1,500 | 1,900 | 4 |
+| warm `select * from or\|` | 141,000 | 2,800 | 16 |
+| warm `select o.\| from orders o join customers c ...` | 3,300 | 4,700 | 27 |
+| warm `select * from \|` | 4,300 | 2,800 | 15 |
+| cold (index build plus call) | 2,200,000 | 3,280,000 | 5,155 |
+
+`TestWarmAllocs` bounds a warm call at 40 allocations and 16 KiB.
+- The 0.15 ms case (0.14 ms after Q13) is the segment and substring scan over all 5,000 names, which runs when the prefix tier finds fewer than 50 items. It is 70x under the gate, so it is left as is.
 
 ## Decisions
 

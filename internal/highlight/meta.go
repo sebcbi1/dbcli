@@ -14,7 +14,7 @@ func metaLines(src string, d sqllex.Dialect) [][2]int {
 		return nil // the common case: no splitting pass
 	}
 	var out [][2]int
-	sp := sqllex.NewSplitter(strings.NewReader(src), sqllex.Env{Dialect: d})
+	sp := sqllex.NewStringSplitter(src, sqllex.Env{Dialect: d})
 	for {
 		st, err := sp.Next()
 		if err != nil {

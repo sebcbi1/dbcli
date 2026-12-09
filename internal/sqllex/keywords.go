@@ -1,7 +1,5 @@
 package sqllex
 
-import "strings"
-
 // shortcut: one keyword set for all dialects, add per-dialect lists when a user sees a wrong colour
 var keywordList = []string{
 	"ADD", "ALL", "ALTER", "ANALYZE", "AND", "ANY", "AS", "ASC", "ATOMIC", "ATTACH",
@@ -28,10 +26,27 @@ var keywordList = []string{
 var keywords = func() map[string]bool {
 	m := make(map[string]bool, len(keywordList))
 	for _, k := range keywordList {
+		if len(k) > 24 {
+			panic("keyword longer than IsKeyword's buffer: " + k)
+		}
 		m[k] = true
 	}
 	return m
 }()
 
-// IsKeyword reports whether word (any case) is in the shared keyword set.
-func IsKeyword(word string) bool { return keywords[strings.ToUpper(word)] }
+// IsKeyword reports whether word (ASCII letters in any case) is in the shared keyword set.
+// It folds ASCII only, as PostgreSQL does for keywords, and allocates nothing.
+func IsKeyword(word string) bool {
+	var buf [24]byte // longer than any keyword
+	if len(word) > len(buf) {
+		return false
+	}
+	for i := 0; i < len(word); i++ {
+		c := word[i]
+		if 'a' <= c && c <= 'z' {
+			c -= 'a' - 'A'
+		}
+		buf[i] = c
+	}
+	return keywords[string(buf[:len(word)])]
+}

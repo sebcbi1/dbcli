@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"regexp"
-	"strings"
 	"unicode/utf8"
 
 	"github.com/sebcbi1/dbcli/internal/output"
@@ -31,7 +30,7 @@ func checkName(name string) error {
 
 // checkText refuses text with no statement (empty, only comments) or an open string, comment or block.
 func checkText(text string, d sqllex.Dialect) error {
-	sp := sqllex.NewSplitter(strings.NewReader(text), sqllex.Env{Dialect: d})
+	sp := sqllex.NewStringSplitter(text, sqllex.Env{Dialect: d})
 	n := 0
 	for {
 		st, err := sp.Next()

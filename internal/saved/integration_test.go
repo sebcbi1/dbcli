@@ -184,7 +184,7 @@ func TestSafetyPipeline(t *testing.T) {
 				t.Fatal(err)
 			}
 			// The pipeline repl and batch use: split, then every statement through Runner.
-			sp := sqllex.NewSplitter(strings.NewReader(sql), sqllex.Env{Dialect: sqllex.SQLite})
+			sp := sqllex.NewStringSplitter(sql, sqllex.Env{Dialect: sqllex.SQLite})
 			for err == nil {
 				var stmt sqllex.Stmt
 				if stmt, err = sp.Next(); err == nil {

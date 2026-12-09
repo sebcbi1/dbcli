@@ -40,3 +40,12 @@ func TestHighlightSpeed(t *testing.T) {
 	}
 	t.Logf("%v, %d B/op, %d allocs/op", time.Duration(r.NsPerOp()), r.AllocedBytesPerOp(), r.AllocsPerOp())
 }
+
+// Memory gate: tokens are streamed, not collected, so a 10 KB highlight stays near one output buffer.
+func TestHighlightAllocs(t *testing.T) {
+	th, _ := tui.NewTheme("monokai", true)
+	h, src := New(th, pg), tenKB()
+	if n := testing.AllocsPerRun(5, func() { h.Highlight(src) }); n > 1000 {
+		t.Errorf("10 KB highlight: %.0f allocations, want at most 1000", n)
+	}
+}

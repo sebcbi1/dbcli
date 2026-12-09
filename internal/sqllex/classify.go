@@ -52,7 +52,7 @@ type sig struct {
 func significant(stmt string, d Dialect) []sig {
 	var out []sig
 	depth := 0
-	for _, t := range Tokenize(stmt, d) {
+	for t := range Tokens(stmt, d) {
 		if t.Kind == Space || t.Kind == Comment {
 			continue
 		}

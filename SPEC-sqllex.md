@@ -74,6 +74,10 @@ type Token struct {
 // Tokenize returns every token, including spaces and comments, so the concatenation of
 // Text equals the source. An unterminated string or comment is a single Error token.
 func Tokenize(src string, d Dialect) []Token
+
+// Tokens yields the tokens of Tokenize one at a time, without building the slice.
+// Callers that only range over the tokens use it (highlighting, classify, safety, saved).
+func Tokens(src string, d Dialect) iter.Seq[Token]
 ```
 
 - `ExecComment` (MySQL only): `/*!` or `/*M!`, optional version digits, the body, and `*/`. It is code for the server, not a comment, so it is never empty.
@@ -83,7 +87,8 @@ func Tokenize(src string, d Dialect) []Token
 - `IsKeyword` is exported, so a caller can ask about a word that is not in any source text:
 
 ```go
-// IsKeyword reports whether word (any case) is in the shared keyword set.
+// IsKeyword reports whether word (ASCII letters in any case) is in the shared keyword set.
+// It folds ASCII only, as PostgreSQL does for keywords, and allocates nothing.
 func IsKeyword(word string) bool
 ```
 
@@ -106,6 +111,10 @@ type Stmt struct {
 type Splitter struct{ /* unexported */ }
 
 func NewSplitter(r io.Reader, env Env) *Splitter
+// NewStringSplitter splits text already in memory in place: no reader, no read buffer, and
+// statement texts are substrings of src (NewSplitter copies each, so a short statement does
+// not keep its read buffer alive). The editor buffer, saved text and ContextAt use it.
+func NewStringSplitter(src string, env Env) *Splitter
 // Next returns the next statement, or io.EOF after the last one. Statements that hold
 // only spaces or comments are skipped.
 func (s *Splitter) Next() (Stmt, error)
@@ -230,13 +239,14 @@ Small functions over one scanner state. No package-level mutable state. The keyw
 - **Table-driven** tests for each rule: quotes with doubled and backslash escapes per dialect; dollar quotes including `$1` after a `$$` body; nested and flat `/* */`; MySQL `#` and `--` comments; `DELIMITER //` and back; `CREATE TRIGGER ... BEGIN ... CASE ... END; END;`; `BEGIN;` as a transaction; PostgreSQL `BEGIN ATOMIC`; a MySQL `BEGIN IF ... END IF; END` procedure with `DELIMITER`; `SELECT 1\G` and `\gx`; `\g file` left in the text.
 - **Classification:** one row per verb above, plus every read-only override form listed, `WITH ... DELETE`, `WITH d AS (DELETE ... RETURNING *) SELECT`, `SELECT ... INTO`, `EXPLAIN ANALYZE DELETE`, `EXPLAIN (ANALYZE) SELECT`, `PRAGMA table_info(t)`, `PRAGMA journal_mode(WAL)`, `PRAGMA query_only = 0`, `/*!40014 SET FOREIGN_KEY_CHECKS=0 */`, and an unknown verb.
 - **Terminator excluded:** `SELECT 1;`, `SELECT 1 \G`, `SELECT 1 \gx` and a `DELIMITER //` script with `SELECT 1//` give `Text == "SELECT 1"` (rule 6).
-- **Tokens added by the completion, highlighting and saved-queries specs:** `\dt` gives `Op("\")`, `Word("dt")`; `$$ a; $$`, `$body$ x $body$` and `$1` after a `$$` body; `$1`, `$10` and `$0` are one `Param` each in every dialect; `$tag$` is never `$1`; an unterminated `$$ ...` is an `Error` token; `IsKeyword("select")` and `IsKeyword("SELECT")` are true, `IsKeyword("orders")` false.
+- **Tokens added by the completion, highlighting and saved-queries specs:** `\dt` gives `Op("\")`, `Word("dt")`; `$$ a; $$`, `$body$ x $body$` and `$1` after a `$$` body; `$1`, `$10` and `$0` are one `Param` each in every dialect; `$tag$` is never `$1`; an unterminated `$$ ...` is an `Error` token; `IsKeyword("select")` and `IsKeyword("SELECT")` are true, `IsKeyword("orders")` and `IsKeyword("ſelect")` false, and it allocates nothing; `NewStringSplitter` gives the same statements as `NewSplitter` on every split case and in `FuzzSplit`.
 - **Context:** multi-byte text before the cursor (`PrefixStart` is a byte offset); `"us`, `` `us `` and `[us` as quoted prefixes in the dialects that have them, and `"us` as a string in MySQL; `a."b` with qualifier `["a"]`; the cursor before, at and after a `;` (statement ownership); `StmtEnd` with the cursor in front of a later `FROM`; a cursor inside a comment and inside a string.
 - **Round trip:** for every corpus file, the concatenation of `Tokenize` texts equals the input, and the statements' `Start`/`End` offsets lie inside the source, in order.
 - **Streaming:** the splitter fed through a reader one byte at a time returns the same statements as the splitter fed the whole string.
 - **Fuzz** (`FuzzSplit`, `FuzzTokenize`): no panic, the round-trip property holds, and streaming equals whole-string splitting.
 - **Benchmark:** a 10 MB generated script (mixed statements, strings, comments, blocks) splits in under 1 s on the CI runner. Recorded, not a hard gate, until measured.
   **Measured (T27, dev machine, 16 threads, Go 1.26):** 10 MB of mixed PostgreSQL statements (strings, `$$` bodies, line and block comments) split in 115 ms (91 MB/s, 108 MB allocated per run, 1.27 M allocations).
+  **After Q13 (2026-12-09):** reader 91 ms (114 MB/s, 75 MB, 364 K allocations); `NewStringSplitter` 85 ms (122 MB/s, 53 MB, 182 K allocations). Most of what remains is the benchmark's own slice of every statement; the splitter itself reuses its read buffer and upper-cases only the first four words.
 - Target: at least 85% statement coverage for this package, set by the user.
 - Runs on Linux, macOS and Windows (pure Go, no build tags).
 

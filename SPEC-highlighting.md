@@ -226,9 +226,11 @@ Tests use a fake theme with distinct readable escapes (for example `<k>`..`</k>`
 
 - Most of that comes from `sqllex.Tokenize`. It runs once per gap between meta lines, as specified, and the sample has a meta line every 4 lines.
 - The rest is the splitter pass and the builder growing.
-- The "bounded allocations" target is therefore met only per gap, not per call. `// shortcut: one Tokenize slice per gap and the splitter's per-statement copies; upgrade by tokenizing once and skipping meta ranges if profiles show GC pressure while typing.`
+- The "bounded allocations" target was therefore met only per gap, not per call (fixed in the Q13 update below).
 - `TestHighlightSpeed` enforces the gate, with 3x slack when `CI` is set. It is skipped under `-race` and `-short`.
 - `FuzzHighlight` ran for 60 s clean.
+
+**Q13 update (2026-12-09).** Tokens are streamed (`sqllex.Tokens`), the meta pass uses `NewStringSplitter`, and `IsKeyword` no longer upper-cases each word: **0.25 ms/op, 116 KB and 431 allocations per call** (from 0.48 ms, 613 KB, 5,272). What remains is mostly the output builder. `TestHighlightAllocs` bounds a 10 KB call at 1,000 allocations. The shortcut above is closed.
 
 ## Decisions
 

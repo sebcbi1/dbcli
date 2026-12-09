@@ -151,7 +151,7 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **The speed gates pass:** warm 0.01 to 0.15 ms and cold 2.3 ms on 5,000 x 20 (table in `SPEC-completion.md`). The cold index build stays on the calling goroutine, so the background fallback was not built.
 - **The allocation target is missed.** Every call allocates about 64 KiB from `sqllex.ContextAt` (its splitter's read buffer), which is outside this package. The column path adds up to 70 small allocations.
   - `TestWarmAllocs` bounds the count at 80. It does not bound bytes.
-  - Pooling the splitter buffer in sqllex would fix it. Is that worth doing, or is 64 KiB per keystroke acceptable?
+  - Pooling the splitter buffer in sqllex would fix it. Is that worth doing, or is 64 KiB per keystroke acceptable? **Resolved 2026-12-09:** fixed without a pool: `sqllex.NewStringSplitter` scans the buffer in place. A warm call is now 1.9 to 4.7 KB and 4 to 27 allocations; `TestWarmAllocs` bounds 40 allocations and 16 KiB.
 - **The benchmark ran on my machine, not CI.** The spec says the CI runner records it in the release notes. There is no CI yet.
 - **`FuzzComplete` ran for 60 s.** It found one false alarm: invalid UTF-8 has no rune boundary to check. The seed is kept in `testdata/fuzz`.
 - **Coverage is 96%** without the integration tag. The integration test needs the PostgreSQL (54399) and MySQL (33099) test servers. MariaDB is not covered: it shares the MySQL catalog.
@@ -164,7 +164,7 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 
 ## T50: highlighter fuzz and benchmark
 
-- **10 KB highlights in 0.48 ms**, under the 5 ms gate. It still makes about 5,300 allocations per call, mostly one `Tokenize` slice per gap between meta lines, as the spec designs it. Is a single-tokenize rewrite worth it, or is this fine?
+- **10 KB highlights in 0.48 ms**, under the 5 ms gate. It still makes about 5,300 allocations per call, mostly one `Tokenize` slice per gap between meta lines, as the spec designs it. Is a single-tokenize rewrite worth it, or is this fine? **Resolved 2026-12-09:** tokens are streamed (`sqllex.Tokens`) and `IsKeyword` no longer allocates: 0.25 ms, 116 KB, 431 allocations; `TestHighlightAllocs` bounds it.
 - **The timing gate is skipped under `-race` and `-short`.** It allows 3x slack when the `CI` environment variable is set. There is no CI yet.
 - **The fuzz target skips sources that contain the test's own markers (`<k>`).** Those are a false alarm of the stripping helper, not a bug.
 
