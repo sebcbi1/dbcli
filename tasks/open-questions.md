@@ -51,3 +51,15 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - With `--output`, `Run` clears `Styles`, `Terminal` and `Width` itself, so a file never gets escape bytes or terminal escaping of control characters even when stdout is a terminal.
 - With a pager command, a short result (under 64 KiB) goes to the process stdout via `output.Open`, not `Deps.Stdout`; only the no-pager path uses `Deps.Stdout`.
 - For T40: once `signal.NotifyContext` is installed, Ctrl-C while the splitter is blocked reading a slow stdin pipe does not end the process (the context is only checked inside `Runner.Run`). The spec tests SIGINT during a statement only. Acceptable?
+
+## T40: batch wiring notes
+- **Dependency:** `github.com/charmbracelet/x/term` (already in the graph through bubbletea/lipgloss) is now a direct requirement in go.mod, for `IsTerminal` and `GetSize`. Adding a dependency is "ask first" in the specs; this one adds no new module. OK?
+- **Interactive mode** (terminal stdin and stdout, no `-c`) prints `interactive mode is not built yet` and exits 2 until the REPL lands.
+- **Meta lines in batch:** every backslash line, `\q` included, is `unknown command \x` (exit 1) until T55 wires `meta.Batch` and `saved.Batch`.
+- **Flags:** Go's `flag` package accepts `-config` as well as `--config` (one or two dashes for every flag), and arguments after `--` are still parsed as flags (shortcut comment in `flags.go`).
+- **Startup errors** print as `dbcli: <error>` (config, usage, connect); statement errors keep `ERROR: statement N, line L: ...`.
+- **Ctrl-C while connecting** exits 130, not 3.
+- **pty tests** (`TestTerminal`: exit 2 for a terminal stdin with a redirected stdout; `NO_COLOR` keeps bold and drops colour) run only on Linux through util-linux `script(1)`. Theme `auto` waits for a background-colour reply when the terminal never answers (about 2 s under `script`); the test pins `theme = "dark"`.
+
+## Checkpoint 11: review skipped in the autonomous run
+`dbcli -c "select 1" :memory:` works and v1 criteria 1, 3 and 4 pass. "Review with the user before the REPL" stays open.

@@ -293,7 +293,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 - [x] **T28: Theme** (M)
   - Description: `Theme`, mode resolution (`auto`, `dark`, `light`, `none`, any chroma style name, `NO_COLOR`), the chroma style roles, and `ShowControls` (the display-only control-character mapping used by `repl` and `highlighting`). Pins bubbletea, lipgloss and chroma.
   - Acceptance:
-    - [x] Success 8: every theme value starts; an unknown name is a config error naming the value; `none` and `NO_COLOR` give no colour on a terminal but keep bold and underline. Versions and Go minimums recorded. (`NO_COLOR` is mapped to `none` by `main`, tested with T39/T41.)
+    - [x] Success 8: every theme value starts; an unknown name is a config error naming the value; `none` and `NO_COLOR` give no colour on a terminal but keep bold and underline. Versions and Go minimums recorded. (`NO_COLOR` is mapped to `none` by `main`; T40's `TestTerminal` checks it on the built binary under a pty: bold kept, no colour.)
     - [x] `ShowControls`: C0 other than `\n` and `\t` to U+2400+c, DEL to U+2421, C1 and invalid UTF-8 to U+FFFD, one rune per column (table test).
   - Verification: `go test -race -cover ./internal/tui/...`
   - Dependencies: T5, T7
@@ -321,7 +321,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Files: `internal/tui/viewer.go`, `viewer_test.go`
 
 ### Checkpoint 8: after T31
-- [ ] Success 1-5 and 7-10 of `SPEC-tui.md` pass. Success 6 (Ctrl+C during a query) needs `repl` and moves to its plan. (Unit level and Linux pass; open: Windows terminals (T5), and Success 7 against the built binary, which comes with T40.)
+- [ ] Success 1-5 and 7-10 of `SPEC-tui.md` pass. Success 6 (Ctrl+C during a query) needs `repl` and moves to its plan. (Unit level and Linux pass; open: Windows terminals (T5). Success 7 on the built binary: piped stdout and `-o` hold no `0x1b` (T40 `cli` tests); a styled terminal stdout is checked under a pty on Linux only.)
 - [x] Statement coverage of `internal/tui` is at least 85% (`SPEC-tui.md`): 97.3%.
 
 ---
@@ -402,19 +402,19 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T37, T23
   - Files: `internal/noninteractive/run.go`, `dest.go`, `lines.go`, `run_test.go`
 
-- [ ] **T40: `cmd/dbcli` batch wiring** (M)
+- [x] **T40: `cmd/dbcli` batch wiring** (M)
   - Description: flags (`-c`, `-o`, `-y`, `-v` and the settings flags from `SPEC-config.md`), the mode selection table (exit 2 for a TTY stdin with a non-TTY stdout), config resolution, `connection.Connect` with `tui.Prompter` (exit 3 on failure), the confirmer table (`--yes`, the `tui.Confirm` wrapper on a TTY, else nil), `signal.NotifyContext` for SIGINT and SIGTERM, styles only on a terminal. The `Meta` hook reports `unknown command` until T55.
   - Acceptance:
-    - [ ] `cli`-tagged tests run the built binary on SQLite: `SPEC-non-interactive.md` Success 1, 4, 5, 6 (piped stdout and `--output` hold no `0x1b`), 7 (a script larger than memory streams), and exit codes 2 and 3.
-    - [ ] `SPEC.md` v1 criterion 2: a connection from a named profile, from env vars and from flags works on the three drivers (with `-tags integration` for PostgreSQL and MySQL), on top of config's precedence test.
-    - [ ] `SPEC.md` v1 criterion 3 (`dbcli -c "select 1"` and piped stdin as table, CSV, JSON; a failing query exits non-zero) on SQLite, and on PostgreSQL and MySQL with `-tags integration`.
+    - [x] `cli`-tagged tests run the built binary on SQLite: `SPEC-non-interactive.md` Success 1, 4, 5, 6 (piped stdout and `--output` hold no `0x1b`), 7 (a script larger than memory streams), and exit codes 2 and 3.
+    - [x] `SPEC.md` v1 criterion 2: a connection from a named profile, from env vars and from flags works on the three drivers (with `-tags integration` for PostgreSQL and MySQL), on top of config's precedence test.
+    - [x] `SPEC.md` v1 criterion 3 (`dbcli -c "select 1"` and piped stdin as table, CSV, JSON; a failing query exits non-zero) on SQLite, and on PostgreSQL and MySQL with `-tags integration`.
   - Verification: `go build -o bin/dbcli ./cmd/dbcli && go test -tags cli ./cmd/dbcli/...`
   - Dependencies: T39, T38, T29, T30, T13, T14
   - Files: `cmd/dbcli/main.go`, `flags.go`, `batch.go`, `cli_test.go`
 
 ### Checkpoint 11: after T40
-- [ ] `dbcli -c "select 1" :memory:` works, and `SPEC.md` v1 criteria 1, 3 and 4 (`read_only` refuses writes end to end, with the server's own read-only mechanism underneath) pass.
-- [ ] Review with the user before the REPL.
+- [x] `dbcli -c "select 1" :memory:` works, and `SPEC.md` v1 criteria 1, 3 and 4 (`read_only` refuses writes end to end, with the server's own read-only mechanism underneath) pass. (Criterion 4 end to end: `TestReadOnlyServers` with `-tags "cli integration"`; the PostgreSQL session shows `default_transaction_read_only = on`; the MySQL/MariaDB and SQLite mechanisms are checked by the driver tests.)
+- [ ] Review with the user before the REPL. (Skipped in the autonomous run; see `tasks/open-questions.md`.)
 
 ---
 
