@@ -73,6 +73,7 @@ func TestPresent(t *testing.T) {
 		{"meta text like rows", "viewer", `\big`, "viewer:" + tall + "\n", `> \big`},
 		{"short meta text", "viewer", `\small`, "", "> \\small\nsmall"},
 		{"command status", "viewer", "delete from t", "", "> delete from t\nOK, 3 rows affected"},
+		{"interrupted but finished", "viewer", "sleep", "", "> sleep\n1\n" + execute.InterruptedNote},
 	} {
 		var got []string
 		run := rowsRunner(&got)
@@ -81,6 +82,10 @@ func TestPresent(t *testing.T) {
 				if st.Text == "wide" {
 					io.WriteString(w, strings.Repeat("w", 30)+"\n")
 					return execute.Result{Rows: 1}, nil
+				}
+				if st.Text == "sleep" {
+					io.WriteString(w, "1\n")
+					return execute.Result{Rows: 1, Interrupted: true}, nil
 				}
 				return run(st, w, o)
 			}),

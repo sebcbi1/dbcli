@@ -55,6 +55,10 @@ type Result struct {
 	Truncated bool          // Rows: the row limit stopped the statement
 	Affected  int64         // Command: rows affected, -1 when unknown
 	Elapsed   time.Duration // from sending to the end of Render (or of Exec)
+	// Interrupt was called but the statement ended without an error (an interrupted MySQL
+	// SLEEP() returns 1). The REPL prints InterruptedNote dim after the result; batch prints it
+	// to stderr and stops with ErrInterrupted (exit 130). Added 2026-12-09 (open question T20).
+	Interrupted bool
 }
 
 // Status is "OK", "OK, 1 row affected" or "OK, 3 rows affected". The count is shown only for

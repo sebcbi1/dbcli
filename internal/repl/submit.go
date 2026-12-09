@@ -144,6 +144,9 @@ func (b *batch) stmt(st sqllex.Stmt) error {
 		}
 		b.page(text, foot)
 	}
+	if res.Interrupted {
+		b.dim(execute.InterruptedNote)
+	}
 	if b.s.Timing {
 		b.dim(res.Timing())
 	}

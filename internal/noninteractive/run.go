@@ -160,6 +160,10 @@ func (b *batch) exec(ctx context.Context, stmt sqllex.Stmt) error {
 	if err == nil && b.d.Verbose {
 		fmt.Fprintf(b.d.Stderr, "%s\n%s\n", res.Status(), res.Timing())
 	}
+	if err == nil && res.Interrupted { // the user asked to stop: say why the output looks normal, then stop
+		fmt.Fprintln(b.d.Stderr, execute.InterruptedNote)
+		err = execute.ErrInterrupted
+	}
 	return err
 }
 

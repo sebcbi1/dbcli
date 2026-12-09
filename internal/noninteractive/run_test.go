@@ -107,6 +107,15 @@ func TestExitCodes(t *testing.T) {
 	}
 }
 
+// A statement that ended normally after SIGINT prints the note and stops the script with 130.
+func TestInterruptedButFinished(t *testing.T) {
+	f := &fake{res: execute.Result{Interrupted: true}}
+	r := start(t, f, cmd("select sleep(5); select 2"), nil)
+	if r.code != 130 || len(f.sent) != 1 || !strings.Contains(r.stderr, execute.InterruptedNote) {
+		t.Fatalf("%+v, sent %q", r, f.texts())
+	}
+}
+
 func TestCommandWinsOverStdin(t *testing.T) {
 	f := &fake{}
 	start(t, f, Input{Command: "a; b", HasCommand: true, Stdin: strings.NewReader("c;")}, nil)

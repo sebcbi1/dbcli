@@ -37,6 +37,7 @@ type fake struct {
 	release   chan struct{} // the SessionDriver's Interrupt ends a blocked statement
 	interrupt chan struct{} // when set, the SessionDriver's Interrupt waits on it
 	ids       []string      // session ids Interrupt was called with
+	finishes  bool          // a released statement ends without an error, as MySQL SLEEP() does
 }
 
 var errKilled = errors.New("query execution was interrupted")
@@ -77,6 +78,9 @@ func (f *fake) run(ctx context.Context, kind, q string) error {
 			f.mu.Unlock()
 			return ctx.Err()
 		case <-f.release:
+			if f.finishes {
+				return nil
+			}
 			return errKilled
 		}
 	}
@@ -448,6 +452,30 @@ func TestInterruptSessionDriver(t *testing.T) {
 	}
 	if _, err := r.Run(context.Background(), sqlStmt("SELECT 1"), io.Discard, csv); err != nil {
 		t.Errorf("next Run: %v", err)
+	}
+}
+
+// An interrupted statement that still ends without an error (MySQL SLEEP() returns 1) is reported as such.
+func TestInterruptFinished(t *testing.T) {
+	f := newFake()
+	f.finishes = true
+	r := runner(t, f, sessionDriver{plainDriver{"mysql"}, f}, nil)
+	type out struct {
+		res Result
+		err error
+	}
+	done := make(chan out)
+	go func() {
+		res, err := r.Run(context.Background(), sqlStmt("SELECT block"), io.Discard, csv)
+		done <- out{res, err}
+	}()
+	<-f.started
+	r.Interrupt(context.Background())
+	if o := <-done; o.err != nil || !o.res.Interrupted {
+		t.Fatalf("Run = %+v, %v", o.res, o.err)
+	}
+	if res, err := r.Run(context.Background(), sqlStmt("SELECT 1"), io.Discard, csv); err != nil || res.Interrupted {
+		t.Errorf("next Run: %+v %v", res, err)
 	}
 }
 

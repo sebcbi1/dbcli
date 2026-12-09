@@ -42,7 +42,13 @@ type Result struct {
 	Truncated bool          // Rows: the row limit stopped the statement
 	Affected  int64         // Command: rows affected, -1 when unknown
 	Elapsed   time.Duration // from sending to the end of Render or Exec
+	// Interrupted: Interrupt was called, yet the statement ended without an error, so the result
+	// is shown as the server sent it (an interrupted MySQL SLEEP() returns 1). Callers print InterruptedNote.
+	Interrupted bool
 }
+
+// InterruptedNote explains a Result with Interrupted set.
+const InterruptedNote = "Note: the statement was interrupted but ended without an error; its result may be partial (an interrupted MySQL SLEEP() returns 1)."
 
 // Status is "OK", "OK, 1 row affected" or "OK, 3 rows affected".
 func (r Result) Status() string {
@@ -111,6 +117,9 @@ func (r *Runner) Run(ctx context.Context, stmt sqllex.Stmt, w io.Writer, o outpu
 	if err = r.classify(err); err != nil {
 		return res, err
 	}
+	r.mu.Lock()
+	res.Interrupted = r.interrupted
+	r.mu.Unlock()
 	if changesScope(info) {
 		r.invalidate()
 	}
