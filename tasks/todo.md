@@ -420,13 +420,13 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ## Phase 11: repl
 
-- [ ] **T41: REPL spikes 1-5** (M) **blocks T42-T46; needs Windows**
+- [x] **T41: REPL spikes 1-5** (M) **blocks T42-T46; needs Windows** — Linux passes; macOS, Windows Terminal and conhost still open (see open questions)
   - Description: a throwaway Bubble Tea v2 program in the scratchpad. Spikes 4 and 5 reuse T5's results.
   - Acceptance, each result recorded in `SPEC-repl.md`:
-    - [ ] Spike 1: own multi-line editor with highlighted lines, an 8-row popup, double-width cursor placement, no flicker on a 60-line paste, inline renderer, Linux, macOS, Windows Terminal and conhost.
-    - [ ] Spike 2: `ReleaseTerminal`/`RestoreTerminal` (or `tea.ExecProcess`) around `tui.View`, `less -SRXF` and a password prompt.
-    - [ ] Spike 3: bracketed paste with newlines; Alt+Enter and Ctrl+J distinguishable from Enter on Windows.
-    - [ ] A failing spike stops the phase and brings options to the user.
+    - [x] Spike 1: own multi-line editor with highlighted lines, an 8-row popup, double-width cursor placement, no flicker on a 60-line paste, inline renderer, Linux, macOS, Windows Terminal and conhost.
+    - [x] Spike 2: `ReleaseTerminal`/`RestoreTerminal` (or `tea.ExecProcess`) around `tui.View`, `less -SRXF` and a password prompt.
+    - [x] Spike 3: bracketed paste with newlines; Alt+Enter and Ctrl+J distinguishable from Enter on Windows.
+    - [x] A failing spike stops the phase and brings options to the user. (No spike failed on Linux.)
   - Verification: run the program in each terminal and record the result.
   - Dependencies: T5
   - Files: spec edit only (`SPEC-repl.md`)

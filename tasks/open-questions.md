@@ -63,3 +63,9 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 
 ## Checkpoint 11: review skipped in the autonomous run
 `dbcli -c "select 1" :memory:` works and v1 criteria 1, 3 and 4 pass. "Review with the user before the REPL" stays open.
+
+## T41: REPL spikes (Linux only)
+
+- **Platforms still open:** spikes 1-3 pass on Linux (results in `SPEC-repl.md`, "Spike results"). macOS, Windows Terminal and conhost are not run: no machine here. In particular, Alt+Enter and Ctrl+J vs Enter on conhost are unchecked. If either fails there, the Windows fallback (a newline key) needs your choice. T42-T46 went ahead on the Linux results.
+- **Flicker on a 60-line paste** was checked only as "one message, one frame"; nobody looked at it by eye.
+- **Implementation findings carried into T42/T43:** pad the popup by display width; window the editor to the terminal height; the final view has no cursor so quitting does not overwrite the last line.

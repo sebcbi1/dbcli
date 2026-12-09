@@ -330,6 +330,30 @@ All of these drive `Update` and `View` directly, with fake `Runner`, `Completer`
 4. **`Program.Println` ordering** with a statement running and the prompt hidden (shares `SPEC-tui.md` spike 3).
 5. **Ctrl+C as a key message while a command runs** (shares `SPEC-tui.md` spike 5).
 
+### Spike results (Linux, Bubble Tea v2.2.0; macOS, Windows Terminal and conhost still open)
+
+- **Spike 1 passes on Linux.**
+  - Rendering: the own editor (`[][]rune` lines, `tea.View.Cursor` from `tea.NewCursor`) draws highlighted lines with the continuation prompt in the inline renderer.
+  - Cursor: it sits right after double-width text when the column is computed with `lipgloss.Width` of the text before it.
+  - Popup: the 8-row popup draws below the editor.
+  - **Findings for the implementation:**
+    - The popup must pad labels by display width (`lipgloss.Width`), not rune count, or CJK rows push the second column 2 cells right.
+    - A view taller than the terminal is clipped to its bottom rows, and one row can land above a `Println` line. The editor must window its own view to the terminal height and keep the cursor row visible.
+    - On quit the renderer writes over the last view line when the cursor is not on it. The REPL prints the submitted line itself (as `SPEC-tui.md` spike 3 found), and the final view has no cursor.
+    - Bubble Tea leaves the cursor-blink mode (DECSET 12) on after exit. This is harmless.
+  - Flicker: a 60-line paste arrives as one `tea.PasteMsg` and renders in one frame. Visual flicker was not measured.
+- **Spike 2 passes on Linux.**
+  - `tea.ExecProcess` with `less -SRXF` returns to the redrawn editor. With `-X` the pager text stays in scrollback, which is intended.
+  - `tea.Exec` with a custom `ExecCommand` that runs a second Bubble Tea program on the alt screen (a stand-in for `tui.View`) leaves no trace in scrollback, and the screen goes back to primary.
+  - A password prompt run the same way reads without echo.
+  - Scrollback above the editor stays intact. After exit the tty modes are `opost onlcr isig icanon echo`, with no mouse or bracketed-paste mode left on.
+- **Spike 3 passes on Linux.**
+  - Bracketed paste arrives as one `tea.PasteMsg`. CRLF and lone CR are normalised to LF, and a `;` inside a paste does not submit.
+  - Alt+Enter (`"alt+enter"`) and Ctrl+J (`"ctrl+j"`) are distinct from Enter (`"enter"`).
+- **Spikes 4 and 5** reuse `SPEC-tui.md` spikes 3 and 5:
+  - All `Println` output goes through one ordered queue.
+  - Ctrl+C is a `tea.KeyPressMsg` with `String()` `"ctrl+c"`.
+
 ## Decisions
 
 - **Own editor, not `textarea`.** `SPEC-tui.md` expected `textarea` and `textinput` for the REPL prompt. Highlighting (a v1 criterion) and the popup cannot be done with them. `textinput` stays for prompts. Spike 1 decides whether the fallback is needed.
