@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -180,7 +181,7 @@ func TestOutFile(t *testing.T) {
 	if b, _ := os.ReadFile(f); string(b) != "x\nxx\nx\nxx\nx\nx\n" {
 		t.Fatalf("file %q", b)
 	}
-	if fi, _ := os.Stat(f); fi.Mode().Perm() != 0o600 {
+	if fi, _ := os.Stat(f); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Fatalf("mode %v", fi.Mode())
 	}
 	if !strings.HasSuffix(h.out(), "1 row written to "+f) {
