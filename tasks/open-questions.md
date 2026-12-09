@@ -2,17 +2,17 @@
 
 Appended as they come up. Each entry: task, question or skip, what was done instead.
 
-- **T2 (LICENSE):** copyright holder not named. Not written. (Suggestion: the git author name.)
+- **T2 (LICENSE):** copyright holder not named. Not written. (Suggestion: the git author name.) **Resolved 2026-12-09:** MIT, `Copyright (c) 2026 Sébastien LEBEAU <sebcbi1@gmail.com>`.
 - **T3 (CI):** CI system not confirmed. No workflow written.
-- **T4 (SQLite types):** modernc always returns `time.Time` for text in DATE/DATETIME/TIMESTAMP columns; no DSN option stops it. The spec says never `time.Time`. Shortcut taken: output formats it like any time value. Options: accept, wrap rows to re-format, or patch upstream.
-- **T4 (multi-statement):** modernc runs every statement in one `Exec`/`Query` string. Safety relies on sqllex splitting plus `mode=ro`. `SPEC-safety.md` was not reopened. Should it be?
+- **T4 (SQLite types):** modernc always returns `time.Time` for text in DATE/DATETIME/TIMESTAMP columns; no DSN option stops it. The spec says never `time.Time`. Shortcut taken: output formats it like any time value. Options: accept, wrap rows to re-format, or patch upstream. **Resolved 2026-12-09:** accepted as is.
+- **T4 (multi-statement):** modernc runs every statement in one `Exec`/`Query` string. Safety relies on sqllex splitting plus `mode=ro`. `SPEC-safety.md` was not reopened. Should it be? **Resolved 2026-12-09:** left open for now.
 - **T4 (cancel):** passes, but the error is the context error, not SQLite code 9 (spec text said code 9).
 - **T8 (compat env):** libpq also defines `PGSSLCERT` and `PGSSLKEY`. Not read (new variables are "ask first"). Add them?
 - **T8 (URL):** query parameters in a connection URL (`?sslmode=...`) are ignored (shortcut).
 - **T7/T8:** committed together (one file, `Resolve` calls the compat code).
 - **T14 (SSH):** the trust-on-first-use prompt runs inside the 30 s SSH handshake deadline (shortcut). No end-to-end `Connect` test through a tunnel yet; T18 and T20 cover it against real servers.
 - **T15 (SQLite):** the WAL-in-read-only-directory case was not run. ATTACH under `mode=ro` can write the attached file, so safety must refuse ATTACH (it does per spec).
-- **T18 (PostgreSQL):** `Exec("a; b")` with no arguments runs both statements (pgx switches to the simple protocol); only `Query` refuses. The safety guard must split statements itself and never rely on the driver. Is that acceptable, or should the driver pass a dummy query-mode argument to force the extended protocol on `Exec` too?
+- **T18 (PostgreSQL):** `Exec("a; b")` with no arguments runs both statements (pgx switches to the simple protocol); only `Query` refuses. The safety guard must split statements itself and never rely on the driver. Is that acceptable, or should the driver pass a dummy query-mode argument to force the extended protocol on `Exec` too? **Resolved 2026-12-09:** left open for now, with the T4 multi-statement question.
 - **T18:** the Unix-socket integration case was not run (compose exposes no socket). Unit tests cover the socket config.
 - **T18:** added `internal/testutil/sshd`, a shared in-process SSH server for the driver integration tests; `connection`'s own ssh_test.go still has its own copy (not deduplicated).
 - **Checkpoint 5:** "review with the user before output starts" was skipped (autonomous run). Drivers are done: PostgreSQL 14/19, MySQL 8.0/26.10, MariaDB 10.11/13.1 all green.
@@ -31,14 +31,14 @@ Appended as they come up. Each entry: task, question or skip, what was done inst
 - **T5 finding:** the Rex terminal does not answer the OSC 11 background query, so `theme = "auto"` resolves to `dark` there. Any two `tea.Println` commands can print out of order, even from separate `Update` calls, so the REPL needs one ordered output path.
 - **T23/T41, design gap:** running a pager command such as `less` while the inline REPL program owns the terminal needs `tea.ExecProcess` (or releasing the terminal); `output.Open` alone cannot share the TTY with a running program. To settle when the REPL wires results.
 - **T23, fixed after review:** quitting the pager while CSV/JSON streamed used to leave `rows.Close()` draining the whole result; `Render` now calls `Stop` (the interrupt) when the pipe closes before the last row. Covered by a live PostgreSQL test.
-- **T29/T39, wiring:** `SPEC-tui.md` says trust-on-first-use uses `Confirm` (only `y` is yes), but `connection.hostKeyCallback` asks through the `Prompter` and accepts only a typed `yes`. With `tui.Prompter` the user types `yes` and Enter, as with OpenSSH. Either keep that (and change the spec line), or add a confirm hook to `connection`. Current code: typed `yes`.
-- **T29, dependency:** `bubbles/v2/textinput` brings `github.com/atotto/clipboard` v0.1.4 (BSD-3, pure Go; on Linux it runs `xclip`/`xsel` only when paste is asked). Not in the approved list; it is transitive of approved `bubbles`.
-- **T30, spec deviation:** `fancy_grid` is drawn by the existing table writer with a `╒═╤╕ / ╞═╪╡ / ╘═╧╛` border and `│` column rules, not by `lipgloss/table`. `SPEC-output.md` said `║` columns, which do not join `╤`/`╪`/`╧`; I used `│` (as tabulate's `fancy_grid`). No line between data rows (the spec lists only top, header and bottom lines; tabulate draws one between every row). Say if you want either changed. The psql `table` format stays unstyled; styles apply to `fancy_grid` only.
+- **T29/T39, wiring:** `SPEC-tui.md` says trust-on-first-use uses `Confirm` (only `y` is yes), but `connection.hostKeyCallback` asks through the `Prompter` and accepts only a typed `yes`. With `tui.Prompter` the user types `yes` and Enter, as with OpenSSH. Either keep that (and change the spec line), or add a confirm hook to `connection`. Current code: typed `yes`. **Resolved 2026-12-09:** keep the typed `yes`; `SPEC-tui.md` changed.
+- **T29, dependency:** `bubbles/v2/textinput` brings `github.com/atotto/clipboard` v0.1.4 (BSD-3, pure Go; on Linux it runs `xclip`/`xsel` only when paste is asked). Not in the approved list; it is transitive of approved `bubbles`. **Resolved 2026-12-09:** accepted.
+- **T30, spec deviation:** `fancy_grid` is drawn by the existing table writer with a `╒═╤╕ / ╞═╪╡ / ╘═╧╛` border and `│` column rules, not by `lipgloss/table`. `SPEC-output.md` said `║` columns, which do not join `╤`/`╪`/`╧`; I used `│` (as tabulate's `fancy_grid`). No line between data rows (the spec lists only top, header and bottom lines; tabulate draws one between every row). Say if you want either changed. The psql `table` format stays unstyled; styles apply to `fancy_grid` only. **Resolved 2026-12-09:** accepted as is.
 - **T30, scope:** Success 7 at binary level (built `dbcli -c` piped to a file has no `0x1b`) needs `cmd/dbcli`; it is covered at unit level now (zero `Styles` write no escape byte) and is re-checked in T40.
 - **T33, spec wording:** `SPEC-schema.md` testing says "`Refresh` failure keeps the previous snapshot and calls `onErr`", while the `Refresh` doc says it returns the error. I made `Refresh` return the error only (meta prints it); `onErr` is for background loads, so a `\refresh` failure is not shown twice. A load cancelled by `Cache.Close` is not reported either.
 
 ## T36: MySQL vs MariaDB column defaults
-`information_schema.COLUMNS.COLUMN_DEFAULT` differs: MySQL gives the bare value (`x`), MariaDB gives SQL text (`'x'`, and the literal `NULL` for a nullable column with no default). `Column.Default` keeps each server's form (goldens `mysql.golden` and `mariadb.golden`). Normalize later if completion or `\d` shows defaults? `NULLIF(.., 'NULL')` would wrongly drop a MySQL string default of `NULL`.
+`information_schema.COLUMNS.COLUMN_DEFAULT` differs: MySQL gives the bare value (`x`), MariaDB gives SQL text (`'x'`, and the literal `NULL` for a nullable column with no default). `Column.Default` keeps each server's form (goldens `mysql.golden` and `mariadb.golden`). Normalize later if completion or `\d` shows defaults? `NULLIF(.., 'NULL')` would wrongly drop a MySQL string default of `NULL`. **Resolved 2026-12-09:** no, keep each server's form.
 
 ## T35/T36: integration-only catalog files lower the unit coverage
 `go test -cover ./internal/schema` reports ~60-70% because `catalog_postgres.go` and `catalog_mysql.go` only run under `-tags integration`. SPEC-schema's 85% target excludes the catalog files, so this is expected; a CI coverage gate on the package would need the integration run.
@@ -53,9 +53,9 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - For T40: once `signal.NotifyContext` is installed, Ctrl-C while the splitter is blocked reading a slow stdin pipe does not end the process (the context is only checked inside `Runner.Run`). The spec tests SIGINT during a statement only. Acceptable?
 
 ## T40: batch wiring notes
-- **Dependency:** `github.com/charmbracelet/x/term` (already in the graph through bubbletea/lipgloss) is now a direct requirement in go.mod, for `IsTerminal` and `GetSize`. Adding a dependency is "ask first" in the specs; this one adds no new module. OK?
-- **Interactive mode** (terminal stdin and stdout, no `-c`) prints `interactive mode is not built yet` and exits 2 until the REPL lands.
-- **Meta lines in batch:** every backslash line, `\q` included, is `unknown command \x` (exit 1) until T55 wires `meta.Batch` and `saved.Batch`.
+- **Dependency:** `github.com/charmbracelet/x/term` (already in the graph through bubbletea/lipgloss) is now a direct requirement in go.mod, for `IsTerminal` and `GetSize`. Adding a dependency is "ask first" in the specs; this one adds no new module. OK? **Resolved 2026-12-09:** accepted.
+- **Interactive mode** (terminal stdin and stdout, no `-c`) prints `interactive mode is not built yet` and exits 2 until the REPL lands. **Resolved 2026-12-09:** stale: the REPL landed in T46.
+- **Meta lines in batch:** every backslash line, `\q` included, is `unknown command \x` (exit 1) until T55 wires `meta.Batch` and `saved.Batch`. **Resolved 2026-12-09:** stale: wired in T55.
 - **Flags:** Go's `flag` package accepts `-config` as well as `--config` (one or two dashes for every flag), and arguments after `--` are still parsed as flags (shortcut comment in `flags.go`).
 - **Startup errors** print as `dbcli: <error>` (config, usage, connect); statement errors keep `ERROR: statement N, line L: ...`.
 - **Ctrl-C while connecting** exits 130, not 3.
@@ -77,7 +77,7 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **Tab with several items** opens the popup with nothing selected; the next Tab selects the first. Up or Shift+Tab with nothing selected picks the last item. Any cursor move closes the popup (its span would be stale).
 - **Ctrl+K at the end of a line** joins the next line (readline-like); the spec only says "delete to end of line".
 - **Vertical window:** a buffer taller than the terminal shows the rows that keep the cursor visible (no remembered scroll position).
-- **New direct dependency:** `github.com/charmbracelet/x/ansi` (already in go.sum through lipgloss) for `Cut`, `Strip` and `StringWidth`.
+- **New direct dependency:** `github.com/charmbracelet/x/ansi` (already in go.sum through lipgloss) for `Cut`, `Strip` and `StringWidth`. **Resolved 2026-12-09:** accepted.
 - **Interim shortcuts until later tasks:** fixed `> ` prompt (T45), no history on Up/Down (T43), no in-session confirmer so destructive statements are refused (T44), keys ignored while a statement runs (Ctrl+C there is T45).
 
 ## T43: history notes
@@ -118,7 +118,7 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **Ctrl+C integration test** passes on PostgreSQL, MySQL, MariaDB and SQLite: the prompt is back in under 2 s and the `SET` value survives.
 - **A pty run on Linux** (Python driving the real binary, `pager = "less"`) found and fixed two bugs. (1) Quitting `less` early gave "broken pipe" as an error. (2) Any hand-off error froze the REPL for good, because the print command was dropped. Checked after the fix: Ctrl+C inside `less` keeps the session, the next statement runs, Ctrl+D exits 0, and SIGTERM restores the terminal and exits 130.
 - **Manual check still open** on macOS and Windows: multi-line edit, history after a restart, a result in the viewer.
-- **`\q` says "unknown command"** until the meta plug-in lands, though the banner advertises it. `exit`, `quit` and Ctrl+D work.
+- **`\q` says "unknown command"** until the meta plug-in lands, though the banner advertises it. `exit`, `quit` and Ctrl+D work. **Resolved 2026-12-09:** stale: wired in T55.
 - **The default prompt on SQLite reads `@:x.db>`**: `\u` and `\h` are empty. Should empty parts drop their separators?
 - **A pager command only starts past 64 KiB of output** (output's batch threshold). Shorter results still release the terminal for a moment, then print directly.
 - **The integration test lives in `cmd/dbcli/interactive_integration_test.go`**, not `internal/repl/integration_test.go` as the task listed: it needs `openBackend`, which is in `main`.

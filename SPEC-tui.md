@@ -113,7 +113,7 @@ func ShowControls(s string) string
 
 - One `textinput` program per prompt. `secret == true` sets `EchoMode = EchoPassword`. The value is returned and never printed, logged or kept after `Connect` returns.
 - Enter submits; Esc or Ctrl+C returns `ErrCanceled`. `dbcli` exits without a connection attempt.
-- Trust-on-first-use (connection prompts) and `confirm_destructive` in non-interactive mode on a terminal use `Confirm`. Only `y` is yes. `Confirm` is never used inside the REPL program: the REPL confirms inline (`SPEC-repl.md`), since a second program cannot run inside it.
+- `confirm_destructive` in non-interactive mode on a terminal uses `Confirm`. Only `y` is yes. Trust-on-first-use goes through `connection`'s `Prompter` (`tui.Prompter`): the user types `yes` and Enter, as with OpenSSH (decided 2026-12-09). `Confirm` is never used inside the REPL program: the REPL confirms inline (`SPEC-repl.md`), since a second program cannot run inside it.
 - `ShowControls` is a pure function in `internal/tui/controls.go`. It never changes the text the user typed, only what is drawn; `\n` and `\t` pass through unchanged.
 
 ## Results on a terminal
@@ -239,7 +239,7 @@ No package-level state. Each program owns its model. Styles come from `Theme`, n
 2. `output_format = "table"` gives the psql table, unchanged from `SPEC-output.md`.
 3. A result that fits the terminal is printed to scrollback without the viewer. A longer result opens the viewer, which scrolls with up/down, pgup/pgdn and left/right, and `q` restores the terminal.
 4. The password prompt masks the typed value in `View()` and returns it on Enter. Esc or Ctrl+C returns `ErrCanceled` and nothing connects.
-5. The trust-on-first-use prompt accepts `y`; any other key, including Enter, is no.
+5. The trust-on-first-use prompt accepts a typed `yes`; anything else, including an empty line, is no.
 6. During a running query, Ctrl+C interrupts the query once, the REPL keeps running, and `SELECT 1` works afterwards (integration test on PostgreSQL, MySQL and SQLite).
 7. Output whose stdout is not a terminal, and `\o file` output, contain no `0x1b` byte and match the plain golden files byte for byte, for both `fancy_grid` and `table`.
 8. `theme = "auto"`, `dark`, `light`, any chroma name and `none` all start. An unknown name is a config error naming the value. `none` and `NO_COLOR` produce no colour on a TTY but keep bold and underline.

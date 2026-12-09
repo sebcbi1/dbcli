@@ -17,7 +17,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: none
   - Files: `go.mod`, `cmd/dbcli/main.go`, `.gitignore`
 
-- [ ] **T2: MIT license** (XS) **BLOCKED: copyright holder**
+- [x] **T2: MIT license** (XS)
   - Acceptance: `LICENSE` holds the standard MIT text with the holder the user names.
   - Verification: read the file.
   - Dependencies: none
