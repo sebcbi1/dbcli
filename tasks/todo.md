@@ -364,9 +364,9 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Files: `internal/schema/catalog_mysql.go`, `testdata/mysql.sql`, `testdata/mysql.golden`
 
 ### Checkpoint 9: foundations complete
-- [ ] `go test -race -cover ./...`, `go test -tags integration ./...`, `go vet ./...`, `gofmt -l .` and the four-target `CGO_ENABLED=0` cross-build all pass.
+- [x] `go test -race -cover ./...`, `go test -tags integration ./...`, `go vet ./...`, `gofmt -l .` and the four-target `CGO_ENABLED=0` cross-build all pass.
 - [ ] The Success Criteria of config, connection, the three drivers, output, sqllex, tui (except 6), safety and schema are met, and their Open Questions are closed.
-- [ ] Review with the user before Phase 9.
+- [ ] Review with the user before Phase 9. (Deferred: autonomous run; see tasks/open-questions.md.)
 
 ---
 

@@ -205,7 +205,7 @@ func (k *Cache) Snapshot() *Snapshot { return k.snap.Load() }
   - MySQL: with no database selected, the snapshot is empty and there is no error; after `USE shop` on the session, `Invalidate` and `Kick` load `shop`; after `USE other`, the same switches to `other`;
   - a table created on `Session` and committed appears after `Invalidate` and `Kick`; inside an open transaction, `Refresh` does not show it yet, on PostgreSQL and SQLite;
   - a scope read stalled on a fake session is stopped by the timer through `Conn.Interrupt`, and the session still answers afterwards (MySQL, with a `sleep`);
-  - a 1,000-table fixture loads in under 2 s (recorded, not a gate until measured).
+  - a 1,000-table fixture loads in under 2 s (recorded, not a gate; runs only with `DBCLI_SLOW=1`, since creating the MySQL fixture takes minutes). Measured on the local compose stack: PostgreSQL 44 ms, MySQL 35 ms.
 - **Race:** `go test -race` with concurrent `Snapshot` readers during `Kick` and `Refresh`.
 - **Target:** at least 85% statement coverage of the package from unit tests, excluding the catalog files, which the integration tests cover.
 

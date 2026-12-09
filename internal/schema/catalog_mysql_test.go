@@ -120,6 +120,7 @@ func TestMySQLStalledScopeRead(t *testing.T) {
 
 // TestMySQLThousandTables records the load time of 1,000 tables (not a gate).
 func TestMySQLThousandTables(t *testing.T) {
+	slow(t)
 	c := myConnect(t, 33099, "")
 	myExec(t, c, "DROP DATABASE IF EXISTS dbcli_many", "CREATE DATABASE dbcli_many", "USE dbcli_many")
 	t.Cleanup(func() { c.DB.ExecContext(context.Background(), "DROP DATABASE dbcli_many") })

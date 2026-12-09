@@ -42,3 +42,6 @@ Appended as they come up. Each entry: task, question or skip, what was done inst
 
 ## T35/T36: integration-only catalog files lower the unit coverage
 `go test -cover ./internal/schema` reports ~60-70% because `catalog_postgres.go` and `catalog_mysql.go` only run under `-tags integration`. SPEC-schema's 85% target excludes the catalog files, so this is expected; a CI coverage gate on the package would need the integration run.
+
+## Checkpoint 9: review skipped in the autonomous run
+The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1.26.0`). The "Open Questions closed" and "Review with the user before Phase 9" boxes stay open: the open questions in this file need your answers, and the build went on into Phase 9 without the review. The 1,000-table timing tests now run only with `DBCLI_SLOW=1`: creating 1,000 MySQL tables made the integration run of `internal/schema` take ~7 minutes while other packages used the same servers.

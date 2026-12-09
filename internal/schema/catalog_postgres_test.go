@@ -74,6 +74,7 @@ func TestPostgresCatalog(t *testing.T) {
 
 // TestPostgresThousandTables records the load time of 1,000 tables (not a gate).
 func TestPostgresThousandTables(t *testing.T) {
+	slow(t)
 	ctx := context.Background()
 	c := pgConnect(t, 54399, "dbcli")
 	if _, err := c.DB.ExecContext(ctx, `DROP SCHEMA IF EXISTS many CASCADE; CREATE SCHEMA many;

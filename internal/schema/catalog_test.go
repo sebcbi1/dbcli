@@ -119,3 +119,10 @@ func checkDDL(t *testing.T, c *connection.Conn, k *Cache) {
 		t.Error("a committed table is missing after Invalidate and Kick")
 	}
 }
+
+// slow skips a timing fixture unless DBCLI_SLOW is set: creating 1,000 MySQL tables takes minutes.
+func slow(t *testing.T) {
+	if os.Getenv("DBCLI_SLOW") == "" {
+		t.Skip("set DBCLI_SLOW=1 to run")
+	}
+}
