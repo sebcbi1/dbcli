@@ -106,3 +106,21 @@ func TestViewRun(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A fancy grid's header (border, names, separator) stays on top while the rows scroll.
+func TestViewerPinsGridHeader(t *testing.T) {
+	text := grid(t, 40, "a", output.Options{})
+	head := strings.Split(text, "\n")[:3]
+	m := tea.Model(newViewer(text))
+	m, _ = drive(m, tea.WindowSizeMsg{Width: 40, Height: 10})
+	top := strings.Split(m.View().Content, "\n")
+	m, _ = drive(m, tea.KeyPressMsg{Code: tea.KeyPgDown})
+	low := strings.Split(m.View().Content, "\n")
+	if len(low) != 10 || !slices.Equal(low[:3], head) || low[3] == top[3] {
+		t.Fatalf("header not pinned or rows not scrolled:\n%s\n---\n%s", strings.Join(top, "\n"), strings.Join(low, "\n"))
+	}
+	m, _ = drive(m, tea.WindowSizeMsg{Width: 40, Height: 2})
+	if got := m.View().Content; got != head[0]+"\n"+head[1] {
+		t.Fatalf("a terminal shorter than the header shows its top: %q", got)
+	}
+}

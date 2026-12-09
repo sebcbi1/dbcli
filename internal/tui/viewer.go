@@ -32,9 +32,11 @@ func UseViewer(pager, rendered string, w, h int) bool {
 // the viewport cuts every visible line again on each key, and a cut measures the line
 // from its start, so holding Down over wide rows queued keys and q waited behind them.
 type viewerModel struct {
-	vp    viewport.Model
-	lines []string
-	cut   *cutCache
+	vp     viewport.Model // over the rows below the pinned header
+	head   []string       // a fancy grid's top border, column names and separator stay on top
+	rows   []string
+	height int
+	cut    *cutCache
 }
 
 // cutCache holds lines already cut to the columns [x, x+w).
@@ -44,11 +46,27 @@ type cutCache struct {
 }
 
 func newViewer(rendered string) viewerModel {
+	lines := strings.Split(strings.TrimSuffix(rendered, "\n"), "\n")
+	n := headerLines(lines)
 	vp := viewport.New()
 	vp.SoftWrap = false
-	text := strings.TrimSuffix(rendered, "\n")
-	vp.SetContent(text)
-	return viewerModel{vp: vp, lines: strings.Split(text, "\n"), cut: &cutCache{}}
+	vp.SetContent(strings.Join(lines[n:], "\n"))
+	return viewerModel{vp: vp, head: lines[:n], rows: lines[n:], cut: &cutCache{}}
+}
+
+// headerLines counts a fancy grid's lines above its rows: the top border up to the
+// separator under the column names.
+// shortcut: only fancy_grid keeps its header; table and vertical scroll whole, upgrade if asked.
+func headerLines(lines []string) int {
+	if len(lines) == 0 || !strings.HasPrefix(lines[0], "╒") {
+		return 0
+	}
+	for i, l := range lines {
+		if strings.HasPrefix(l, "╞") {
+			return i + 1
+		}
+	}
+	return 0
 }
 
 func (m viewerModel) Init() tea.Cmd { return nil }
@@ -57,7 +75,8 @@ func (m viewerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.vp.SetWidth(msg.Width)
-		m.vp.SetHeight(msg.Height)
+		m.height = msg.Height
+		m.vp.SetHeight(max(0, msg.Height-len(m.head)))
 		return m, nil
 	case tea.KeyPressMsg:
 		switch msg.String() {
@@ -81,16 +100,21 @@ func (m viewerModel) View() tea.View {
 	if c := m.cut; c.lines == nil || c.x != x || c.w != w {
 		*c = cutCache{x: x, w: w, lines: map[int]string{}}
 	}
-	var rows []string
-	for i := y; i < min(len(m.lines), y+h) && w > 0; i++ {
+	var out []string
+	for _, l := range m.head[:min(len(m.head), m.height)] {
+		if w > 0 {
+			out = append(out, ansi.Cut(l, x, x+w))
+		}
+	}
+	for i := y; i < min(len(m.rows), y+h) && w > 0; i++ {
 		s, ok := m.cut.lines[i]
 		if !ok {
-			s = ansi.Cut(m.lines[i], x, x+w)
+			s = ansi.Cut(m.rows[i], x, x+w)
 			m.cut.lines[i] = s
 		}
-		rows = append(rows, s)
+		out = append(out, s)
 	}
-	v := tea.NewView(strings.Join(rows, "\n"))
+	v := tea.NewView(strings.Join(out, "\n"))
 	v.AltScreen = true
 	return v
 }
