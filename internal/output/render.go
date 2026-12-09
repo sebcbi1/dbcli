@@ -220,10 +220,26 @@ func isBinary(b []byte, typ string, h connection.ValueHints) bool {
 	return !utf8.Valid(b)
 }
 
+// bitLiteral shows a MySQL BIT value as mycli does: b'1010', without leading zeros.
+func bitLiteral(b []byte) string {
+	var s strings.Builder
+	for _, c := range b {
+		fmt.Fprintf(&s, "%08b", c)
+	}
+	bits := strings.TrimLeft(s.String(), "0")
+	if bits == "" {
+		bits = "0"
+	}
+	return "b'" + bits + "'"
+}
+
 // formatValue is the text of a non-NULL value, before escaping.
 func formatValue(v any, typ string, h connection.ValueHints) string {
 	switch x := v.(type) {
 	case []byte:
+		if typ == "BIT" && h != nil && h.IsBinary(typ) {
+			return bitLiteral(x)
+		}
 		if isBinary(x, typ, h) {
 			return fmt.Sprintf(`\x%x`, x)
 		}

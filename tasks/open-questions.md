@@ -16,7 +16,7 @@ Appended as they come up. Each entry: task, question or skip, what was done inst
 - **T18:** the Unix-socket integration case was not run (compose exposes no socket). Unit tests cover the socket config.
 - **T18:** added `internal/testutil/sshd`, a shared in-process SSH server for the driver integration tests; `connection`'s own ssh_test.go still has its own copy (not deduplicated).
 - **Checkpoint 5:** "review with the user before output starts" was skipped (autonomous run). Drivers are done: PostgreSQL 14/19, MySQL 8.0/26.10, MariaDB 10.11/13.1 all green.
-- **T20 (MySQL), decision taken without you:** BIT columns arrive as raw bytes, so `IsBinary("BIT")` is true and output prints them as hex. mycli prints `b'1010'`-style; say if you want that instead.
+- **T20 (MySQL), decision taken without you:** BIT columns arrive as raw bytes, so `IsBinary("BIT")` is true and output prints them as hex. mycli prints `b'1010'`-style; say if you want that instead. **Resolved 2026-12-09:** BIT shows as `b'1010'` (mycli style) in every format.
 - **T20, spec corrected:** the spec said to ignore error 1094 from `KILL QUERY`. On a live idle session `KILL QUERY` succeeds, so 1094 means the session is gone; `Interrupt` now returns it as "session gone".
 - **T20:** `SELECT SLEEP(n)` alone returns 1 (no error) when interrupted on MySQL. Users will see a normal result row, not "interrupted". Worth a note in `execute`/`repl` output?
 - **T20:** MariaDB reports JSON columns as `TEXT`. Plain-TCP `caching_sha2_password` login worked but may have used the fast-auth cache; the RSA path is unproven. Unix socket and `mysql_native_password` not tested.

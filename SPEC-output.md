@@ -38,7 +38,7 @@ Resulting dependencies: `safety` depends on `sqllex` (classification); `completi
 
    `typeName` is `sql.ColumnType.DatabaseTypeName()`. `output` looks the interface up on `Conn.Driver`; when a driver lacks it, a `[]byte` that is valid UTF-8 is text and anything else is hex, and floats use 64-bit formatting.
    - postgres: binary `BYTEA`, float32 `FLOAT4`.
-   - mysql: binary `BLOB`, `TINYBLOB`, `MEDIUMBLOB`, `LONGBLOB`, `BINARY`, `VARBINARY`; float32 `FLOAT`.
+   - mysql: binary `BLOB`, `TINYBLOB`, `MEDIUMBLOB`, `LONGBLOB`, `BINARY`, `VARBINARY`, `BIT`; float32 `FLOAT`. A `BIT` value is shown as mycli does, `b'1010'` without leading zeros (`b'0'` for zero), in every format.
    - sqlite: every `[]byte` is binary (a TEXT value arrives as `string`); no float32 types.
    Each driver spec gets one line and one test for this.
 2. **`SPEC-config.md`: two `[main]` keys.** `null_string` (default `<null>`) and `auto_expand` (boolean, default false; switch to vertical when a table is wider than the terminal). Both are valid in profiles too. `output_format` accepts `fancy_grid` (default), `table`, `csv`, `json`, `vertical`; anything else is an error naming the valid values. `row_limit`, `pager` and `timing` already exist.
@@ -143,7 +143,7 @@ A streamed array of objects in column order, one object per line, `[` first and 
 ### Other value formatting
 
 - `time.Time`: by `DatabaseTypeName`: `DATE` → `2006-01-02`; `TIME` types → `15:04:05.999999`; everything else → `2006-01-02 15:04:05.999999-07` (offset omitted for a type without time zone: `DATETIME`, `TIMESTAMP` in mysql). The type-name list per driver is in its spec's type table.
-- `[]byte` binary: `\x` plus lowercase hex. `[]byte` text: the string.
+- `[]byte` binary: `\x` plus lowercase hex, except MySQL `BIT`: `b'1010'`. `[]byte` text: the string.
 - `float32` columns: `strconv.FormatFloat(v, 'g', -1, 32)`; others 64-bit. No locale, no thousands separators.
 - `bool`: `t` / `f` in table, vertical and CSV (psql style); `true` / `false` in JSON.
 - Anything else: `fmt.Sprint`.

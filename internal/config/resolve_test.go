@@ -236,7 +236,7 @@ func TestURLArgument(t *testing.T) {
 		t.Fatalf("URL ssl parameters: %+v %v", s, err)
 	}
 	for arg, want := range map[string]string{
-		"postgres://u:pw@h/d?sslmode=requre&x=1": `unknown URL parameter "x"`,
+		"postgres://u:pw@h/d?sslmode=requre&x=1":  `unknown URL parameter "x"`,
 		"postgres://u:pw@h/d?sslmode=a&sslmode=b": `URL parameter "sslmode" is given twice`,
 		"oracle://u@h/d":        "unknown URL scheme",
 		"postgres://u:pw@h:x/d": "not a valid URL",

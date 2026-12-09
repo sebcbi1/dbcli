@@ -297,7 +297,19 @@ func TestValueFormatting(t *testing.T) {
 			t.Errorf("formatValue(%v, %s) = %q, want %q", c.v, c.typ, got, c.want)
 		}
 	}
+	// MySQL BIT: a binary literal without leading zeros, as mycli shows it.
+	for v, want := range map[string]string{"\x0a": "b'1010'", "\x00": "b'0'", "\x01\x00": "b'100000000'", "\x80": "b'10000000'"} {
+		if got := formatValue([]byte(v), "BIT", myHints{}); got != want {
+			t.Errorf("BIT %x = %q, want %q", v, got, want)
+		}
+	}
 }
+
+// myHints mirrors the mysql driver's binary types.
+type myHints struct{}
+
+func (myHints) IsBinary(n string) bool  { return n == "BLOB" || n == "BIT" }
+func (myHints) IsFloat32(n string) bool { return n == "FLOAT" }
 
 var ansi = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
