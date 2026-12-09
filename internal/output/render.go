@@ -164,6 +164,10 @@ func render(w io.Writer, src source, o Options, info *Info) error {
 	return err
 }
 
+// ErrorText is err's message without a leading "ERROR: ". PostgreSQL's error text already starts
+// with its severity, and the callers print their own "ERROR: " label.
+func ErrorText(err error) string { return strings.TrimPrefix(err.Error(), "ERROR: ") }
+
 // EscapeText makes s safe for a terminal: newline -> `\n`, tab -> `\t`, any
 // other control character (C0, DEL, C1) and each invalid UTF-8 byte -> `\xNN`.
 func EscapeText(s string) string {

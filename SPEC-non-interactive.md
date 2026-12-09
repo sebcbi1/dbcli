@@ -112,7 +112,7 @@ Between two results in `table`, `fancy_grid` and `vertical`, one blank line is w
 | A row-limit notice | never: batch has no row limit |
 | A meta handler's notice (`Saved <name>`, `Timing on`...) | stderr, written by the adapter from `Deps.Stderr`; `w` carries result data only |
 
-Errors read `ERROR: statement 3, line 12: <message>`, with `execute`'s error text unchanged. Neither the line nor the message contains statement text. The line number comes from a counting reader that keeps only the newline offsets after the last reported statement, and is the line where `Stmt.Start` falls, so comments skipped by the splitter still count.
+Errors read `ERROR: statement 3, line 12: <message>`, with `execute`'s error text, minus a leading `ERROR: ` that PostgreSQL's own text carries (`output.ErrorText`, added 2026-12-09). Neither the line nor the message contains statement text. The line number comes from a counting reader that keeps only the newline offsets after the last reported statement, and is the line where `Stmt.Start` falls, so comments skipped by the splitter still count.
 
 Styling: `d.Output.Styles` is set by `cmd/dbcli` only when stdout is a terminal, and `Terminal` is true then. Piped output and `--output` have no escape bytes. A `pager` command is used only when stdout is a terminal; `viewer` and `off` both mean "print". The viewer never opens in this mode (`SPEC-tui.md`).
 

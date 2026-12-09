@@ -63,7 +63,7 @@ func TestServers(t *testing.T) {
 					t.Errorf("%s stdin table: %+v", way, r)
 				}
 				r = dbcli(t, "select 1;\nselect * from no_such_table;\n", w.env, base...)
-				if r.code != 1 || !strings.Contains(r.stderr, "ERROR: statement 2, line 2:") {
+				if r.code != 1 || !strings.Contains(r.stderr, "ERROR: statement 2, line 2:") || strings.Contains(r.stderr, "ERROR: ERROR:") || strings.Contains(r.stderr, ": ERROR:") {
 					t.Errorf("%s failing query: %+v", way, r)
 				}
 			}

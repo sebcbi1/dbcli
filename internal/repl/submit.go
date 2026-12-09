@@ -13,6 +13,7 @@ import (
 
 	"github.com/sebcbi1/dbcli/internal/config"
 	"github.com/sebcbi1/dbcli/internal/execute"
+	"github.com/sebcbi1/dbcli/internal/output"
 	"github.com/sebcbi1/dbcli/internal/sqllex"
 	"github.com/sebcbi1/dbcli/internal/tui"
 )
@@ -108,7 +109,7 @@ func (b *batch) run(src string, env sqllex.Env) doneMsg {
 
 // fail prints the error that stopped the input. A lost connection says what is gone.
 func (b *batch) fail(err error) {
-	msg := "ERROR: " + err.Error()
+	msg := "ERROR: " + output.ErrorText(err)
 	if errors.Is(err, execute.ErrConnLost) {
 		cause := err
 		var u interface{ Unwrap() []error } // execute's "connection lost (…): cause", maybe wrapped by a handler

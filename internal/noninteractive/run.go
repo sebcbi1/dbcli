@@ -169,7 +169,7 @@ func (b *batch) exec(ctx context.Context, stmt sqllex.Stmt) error {
 
 // fail prints the error, never the statement text, and returns its exit code.
 func (b *batch) fail(where string, err error) int {
-	fmt.Fprintf(b.d.Stderr, "ERROR: %s: %v\n", where, err)
+	fmt.Fprintf(b.d.Stderr, "ERROR: %s: %s\n", where, output.ErrorText(err))
 	switch {
 	// shortcut: SIGTERM also gives 130, not 143.
 	case errors.Is(err, execute.ErrInterrupted), errors.Is(err, context.Canceled):

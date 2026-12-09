@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	sqldriver "database/sql/driver"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -200,6 +201,18 @@ func TestRenderTableEqualsRender(t *testing.T) {
 			if a.String() != b.String() {
 				t.Errorf("%s format %d:\nRender:\n%s\nRenderTable:\n%s", name, f, &a, &b)
 			}
+		}
+	}
+}
+
+func TestErrorText(t *testing.T) {
+	for in, want := range map[string]string{
+		"ERROR: relation \"t\" does not exist (SQLSTATE 42P01)": "relation \"t\" does not exist (SQLSTATE 42P01)",
+		"Error 1146 (42S02): no table":                          "Error 1146 (42S02): no table",
+		"no ERROR: here":                                        "no ERROR: here",
+	} {
+		if got := ErrorText(errors.New(in)); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}
 }

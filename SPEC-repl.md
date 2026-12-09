@@ -174,7 +174,7 @@ On every redraw the buffer is passed through `Highlighter.Highlight` (nil: no co
 
 1. Split the buffer with `sqllex.NewSplitter(strings.NewReader(src), env)`. `env` is kept for the session, so a `DELIMITER //` line applies to later input. A `Meta` line goes to `Backend.Meta` (in a `tea.Cmd`); an unhandled one prints `ERROR: unknown command \xyz` (`handled == false` from every handler).
 2. For each statement, `Runner.Run(ctx, stmt, &buf, opts)`, with `opts = Session.RenderOptions()`. The Runner is called in a `tea.Cmd` goroutine, never in `Update`.
-3. The first error stops the rest of the input. The error is printed in the theme's error style: `ERROR: <message>`.
+3. The first error stops the rest of the input. The error is printed in the theme's error style: `ERROR: <message>`, where `<message>` loses a leading `ERROR: ` (PostgreSQL's error text carries its own severity; `output.ErrorText`, added 2026-12-09).
 4. `MetaResult.RunSQL` is split with a fresh `sqllex.Env{Dialect: <backend dialect>}` (terminator `;`, no inherited `DELIMITER`; the session's `env` is untouched) and each statement goes through `Runner.Run` like step 2, stopping at the first error. It is never routed to `Backend.Meta`: a meta line in it is refused by `execute` (`safety.ErrNotSQL`) and printed as an error. It is not added to history. `MetaResult.Notice`, when non-empty, is printed in the dim style to the terminal before the SQL runs. `Quit` ends the session. `Reconnect` runs the reconnect below.
 5. The buffer is added to history (subject to the rules above) when it was submitted, whether or not it succeeded.
 
