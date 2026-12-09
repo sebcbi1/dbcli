@@ -587,12 +587,12 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Dependencies: T55
   - Files: `SPEC-skill.md`, `SPEC.md`, `internal/skill/skill.go`, `internal/skill/content/SKILL.md`, `cmd/dbcli/skill.go`, `cmd/dbcli/batch.go` (dispatch), `cmd/dbcli/cli_test.go`
 
-- [ ] **T59: Content tests and runnable examples** (M)
+- [x] **T59: Content tests and runnable examples** (M)
   - Description: `internal/skill/skill_test.go` checks the embedded files: front matter parses (a small hand parser for `name` and `description`; no YAML dependency), `name` is `dbcli`, `description` is 1-1024 characters with no angle brackets, the body is under 200 lines, every file `SKILL.md` links exists and every `references/` file is linked, no reference links to another reference, no password-like value, real host or absolute path of the author's machine. `cmd/dbcli` gets the "keep it true" test for exit codes (0, 1, 2, 3 and 130 appear in `SKILL.md`) and a `cli` test that runs every `dbcli ...` line of a fenced block marked `sh run` against a temporary SQLite file, and checks the exit code the block states (`sh run exit=1`). Fix `SKILL.md` where a test finds it wrong.
   - Acceptance:
-    - [ ] Spec Success 5 and 6 (exit-code part), and every line of the spec's "Content" test list passes for the files that exist.
-    - [ ] Every example in `SKILL.md` is a `sh run` block that passes; breaking one (a wrong flag) makes the test fail (try it once, then revert).
-    - [ ] Removing `130` from `SKILL.md` makes the exit-code test fail.
+    - [x] Spec Success 5 and 6 (exit-code part), and every line of the spec's "Content" test list passes for the files that exist.
+    - [x] Every example in `SKILL.md` is a `sh run` block that passes; breaking one (a wrong flag) makes the test fail (try it once, then revert).
+    - [x] Removing `130` from `SKILL.md` makes the exit-code test fail.
   - Verification: `go test ./internal/skill/... ./cmd/dbcli/... && go test -tags cli ./cmd/dbcli/...`
   - Dependencies: T58
   - Files: `internal/skill/skill_test.go`, `cmd/dbcli/skill_test.go`, `cmd/dbcli/cli_test.go`, `internal/skill/content/SKILL.md`
