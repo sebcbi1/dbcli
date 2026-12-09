@@ -88,6 +88,13 @@ func (h *Handler) run(line string, out io.Writer, batch bool) (repl.MetaResult, 
 	if _, ok := usages[cmd]; !ok {
 		return repl.MetaResult{}, false, nil
 	}
+	if cmd == `\n` {
+		// A trailing `;` ends the line as it does for meta commands; `\;` and `";"` keep it.
+		rest = strings.TrimRight(rest, " \t\r")
+		if t := strings.TrimSuffix(rest, ";"); !strings.HasSuffix(t, `\`) {
+			rest = t
+		}
+	}
 	name, rest := word(rest)
 	if batch && (cmd != `\n` || name == "") {
 		return repl.MetaResult{}, true, fmt.Errorf("%s is not available in batch mode", cmd)

@@ -103,7 +103,7 @@ Failures from the server show the server's message through `execute`, which neve
 
 ### Arguments
 
-The argument string is the rest of the line after the name. It is split shell-like, into words:
+The argument string is the rest of the line after the name. One trailing unquoted, unescaped `;` (after trailing spaces) ends the `\n` line and is dropped, as for meta commands: `\n top 5;` passes `5`, and `\n top;` runs `top`. `"5;"` and `5\;` keep it. It is split shell-like, into words:
 
 - Words are separated by spaces and tabs.
 - `'...'` keeps everything inside literally (no escapes). `"..."` keeps everything inside, and `\"` and `\\` are the only escapes. A backslash outside quotes escapes the next character. Quotes are removed from the value.

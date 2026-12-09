@@ -84,6 +84,10 @@ func TestCommands(t *testing.T) {
 		{line: `\nd "my query"`, err: `usage: \nd <name>`}, // an unusable key cannot be spelled
 		{line: `\n nope`, err: "no saved query nope"},
 		{line: `\n top 5 6`, err: "query top takes 1 argument, got 2"},
+		{line: `\n top 5; `, sql: "SELECT * FROM t LIMIT 5", notice: "Running saved query top"},
+		{line: `\n top;`, err: "query top takes 1 argument, got 0"},
+		{line: `\n top "5;"`, sql: "SELECT * FROM t LIMIT 5;", notice: "Running saved query top"},
+		{line: `\n top 5\;`, sql: "SELECT * FROM t LIMIT 5;", notice: "Running saved query top"},
 		{line: `\n top '5`, err: "unterminated quote in arguments"},
 		{line: `\n top "'a'"`, sql: "SELECT * FROM t LIMIT 'a'", notice: "Running saved query top"},
 		{line: `\n top '\c db'`, sql: `SELECT * FROM t LIMIT \c db`, notice: "Running saved query top"},
