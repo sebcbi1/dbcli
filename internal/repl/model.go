@@ -38,6 +38,8 @@ func (p popup) selected() bool { return p.open && p.sel >= 0 }
 type model struct {
 	ed       editor
 	pop      popup
+	hist     history
+	histErr  bool // a history write failed and was reported
 	be       Backend
 	sess     *Session
 	env      sqllex.Env
@@ -73,7 +75,7 @@ func newModel(s config.Settings, d Deps, be Backend) model {
 	}
 }
 
-func (m model) Init() tea.Cmd { return nil }
+func (m model) Init() tea.Cmd { return m.pump() }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
@@ -100,11 +102,20 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 	case printedMsg:
 		m.printing = false
 		return m.pump()
+	case histErrMsg:
+		if !m.histErr {
+			m.histErr = true
+			return m.print(m.theme.Comment.Render("history: " + msg.err.Error()))
+		}
 	}
 	return nil
 }
 
 func (m *model) key(k tea.KeyPressMsg) tea.Cmd {
+	if m.hist.search.on {
+		m.searchKey(k)
+		return nil
+	}
 	key := k.String()
 	switch key {
 	case "enter":
@@ -117,6 +128,9 @@ func (m *model) key(k tea.KeyPressMsg) tea.Cmd {
 		m.ed.insert("\n")
 	case "ctrl+l":
 		return tea.ClearScreen
+	case "ctrl+r":
+		m.pop.open = false
+		m.hist.search = search{on: true, match: -1}
 	case "ctrl+c":
 		if m.pop.open {
 			m.pop.open = false
@@ -148,8 +162,10 @@ func (m *model) key(k tea.KeyPressMsg) tea.Cmd {
 		}
 		if m.pop.open {
 			m.move(dir)
-		} else {
-			m.ed.vertical(dir) // shortcut: history on the first or last line lands in T43
+		} else if !m.ed.vertical(dir) {
+			if e, ok := m.hist.step(dir, m.ed.buf); ok {
+				m.ed.set(e)
+			}
 		}
 	default:
 		if known, changed := m.ed.edit(key); known {
@@ -164,6 +180,38 @@ func (m *model) key(k tea.KeyPressMsg) tea.Cmd {
 		}
 	}
 	return nil
+}
+
+// searchKey handles Ctrl+R search: typing narrows, Ctrl+R finds an older match, Enter
+// puts the match in the buffer without submitting, Esc or Ctrl+C cancels.
+func (m *model) searchKey(k tea.KeyPressMsg) {
+	s := &m.hist.search
+	switch k.String() {
+	case "enter":
+		if s.match >= 0 {
+			m.ed.set(m.hist.entries[s.match])
+		}
+		s.on = false
+	case "esc", "ctrl+c":
+		s.on = false
+	case "ctrl+r":
+		from := len(m.hist.entries)
+		if s.match >= 0 {
+			from = s.match
+		}
+		if i := m.hist.find(s.q, from); i >= 0 {
+			s.match = i
+		}
+	case "backspace":
+		_, n := utf8.DecodeLastRuneInString(s.q)
+		s.q = s.q[:len(s.q)-n]
+		s.match = m.hist.find(s.q, len(m.hist.entries))
+	default:
+		if k.Text != "" && k.Mod&(tea.ModCtrl|tea.ModAlt) == 0 {
+			s.q += k.Text
+			s.match = m.hist.find(s.q, len(m.hist.entries))
+		}
+	}
 }
 
 // complete asks the completer after an edit (smart_completion) or on Tab.
@@ -288,6 +336,20 @@ func (m *model) continuation() string {
 func (m model) View() tea.View {
 	if m.busy || m.quitting {
 		return tea.NewView("") // the prompt is hidden while a statement runs; the final view has no cursor
+	}
+	if s := m.hist.search; s.on {
+		head := "(search)'" + tui.ShowControls(s.q)
+		match := ""
+		if s.match >= 0 {
+			first, rest, more := strings.Cut(m.hist.entries[s.match], "\n")
+			match = tui.ShowControls(first)
+			if more && rest != "" {
+				match += " …"
+			}
+		}
+		v := tea.NewView(head + "': " + match)
+		v.Cursor = tea.NewCursor(lipgloss.Width(head), 0)
+		return v
 	}
 	plain := strings.Split(m.ed.buf, "\n")
 	display := tui.ShowControls(m.ed.buf)

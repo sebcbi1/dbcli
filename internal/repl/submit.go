@@ -18,18 +18,19 @@ import (
 // submit echoes the buffer to scrollback and runs it off the Update goroutine.
 func (m *model) submit(src string) tea.Cmd {
 	echo := m.echo(src)
+	save := m.hist.add(src, m.env.Dialect)
 	m.ed.set("")
 	m.pop.open = false
 	if isExit(src) {
 		m.quitting = true
-		return m.print(echo)
+		return tea.Sequence(save, m.print(echo)) // the append lands before quit and compaction
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	m.busy, m.cancel = true, cancel
 	m.sess.Width, m.sess.Height = m.width, m.height
 	// The model does not touch sess while busy, so the goroutine may hand it to meta handlers.
 	be, sess, env, opts, errStyle := m.be, m.sess, m.env, m.sess.RenderOptions(), m.theme.Error
-	return tea.Batch(m.print(echo), func() tea.Msg {
+	return tea.Batch(save, m.print(echo), func() tea.Msg {
 		defer cancel()
 		return run(ctx, src, env, be, sess, opts, errStyle)
 	})

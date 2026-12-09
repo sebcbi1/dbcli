@@ -79,3 +79,12 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **Vertical window:** a buffer taller than the terminal shows the rows that keep the cursor visible (no remembered scroll position).
 - **New direct dependency:** `github.com/charmbracelet/x/ansi` (already in go.sum through lipgloss) for `Cut`, `Strip` and `StringWidth`.
 - **Interim shortcuts until later tasks:** fixed `> ` prompt (T45), no history on Up/Down (T43), no in-session confirmer so destructive statements are refused (T44), keys ignored while a statement runs (Ctrl+C there is T45).
+
+## T43: history notes
+
+- `exit` and `quit` are recorded as entries (they are submitted buffers).
+- Editing a recalled entry and then pressing Up drops the edit; only the original unsent buffer is kept as the draft (no per-entry edit memory as in readline).
+- Ctrl+R narrowing always restarts from the newest entry; Ctrl+R then steps to older matches.
+- A history load error is printed dim at start and the path stays set, so the first failed append prints a second `history:` line.
+- The password filter also looks inside MySQL executable comments (`/*! … */`, `/*M! … */`), since the server runs them.
+- A compaction error at exit is dropped (the file stays usable).

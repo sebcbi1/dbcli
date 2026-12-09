@@ -127,10 +127,16 @@ func Run(ctx context.Context, s config.Settings, d Deps) (exit int, err error) {
 	if d.Out != nil {
 		opts = append(opts, tea.WithOutput(d.Out))
 	}
-	final, err := tea.NewProgram(newModel(s, d, be), opts...).Run()
+	m := newModel(s, d, be)
+	var herr error
+	if m.hist, herr = loadHistory(d.HistoryPath); herr != nil {
+		m.queue = append(m.queue, d.Theme.Comment.Render("history: "+herr.Error()))
+	}
+	final, err := tea.NewProgram(m, opts...).Run()
 	if fm, ok := final.(model); (!ok || !fm.closed) && be.Close != nil {
 		be.Close()
 	}
+	compactHistory(d.HistoryPath) // shortcut: a compaction error is dropped; the file is still usable
 	if err != nil {
 		return 1, err
 	}

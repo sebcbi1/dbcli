@@ -445,7 +445,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T42, T27
   - Files: `internal/repl/model.go`, `editor.go`, `editor_test.go`
 
-- [ ] **T43: History and Ctrl+R** (S)
+- [x] **T43: History and Ctrl+R** (S)
   - Description: `strconv.Quote` lines, mode 0600, `O_APPEND`, load the last 5,000, compact above 10,000, the sensitive filter, Up/Down and Ctrl+R search.
   - Acceptance: Success 2 (survives a restart, multi-line entries intact, no `PASSWORD`, `PASSWD`, `IDENTIFIED` or `\password` line).
   - Verification: `go test -race -cover ./internal/repl/...`
