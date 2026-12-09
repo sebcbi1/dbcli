@@ -58,11 +58,11 @@ func newViewer(rendered string) viewerModel {
 // separator under the column names.
 // shortcut: only fancy_grid keeps its header; table and vertical scroll whole, upgrade if asked.
 func headerLines(lines []string) int {
-	if len(lines) == 0 || !strings.HasPrefix(lines[0], "╒") {
+	if len(lines) == 0 || !strings.HasPrefix(ansi.Strip(lines[0]), "╒") {
 		return 0
 	}
 	for i, l := range lines {
-		if strings.HasPrefix(l, "╞") {
+		if strings.HasPrefix(ansi.Strip(l), "╞") {
 			return i + 1
 		}
 	}

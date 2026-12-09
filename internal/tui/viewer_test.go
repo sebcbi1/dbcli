@@ -124,3 +124,22 @@ func TestViewerPinsGridHeader(t *testing.T) {
 		t.Fatalf("a terminal shorter than the header shows its top: %q", got)
 	}
 }
+
+// The header is found on the terminal's styled lines too, which start with colour codes.
+func TestViewerPinsStyledGridHeader(t *testing.T) {
+	th, err := NewTheme("monokai", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := grid(t, 40, "a", output.Options{Styles: th.Output()})
+	if headerLines(strings.Split(text, "\n")) != 3 {
+		t.Fatalf("styled header not found: %q", strings.Split(text, "\n")[0])
+	}
+	m := tea.Model(newViewer(text))
+	m, _ = drive(m, tea.WindowSizeMsg{Width: 80, Height: 10})
+	top := strings.Split(m.View().Content, "\n")
+	m, _ = drive(m, tea.KeyPressMsg{Code: tea.KeyPgDown})
+	if low := strings.Split(m.View().Content, "\n"); !slices.Equal(low[:3], top[:3]) || low[3] == top[3] {
+		t.Fatalf("styled header not pinned:\n%s\n---\n%s", strings.Join(top, "\n"), strings.Join(low, "\n"))
+	}
+}
