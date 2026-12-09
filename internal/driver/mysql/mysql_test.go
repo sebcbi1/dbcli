@@ -166,3 +166,21 @@ func TestInterruptBadID(t *testing.T) {
 		t.Fatal("bad id accepted")
 	}
 }
+
+func TestIsConnLost(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		want bool
+	}{
+		{mysql.ErrInvalidConn, true},
+		{fmt.Errorf("query: %w", mysql.ErrInvalidConn), true},
+		{&mysql.MySQLError{Number: 1927}, true},
+		{&mysql.MySQLError{Number: 4031}, true},
+		{&mysql.MySQLError{Number: 1317}, false}, // query interrupted: the session stays
+		{errors.New("other"), false},
+	} {
+		if got := (driver{}).IsConnLost(c.err); got != c.want {
+			t.Errorf("IsConnLost(%v) = %v", c.err, got)
+		}
+	}
+}

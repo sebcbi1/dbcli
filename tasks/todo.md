@@ -379,17 +379,17 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T21, T25, T32, T33
   - Files: `internal/execute/execute.go`, `mode.go`, `execute_test.go`
 
-- [ ] **T38: Interrupt and row limit on real servers** (M)
+- [x] **T38: Interrupt and row limit on real servers** (M)
   - Description: integration tests on SQLite in memory and the compose PostgreSQL and MySQL; `execute` spike 2 (lost-connection errors).
   - Acceptance:
-    - [ ] Success 2 (Ctrl+C through `Runner.Interrupt` returns `ErrInterrupted` within 2 s and the session works), 3 (`RowLimit` stops the server, sets `Truncated`, within 2 s), 5 on the three drivers, 8 (85% coverage, race).
-    - [ ] Spike 2: each driver's error after the server kills an idle session matches `driver.ErrBadConn`, or the driver wrapper is fixed; recorded in `SPEC-execute.md`.
+    - [x] Success 2 (Ctrl+C through `Runner.Interrupt` returns `ErrInterrupted` within 2 s and the session works), 3 (`RowLimit` stops the server, sets `Truncated`, within 2 s), 5 on the three drivers, 8 (85% coverage, race).
+    - [x] Spike 2: each driver's error after the server kills an idle session matches `driver.ErrBadConn`, or the driver wrapper is fixed; recorded in `SPEC-execute.md`.
   - Verification: `docker compose -f testdata/compose.yml up -d --wait && go test -race -tags integration ./internal/execute/...`
   - Dependencies: T37, T15, T18, T20, T23
   - Files: `internal/execute/integration_test.go`, the driver wrappers if spike 2 needs it, `SPEC-execute.md`
 
 ### Checkpoint 10: after T38
-- [ ] All eight execute criteria pass on the three drivers.
+- [x] All eight execute criteria pass on the three drivers.
 
 ---
 

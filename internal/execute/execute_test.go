@@ -178,6 +178,13 @@ func (f *fake) interrupts() int {
 	return len(f.ids)
 }
 
+// lostDriver reports errGone as a lost session, as the PostgreSQL and MySQL drivers do.
+type lostDriver struct{ plainDriver }
+
+var errGone = errors.New("FATAL: terminating connection")
+
+func (lostDriver) IsConnLost(err error) bool { return errors.Is(err, errGone) }
+
 type hintsDriver struct {
 	plainDriver
 	calls *atomic.Int32
@@ -557,6 +564,14 @@ func TestErrors(t *testing.T) {
 	}
 	if f.connects != 1 || b.Len() != 0 {
 		t.Errorf("connects %d, wrote %q", f.connects, b.String())
+	}
+
+	f = newFake()
+	f.err = errGone
+	r = runner(t, f, lostDriver{plainDriver{"postgres"}}, nil)
+	if _, err := r.Run(context.Background(), sqlStmt("SELECT 1"), &b, csv); !errors.Is(err, ErrConnLost) ||
+		!errors.Is(err, driver.ErrBadConn) || !errors.Is(err, errGone) {
+		t.Errorf("reported lost: %v", err)
 	}
 
 	f = newFake()

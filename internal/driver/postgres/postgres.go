@@ -96,6 +96,13 @@ func (driver) IsAuthError(err error) bool {
 	return errors.As(err, &pe) && (pe.Code == "28P01" || pe.Code == "28000")
 }
 
+// IsConnLost: a FATAL or PANIC error ends the backend (57P01 after pg_terminate_backend),
+// and pgx returns it before its own driver.ErrBadConn on the next call.
+func (driver) IsConnLost(err error) bool {
+	var pe *pgconn.PgError
+	return errors.As(err, &pe) && (pe.Severity == "FATAL" || pe.Severity == "PANIC")
+}
+
 func (driver) InitSession(ctx context.Context, s *sql.Conn, _ connection.Target) (string, error) {
 	var pid int64
 	if err := s.QueryRowContext(ctx, "select pg_backend_pid()").Scan(&pid); err != nil {

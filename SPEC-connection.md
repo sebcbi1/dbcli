@@ -76,6 +76,12 @@ type ValueHints interface {
 	IsFloat32(typeName string) bool // format with 32-bit precision
 }
 
+// Optional. A library that reports a session the server ended with its own error, not
+// driver.ErrBadConn, says so here; execute then returns ErrConnLost.
+type ConnLostReporter interface {
+	IsConnLost(err error) bool
+}
+
 // Interrupt is what the repl calls on Ctrl+C. Callers create the statement context with
 // context.WithCancel and hand the CancelFunc here instead of calling it themselves.
 // A SessionDriver interrupts the statement and the CancelFunc is not called;
@@ -211,6 +217,7 @@ All of this runs without a real database. Tests register a fake `Driver` whose `
 - Amended after `SPEC-tui.md`: no `cmd/dbcli/prompt.go`. `cmd/dbcli` passes `tui.Prompter` (or nil when stdin or stdout is not a terminal). `golang.org/x/term` is used by `output` (pager and terminal detection) and `tui`, not here.
 - Amended after `SPEC-execute.md`: PostgreSQL is a `SessionDriver` too (pgx's default context handling closes the connection, like MySQL's driver). `Conn.Interrupt` is unchanged; only the comment on which drivers take the `CancelFunc` path changed.
 - Amended after `SPEC-schema.md`: pool size is 3, not 2 (step 7). Schema loads and the MySQL `Interrupt` each need a pool slot while the session is pinned, so a load could otherwise block Ctrl+C for up to its 30 s timeout.
+- Amended after `SPEC-execute.md` spike 2: optional `ConnLostReporter` interface (`IsConnLost(err error) bool`) for a library that reports a session the server ended with its own error instead of `driver.ErrBadConn` (postgres: a FATAL or PANIC `PgError`; mysql: `ErrInvalidConn` and server errors 1053, 1927, 4031). `execute` consults it; nothing retries.
 - Amended after `SPEC-output.md`: optional `ValueHints` interface (postgres: BYTEA, FLOAT4; mysql: BLOB family, BINARY, VARBINARY, FLOAT; sqlite: every `[]byte` is binary). Each driver spec gets one line and one test.
 
 ## Open Questions

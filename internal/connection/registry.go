@@ -43,6 +43,12 @@ type SessionDriver interface {
 	Interrupt(ctx context.Context, db *sql.DB, sessionID string) error
 }
 
+// ConnLostReporter is implemented by drivers whose library reports a session the server
+// ended with its own error rather than driver.ErrBadConn (spike 2 of SPEC-execute.md).
+type ConnLostReporter interface {
+	IsConnLost(err error) bool
+}
+
 // ValueHints tells output how to render a column by its DatabaseTypeName.
 type ValueHints interface {
 	IsBinary(typeName string) bool

@@ -224,6 +224,9 @@ func (r *Runner) classify(err error) error {
 	if err == nil {
 		return nil
 	}
+	if d, ok := r.conn.Driver.(connection.ConnLostReporter); ok && !errors.Is(err, driver.ErrBadConn) && d.IsConnLost(err) {
+		err = fmt.Errorf("%w: %w", driver.ErrBadConn, err)
+	}
 	if errors.Is(err, driver.ErrBadConn) || errors.Is(err, sql.ErrConnDone) { // ErrConnDone: later calls on the dead session
 		return fmt.Errorf("%w (session state such as SET, USE, transactions and temp tables is gone): %w", ErrConnLost, err)
 	}

@@ -265,3 +265,19 @@ func TestInitSessionAndInterrupt(t *testing.T) {
 		t.Fatal("Interrupt hid an error")
 	}
 }
+
+func TestIsConnLost(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		want bool
+	}{
+		{&pgconn.PgError{Severity: "FATAL", Code: "57P01"}, true},
+		{fmt.Errorf("query: %w", &pgconn.PgError{Severity: "PANIC"}), true},
+		{&pgconn.PgError{Severity: "ERROR", Code: "57014"}, false}, // a cancelled statement keeps the session
+		{errors.New("other"), false},
+	} {
+		if got := (driver{}).IsConnLost(c.err); got != c.want {
+			t.Errorf("IsConnLost(%v) = %v", c.err, got)
+		}
+	}
+}

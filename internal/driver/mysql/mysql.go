@@ -84,6 +84,15 @@ func (driver) IsAuthError(err error) bool {
 	return errors.As(err, &me) && me.Number == 1045
 }
 
+// IsConnLost: go-sql-driver returns ErrInvalidConn when the server closed the session
+// mid-call (KILL CONNECTION, a restart, wait_timeout); later calls get driver.ErrBadConn.
+// 1053 is a server shutdown, 1927 MariaDB's killed connection, 4031 MySQL's idle timeout.
+func (driver) IsConnLost(err error) bool {
+	var me *mysql.MySQLError
+	return errors.Is(err, mysql.ErrInvalidConn) ||
+		errors.As(err, &me) && (me.Number == 1053 || me.Number == 1927 || me.Number == 4031)
+}
+
 func (driver) InitSession(ctx context.Context, s *sql.Conn, t connection.Target) (string, error) {
 	if t.ReadOnly {
 		// Standard on MySQL and MariaDB, unlike the transaction_read_only / tx_read_only variables.

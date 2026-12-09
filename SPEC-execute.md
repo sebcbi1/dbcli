@@ -205,6 +205,7 @@ Conventions: errors are sentinels wrapped with `%w`; the unexported verb lists a
 
 1. **SQLite cancel.** (the only driver left on the `CancelFunc` path) `SPEC-driver-sqlite.md` already holds the spike (T4): does cancelling the context of a running statement on a pinned `sql.Conn` stop it and leave the connection usable, with the pure-Go driver? `Runner.Interrupt` depends on the answer for SQLite. If it closes the connection, the driver spec adds a `SessionDriver` for SQLite and `execute` does not change.
 2. **Lost-connection errors.** Do the three drivers return something that `errors.Is(err, driver.ErrBadConn)` matches when the server kills the session during an idle period? If a driver returns another error, the fix is in that driver's wrapper (`SPEC-connection.md`), not in `execute`. The integration test above is the spike.
+   **Result (T38):** no. On the first call after the server ends the session, pgx returns the server's `FATAL 57P01` `PgError`, and go-sql-driver returns `mysql.ErrInvalidConn` ("invalid connection"). Both return `driver.ErrBadConn` on later calls. Fix: the optional `connection.ConnLostReporter` (`IsConnLost(err) bool`), implemented by the postgres driver (severity FATAL or PANIC) and the mysql driver (`ErrInvalidConn`, server errors 1053, 1927 and 4031). `execute` wraps an error the driver reports as lost with `driver.ErrBadConn`, so it becomes `ErrConnLost`. Wrapping every `driver.Conn` instead would have meant forwarding a dozen optional interfaces.
 
 ## Decisions
 
