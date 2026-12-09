@@ -510,6 +510,21 @@ func TestPrintOrder(t *testing.T) {
 	}
 }
 
+// The cursor is hidden while lines print above the prompt and comes back after, so the
+// renderer draws it again in place (bubbletea leaves it at column 0 after printing above).
+func TestCursorHiddenWhilePrinting(t *testing.T) {
+	m := newModel(config.Settings{Prompt: "> "}, Deps{}, Backend{})
+	m.println = func(string) tea.Cmd { return nil }
+	m.print("banner")
+	if m.View().Cursor != nil {
+		t.Fatal("cursor shown while printing")
+	}
+	m.update(printedMsg{})
+	if c := m.View().Cursor; c == nil || c.X != 2 {
+		t.Fatalf("cursor after printing: %+v", c)
+	}
+}
+
 func TestRun(t *testing.T) {
 	var out bytes.Buffer
 	boom := errors.New("refused")

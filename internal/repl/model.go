@@ -418,7 +418,19 @@ func (m *model) continuation() string {
 // lastLine is the part of a prompt that sits on the input's row (after a \n escape).
 func lastLine(p string) string { return p[strings.LastIndex(p, "\n")+1:] }
 
+// View hides the cursor while lines are printed above the prompt: bubbletea's insertAbove
+// leaves the terminal cursor at column 0 and skips the next frame when the view is unchanged,
+// so the cursor coming back is what makes it redraw the cursor in place.
+// shortcut: works around bubbletea v2.2.0 (also in v2.3.0); drop when insertAbove restores the cursor.
 func (m model) View() tea.View {
+	v := m.view()
+	if m.printing {
+		v.Cursor = nil
+	}
+	return v
+}
+
+func (m model) view() tea.View {
 	if m.asking != nil {
 		q := m.question + " [y/N] "
 		v := tea.NewView(q)

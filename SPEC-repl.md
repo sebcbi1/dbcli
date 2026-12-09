@@ -188,6 +188,8 @@ For a `Command` result, `Result.Status()` is printed in the dim style. When `Ses
 
 **Terminal hand-off.** The viewer, a pager command and a password prompt during `\c` each run their own program or process. The REPL's program releases the terminal first (`Program.ReleaseTerminal`), then restores it (`RestoreTerminal`) and redraws. Spike 2 proves this works on all platforms.
 
+**Printing above the prompt.** Results and messages are printed above the prompt (`tea.Println`). The view drops its cursor while a print is in flight and shows it again once it is done (added 2026-12-09): bubbletea v2.2.0 leaves the terminal cursor at column 0 after printing above and skips the next frame when the view is unchanged, so the startup banner left the cursor at the start of the prompt line.
+
 ### Transaction marker
 
 `txState` is `idle`, `in` or `failed`. It changes after each statement run, from `sqllex.Classify` and the words of the statement:
