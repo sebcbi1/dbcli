@@ -217,3 +217,14 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **Completion offers meta's aliases** (`\list`, `\connect`, `\quit`, `\help`) as well as the main names. It does not offer saved-query commands (`\n`, `\ns`, `\nd`) or saved names, because the spec builds completion from `meta.Commands` only. Should completion offer `\n` and the saved names?
 - **Batch mode now invalidates the schema cache after DDL**, the same as the REPL. So `create table x; \dt` in one script lists `x`. The cache loads lazily, so a script with no `\dt` or `\d` never reads the catalog.
 - **Batch order is saved, then meta, then `unknown command`.** `\ns` and `\nd` in batch fail with `not available in batch mode` (from saved), and `\x` fails the same way (from meta).
+- **Fixed during review: meta output written to `--output` from a terminal was styled.** `noninteractive.Run` removes styling for `--output`, but meta's options were built before that point. `batch.go` now applies the same rule. `TestTerminal` covers it with a pty, and it fails without the fix.
+- **`\c` builds a new meta handler, so a reconnect forgets the format to go back to after `\x`.** After `\x on`, `\c other`, `\x off`, the format falls back to the session's current format. I think that is acceptable.
+
+## Checkpoint 13
+
+- **Tests are green:**
+  - `go test -race -cover ./...`
+  - `-tags integration ./...` (PostgreSQL on 54399, MySQL on 33099)
+  - `-tags cli`, and `-tags "cli integration"`
+  - the four-target cross-build
+- **The checkbox stays unchecked.** I did not audit every module spec's Success Criteria one spec at a time. Each task checked its own acceptance criteria, but nobody compared the criteria spec by spec.

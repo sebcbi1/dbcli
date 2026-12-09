@@ -561,7 +561,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Files: `cmd/dbcli/interactive.go`, `batch.go`, `cli_test.go`
 
 ### Checkpoint 13: after T55
-- [ ] Every v1 module spec's Success Criteria pass, and `go test -race -cover ./...`, `-tags integration` and `-tags cli` are green.
+- [ ] Every v1 module spec's Success Criteria pass, and `go test -race -cover ./...`, `-tags integration` and `-tags cli` are green. (Tests green 2026-12-09; the spec-by-spec audit is open, see `tasks/open-questions.md`.)
 
 ---
 

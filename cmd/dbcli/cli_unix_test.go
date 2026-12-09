@@ -7,7 +7,9 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
@@ -119,5 +121,13 @@ func TestTerminal(t *testing.T) {
 	}
 	if plain.code != 0 || !strings.Contains(plain.stdout, "\x1b[") || strings.Contains(plain.stdout, "\x1b[38;") {
 		t.Errorf("NO_COLOR: want bold but no colour, got %q", plain.stdout)
+	}
+	// A meta command's output to --output from a terminal is plain, like SQL results.
+	out := filepath.Join(dir, "meta")
+	if r := pty(t, nil, fmt.Sprintf(`%s --config %s :memory: -o %s -c '\l'`, bin, config, out)); r.code != 0 {
+		t.Fatalf(`\l -o: %+v`, r)
+	}
+	if b, err := os.ReadFile(out); err != nil || len(b) == 0 || bytes.IndexByte(b, 0x1b) >= 0 {
+		t.Errorf(`\l -o: %q %v`, b, err)
 	}
 }

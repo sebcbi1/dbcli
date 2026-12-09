@@ -115,7 +115,11 @@ func run(args []string) int {
 	cache := schema.NewCache(conn, nil)
 	defer cache.Close()
 	sv := saved.New(fileStore{cfgPath}, sqllex.DialectFor(s.Driver))
-	mb := newMeta(conn, cache).Batch(s, opts, stderr)
+	metaOpts := opts
+	if o.output != "" { // the same rule noninteractive.Run applies to SQL results
+		metaOpts.Styles, metaOpts.Terminal, metaOpts.Width = output.Styles{}, false, 0
+	}
+	mb := newMeta(conn, cache).Batch(s, metaOpts, stderr)
 	metaHook := func(ctx context.Context, line string, w io.Writer) (bool, string, error) {
 		if quit, sql, ok, err := sv.Batch(ctx, line, w, stderr); ok {
 			return quit, sql, err
