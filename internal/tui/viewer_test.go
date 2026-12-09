@@ -85,6 +85,23 @@ func TestViewerModel(t *testing.T) {
 			t.Fatalf("view %q, want %q", got, want)
 		}
 	}
+	if m.View().MouseMode != tea.MouseModeCellMotion {
+		t.Fatal("the viewer must ask for mouse wheel events")
+	}
+	x := vm().vp.XOffset()
+	m, _ = drive(m, tea.MouseWheelMsg{Button: tea.MouseWheelRight})
+	if vm().vp.XOffset() <= x {
+		t.Error("a sideways wheel must scroll right")
+	}
+	m, _ = drive(m, tea.MouseWheelMsg{Button: tea.MouseWheelLeft})
+	if vm().vp.XOffset() != x {
+		t.Error("a sideways wheel must scroll left")
+	}
+	y := vm().vp.YOffset()
+	m, _ = drive(m, tea.MouseWheelMsg{Button: tea.MouseWheelDown})
+	if vm().vp.YOffset() <= y {
+		t.Error("the wheel must scroll down")
+	}
 	m, _ = drive(m, typed("G")...)
 	if !vm().vp.AtBottom() {
 		t.Error("G goes to the bottom")

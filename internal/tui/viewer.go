@@ -116,6 +116,7 @@ func (m viewerModel) View() tea.View {
 	}
 	v := tea.NewView(strings.Join(out, "\n"))
 	v.AltScreen = true
+	v.MouseMode = tea.MouseModeCellMotion // wheel and trackpad, incl. sideways, reach the viewport
 	return v
 }
 
