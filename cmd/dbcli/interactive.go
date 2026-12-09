@@ -68,10 +68,11 @@ func openBackend(prompt connection.Prompter, cfgPath string) func(context.Contex
 		var loadErr error
 		cache := schema.NewCache(conn, func(err error) { mu.Lock(); loadErr = err; mu.Unlock() })
 		dia := sqllex.DialectFor(s.Driver)
+		sv := saved.New(fileStore{cfgPath}, dia)
 		return repl.Backend{
 			Runner:    execute.New(conn, safety.New(s, ask), cache.Invalidate),
-			Completer: completion.New(completion.Options{Dialect: dia, Snapshot: cache.Snapshot, Meta: metaCommands()}),
-			Meta:      repl.Chain(saved.New(fileStore{cfgPath}, dia), newMeta(conn, cache)),
+			Completer: completion.New(completion.Options{Dialect: dia, Snapshot: cache.Snapshot, Meta: metaCommands(), Saved: sv.Names}),
+			Meta:      repl.Chain(sv, newMeta(conn, cache)),
 			Kick: func(ctx context.Context) error {
 				mu.Lock()
 				err := loadErr
@@ -99,7 +100,12 @@ func metaCommands() []completion.MetaCommand {
 			out = append(out, completion.MetaCommand{Name: n, Arg: completion.ArgKind(c.Arg)})
 		}
 	}
-	return out
+	// The saved-query commands (internal/saved); \ns takes a new name, so none is offered.
+	return append(out,
+		completion.MetaCommand{Name: `\n`, Arg: completion.ArgSaved},
+		completion.MetaCommand{Name: `\ns`, Arg: completion.ArgFree},
+		completion.MetaCommand{Name: `\ns!`, Arg: completion.ArgSaved},
+		completion.MetaCommand{Name: `\nd`, Arg: completion.ArgSaved})
 }
 
 // historyPath maps history_file: "default" is the config directory's dbcli/history, "" none.

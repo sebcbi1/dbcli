@@ -202,7 +202,7 @@ Errors name the query, the count and the rule. They never contain the saved text
 ## Boundaries
 
 - **Always:** return SQL through `MetaResult.RunSQL` or `Batch`, never run it here; re-read the table before every command and before every write; put every confirmation in `Notice`; escape names with `output.EscapeText`; name only counts, names and rules in errors.
-- **Ask first:** printing the saved SQL on run; a cache of the table; a lock; a second table or file; any argument syntax other than `$1` to `$9`; reading saved names in the completer.
+- **Ask first:** printing the saved SQL on run; a cache of the table; a lock; a second table or file; any argument syntax other than `$1` to `$9`. (Saved names in the completer: decided 2026-12-09, `Handler.Names`, see `SPEC-completion.md`.)
 - **Never:** import `execute`, `safety` or a driver; route `RunSQL` to a meta handler; call a driver; skip `safety` for saved text; parse or write TOML here; write to any table other than `[named_queries]`; print or log a statement's text or an argument value in an error; overwrite a name without `\ns!`.
 
 ## Success Criteria

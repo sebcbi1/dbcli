@@ -22,6 +22,7 @@ const (
 	ArgRelation         // a relation name
 	ArgDatabase         // a database name: nothing is offered in v1
 	ArgFree             // anything
+	ArgSaved            // a saved query name (Options.Saved), first argument only
 )
 
 // MetaCommand is one backslash command, converted from meta's Commands by cmd/dbcli.
@@ -35,6 +36,7 @@ type Options struct {
 	Dialect  sqllex.Dialect
 	Snapshot func() *schema.Snapshot // schema.Cache.Snapshot; nil, or returning nil, gives keywords only
 	Meta     []MetaCommand
+	Saved    func() []string // saved.Handler.Names, sorted; nil offers no names
 }
 
 // Completer implements repl.Completer. It is safe for concurrent use.
@@ -163,8 +165,20 @@ func (c *Completer) backslash(src string, start, cursor int) repl.Completion {
 	}
 	// shortcut: backslash arguments are split on spaces, so a table name with a space or a dot in it is not completed; upgrade with meta-commands' own tokenizer.
 	arg, out := typed[sp+1:], repl.Completion{Start: start + sp + 1}
+	cmd, rest := typed[:strings.IndexAny(typed, " \t")], strings.TrimLeft(typed[strings.IndexAny(typed, " \t"):], " \t")
+	kind := c.argKind(cmd)
+	if kind == ArgSaved {
+		if c.o.Saved != nil && rest == arg { // the name is the first argument; later ones are values
+			names := c.o.Saved()
+			for i, _ := slices.BinarySearch(names, arg); i < len(names) && strings.HasPrefix(names[i], arg) && len(out.Items) < maxItems; i++ {
+				out.Items = append(out.Items, repl.Item{Text: names[i], Detail: "saved query"})
+			}
+			out.Items = dropExact(out.Items, arg)
+		}
+		return out
+	}
 	x := c.index()
-	if x == nil || c.argKind(typed[:strings.IndexAny(typed, " \t")]) != ArgRelation {
+	if x == nil || kind != ArgRelation {
 		if i := strings.LastIndexByte(arg, '.'); i >= 0 {
 			out.Start += i + 1
 		}

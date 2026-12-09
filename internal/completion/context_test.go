@@ -274,3 +274,33 @@ func TestBackslash(t *testing.T) {
 		}
 	}
 }
+
+func TestBackslashSaved(t *testing.T) {
+	calls := 0
+	names := []string{"Top", "top", "top-ten", "users"}
+	c := New(Options{Dialect: pg, Meta: []MetaCommand{{`\n`, ArgSaved}, {`\ns`, ArgFree}, {`\nd`, ArgSaved}},
+		Saved: func() []string { calls++; return names }})
+	for _, tc := range []struct {
+		src   string
+		want  []string
+		start int
+	}{
+		{`\n |`, []string{"Top", "top", "top-ten", "users"}, 3},
+		{`\n  to|`, []string{"top", "top-ten"}, 4}, // case-sensitive, like the names
+		{`\nd top-ten|`, nil, 4},                   // a finished name offers nothing
+		{`\n top |`, nil, 7},                       // arguments are values
+		{`\ns |`, nil, 4},                          // a new name
+		{`\n|`, []string{`\n`, `\nd`, `\ns`}, 0},
+	} {
+		got := complete(t, c, tc.src)
+		if !reflect.DeepEqual(texts(got.Items), tc.want) || got.Start != tc.start {
+			t.Errorf("%q: %v at %d, want %v at %d", tc.src, texts(got.Items), got.Start, tc.want, tc.start)
+		}
+	}
+	if calls != 3 {
+		t.Errorf("Saved called %d times, want 3 (name positions only)", calls)
+	}
+	if got := New(Options{Meta: []MetaCommand{{`\n`, ArgSaved}}}).Complete(`\n t`, 4); got.Items != nil {
+		t.Errorf("nil Saved: %v", got.Items)
+	}
+}

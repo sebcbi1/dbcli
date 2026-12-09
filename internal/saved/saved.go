@@ -10,6 +10,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/sebcbi1/dbcli/internal/output"
@@ -31,10 +32,45 @@ type Store interface {
 type Handler struct {
 	store Store
 	d     sqllex.Dialect
+
+	mu     sync.Mutex
+	names  []string // sorted, usable names only; replaced, never changed in place
+	loaded bool
 }
 
 // New builds a handler. d is sqllex.DialectFor(settings.Driver).
-func New(store Store, d sqllex.Dialect) *Handler { return &Handler{store, d} }
+func New(store Store, d sqllex.Dialect) *Handler { return &Handler{store: store, d: d} }
+
+// Names returns the saved names, sorted, for completion. The file is read on the first call
+// only; after that the list is the one the last saved-query command loaded or wrote.
+// shortcut: an edit to the file from outside is seen at the next saved-query command, not at the next Tab; re-read on a changed mtime if a user asks.
+func (h *Handler) Names() []string {
+	h.mu.Lock()
+	loaded := h.loaded
+	h.mu.Unlock()
+	if !loaded {
+		m, err := h.store.Load()
+		if err != nil {
+			return nil
+		}
+		h.remember(m)
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.names
+}
+
+func (h *Handler) remember(m map[string]string) {
+	names := make([]string, 0, len(m))
+	for _, n := range slices.Sorted(maps.Keys(m)) {
+		if checkName(n) == nil {
+			names = append(names, n)
+		}
+	}
+	h.mu.Lock()
+	h.names, h.loaded = names, true
+	h.mu.Unlock()
+}
 
 const backupNotice = "Backed up config.toml to config.toml.bak (comments in the file are not kept)"
 
@@ -106,6 +142,7 @@ func (h *Handler) run(line string, out io.Writer, batch bool) (repl.MetaResult, 
 	if m == nil {
 		m = map[string]string{}
 	}
+	h.remember(m)
 	var res repl.MetaResult
 	switch {
 	case cmd == `\n` && name == "":
@@ -222,6 +259,7 @@ func (h *Handler) write(m map[string]string, notice string) (repl.MetaResult, er
 	if err != nil {
 		return repl.MetaResult{}, err
 	}
+	h.remember(m)
 	if backedUp {
 		notice += "\n" + backupNotice
 	}

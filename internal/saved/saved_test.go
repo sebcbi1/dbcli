@@ -6,6 +6,7 @@ import (
 	"errors"
 	"maps"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
@@ -122,6 +123,27 @@ func TestNotHandled(t *testing.T) {
 		if _, _, _, ok, err := run(t, h, line); ok || err != nil {
 			t.Errorf("%q: %v %v", line, ok, err)
 		}
+	}
+}
+
+func TestNames(t *testing.T) {
+	f := &fakeStore{m: map[string]string{"b": "SELECT 2", "a": "SELECT 1", "my query": "SELECT 3"}}
+	h := New(f, sqllex.Postgres)
+	if got := h.Names(); !slices.Equal(got, []string{"a", "b"}) { // an unusable key is left out
+		t.Fatalf("names: %v", got)
+	}
+	f.m["c"] = "SELECT 4" // an outside edit is not seen until a saved-query command loads
+	if got := h.Names(); !slices.Equal(got, []string{"a", "b"}) {
+		t.Errorf("cached: %v", got)
+	}
+	if _, _, _, _, err := run(t, h, `\nd a`); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.Names(); !slices.Equal(got, []string{"b", "c"}) {
+		t.Errorf("after delete: %v", got)
+	}
+	if got := New(&fakeStore{loadErr: errors.New("bad")}, sqllex.Postgres).Names(); got != nil {
+		t.Errorf("load error: %v", got)
 	}
 }
 
