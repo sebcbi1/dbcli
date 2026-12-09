@@ -98,3 +98,15 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **The y/N answer stays in scrollback** as `<question> [y/N] y|n`, so the record shows what was decided.
 - **`Connected to <summary>`** is `user@host/database`, or the database (path) when there is no host. T45's banner may reuse or change it.
 - **Not checked by hand yet:** the viewer and a pager command through `tea.Exec` inside the real REPL (spike 2 covered the mechanism; T46 wires the real program).
+
+## T45: session state
+
+- **The schema cache's `onErr` text has no path into the REPL yet.** `schema.NewCache(conn, onErr)` is built in T46's `Deps.Open`. Only `Kick`'s own error prints (dim, once per session). T46 should route `onErr` into the session, e.g. through `Program.Send`.
+- **Ctrl+C on a running input** cancels only the meta command's context and calls `Runner.Interrupt` (5 s bound). The statement's context is never cancelled, because a cancelled context drops a MySQL connection and its `SET` values. An `Interrupt` error is dropped; the statement's own error tells the story.
+- **A second Ctrl+C exits 130 without closing the backend,** since a dead network could hold `Close` as long as the statement. The process exits anyway.
+- **Banner and `Connected to`** use `user@host:port/database`. The port is omitted when 0, the user when empty, and only the database (path) shows when there is no host (SQLite).
+- **The prompt's values** (user, host, database) go through `ShowControls`, so a control character in a setting cannot move the cursor.
+- **An empty `prompt` setting gives an empty prompt** (config always supplies the default template).
+- **The transaction marker** reads only the first two words. `ROLLBACK TO` keeps `in`, and a failing `COMMIT`, `ROLLBACK` or `BEGIN` leaves the state unchanged. On PostgreSQL any other failing statement inside a transaction gives `failed`.
+- **Ctrl+C between two statements** (no statement running, so `Interrupt` does nothing) stops the rest of the input with `ERROR: canceled`. The next press then exits 130 only if the input is still running.
+- **SIGTERM** is handled by Bubble Tea (`signal.Notify` for SIGINT and SIGTERM), which quits and restores the terminal. No REPL code is involved; check it by hand in T46.

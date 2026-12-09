@@ -379,8 +379,13 @@ func TestRunAsk(t *testing.T) {
 		t.Fatal("no question")
 	}
 	io.WriteString(feed, "y")
-	if got := <-sent; !equal(got, []string{"delete from t"}) {
-		t.Fatalf("sent %q", got)
+	select {
+	case got := <-sent:
+		if !equal(got, []string{"delete from t"}) {
+			t.Fatalf("sent %q", got)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the statement was not sent")
 	}
 	for done := false; !done; { // Ctrl+D is dropped until the result is shown
 		go io.WriteString(feed, "\x04")

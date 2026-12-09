@@ -92,6 +92,9 @@ func newHarness(t *testing.T, s config.Settings, be Backend) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if s.Prompt == "" {
+		s.Prompt = "> " // config's default template is \u@\h:\d\t> ; tests keep scrollback short
+	}
 	h := &harness{t: t, run: &fakeRunner{}}
 	if be.Runner == nil {
 		be.Runner = h.run

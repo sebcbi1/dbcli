@@ -29,6 +29,8 @@ type doneMsg struct {
 	pieces    []piece
 	env       sqllex.Env
 	outFile   string // the \o file last truncated
+	tx        txState
+	lost      bool
 	quit      bool
 	reconnect func(config.Settings) config.Settings
 }
@@ -43,11 +45,14 @@ func (m *model) submit(src string) tea.Cmd {
 		m.quitting = true
 		return tea.Sequence(save, m.print(echo)) // the append lands before quit and compaction
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	m.busy, m.cancel = true, cancel
+	// Ctrl+C cancels only the meta context: a cancelled statement context drops a MySQL
+	// connection, so statements stop through Runner.Interrupt instead.
+	mctx, cancel := context.WithCancel(context.Background())
+	m.busy, m.cancel, m.interrupted = true, cancel, false
 	m.sess.Width, m.sess.Height = m.width, m.height
 	// The model does not touch sess while busy, so the goroutine may hand it to meta handlers.
-	b := &batch{ctx: ctx, be: m.be, s: m.sess, th: m.theme, d: doneMsg{outFile: m.outFile}}
+	b := &batch{ctx: context.Background(), mctx: mctx, be: m.be, s: m.sess, th: m.theme,
+		d: doneMsg{outFile: m.outFile, tx: m.tx, lost: m.lost}}
 	env := m.env
 	return tea.Batch(save, m.print(echo), func() tea.Msg {
 		defer cancel()
@@ -59,38 +64,59 @@ func (m *model) submit(src string) tea.Cmd {
 // shortcut: results show after the whole input ran, so a slow later statement holds back
 // earlier output; stream pieces through Program.Send when someone needs it.
 type batch struct {
-	ctx context.Context
-	be  Backend
-	s   *Session
-	th  tui.Theme
-	d   doneMsg
+	ctx  context.Context // statements
+	mctx context.Context // meta commands; Ctrl+C cancels it
+	dia  sqllex.Dialect
+	be   Backend
+	s    *Session
+	th   tui.Theme
+	d    doneMsg
 }
 
 // run splits src and runs each statement or meta line, stopping at the first error,
 // a quit or a reconnect.
 func (b *batch) run(src string, env sqllex.Env) doneMsg {
+	b.dia = env.Dialect
 	sp := sqllex.NewSplitter(strings.NewReader(src), env)
 	for !b.d.quit && b.d.reconnect == nil {
 		st, err := sp.Next()
 		if errors.Is(err, io.EOF) {
 			break
 		}
+		if b.mctx.Err() != nil { // Ctrl+C between statements: Interrupt had nothing to stop
+			err = execute.ErrInterrupted
+		}
 		switch {
 		case err != nil:
 		case st.Meta && !strings.HasPrefix(st.Text, `\`):
 			continue // DELIMITER: the splitter applies it
 		case st.Meta:
-			err = b.meta(st.Text, env.Dialect)
+			err = b.meta(st.Text)
 		default:
 			err = b.stmt(st)
 		}
 		if err != nil {
-			b.d.pieces = append(b.d.pieces, piece{text: b.th.Error.Render("ERROR: " + err.Error())})
+			b.fail(err)
 			break
 		}
 	}
 	b.d.env = sp.Env()
 	return b.d
+}
+
+// fail prints the error that stopped the input. A lost connection says what is gone.
+func (b *batch) fail(err error) {
+	msg := "ERROR: " + err.Error()
+	if errors.Is(err, execute.ErrConnLost) {
+		cause := err
+		var u interface{ Unwrap() []error } // execute's "connection lost (…): cause", maybe wrapped by a handler
+		if errors.As(err, &u) && len(u.Unwrap()) > 0 {
+			cause = u.Unwrap()[len(u.Unwrap())-1]
+		}
+		b.d.lost, b.d.tx = true, txIdle
+		msg = "connection lost: " + cause.Error() + `. SET, USE and open transactions are gone. Type \c to reconnect.`
+	}
+	b.d.pieces = append(b.d.pieces, piece{text: b.th.Error.Render(msg)})
 }
 
 func (b *batch) stmt(st sqllex.Stmt) error {
@@ -99,6 +125,7 @@ func (b *batch) stmt(st sqllex.Stmt) error {
 		res, err = b.be.Runner.Run(b.ctx, st, w, b.s.RenderOptions()) // per statement: a meta line may have changed them
 		return err
 	})
+	b.d.tx = b.d.tx.next(st.Text, b.dia, err != nil)
 	if err != nil {
 		b.page(text, "")
 		return err
@@ -128,12 +155,13 @@ func rows(n int) string {
 	return fmt.Sprintf("%d rows", n)
 }
 
-func (b *batch) meta(line string, d sqllex.Dialect) error {
+func (b *batch) meta(line string) error {
 	var res MetaResult
 	handled := false
 	text, _, err := b.capture(func(w io.Writer) (err error) {
 		if b.be.Meta != nil {
-			res, handled, err = b.be.Meta.Run(b.ctx, line, b.s, w)
+			b.s.InTxn = b.d.tx != txIdle
+			res, handled, err = b.be.Meta.Run(b.mctx, line, b.s, w)
 		}
 		return err
 	})
@@ -153,11 +181,14 @@ func (b *batch) meta(line string, d sqllex.Dialect) error {
 	}
 	// A fresh Env: terminator ";" and no inherited DELIMITER. A meta line in it reaches
 	// the Runner, which refuses it (safety.ErrNotSQL); it never goes to Meta.
-	sp := sqllex.NewSplitter(strings.NewReader(res.RunSQL), sqllex.Env{Dialect: d})
+	sp := sqllex.NewSplitter(strings.NewReader(res.RunSQL), sqllex.Env{Dialect: b.dia})
 	for {
 		st, err := sp.Next()
 		if errors.Is(err, io.EOF) {
 			return nil
+		}
+		if err == nil && b.mctx.Err() != nil {
+			err = execute.ErrInterrupted
 		}
 		if err == nil {
 			err = b.stmt(st)

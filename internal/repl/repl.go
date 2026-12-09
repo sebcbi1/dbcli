@@ -141,6 +141,7 @@ func Run(ctx context.Context, s config.Settings, d Deps) (exit int, err error) {
 	}
 	m := newModel(s, d, be)
 	m.open = func(ctx context.Context, s config.Settings) (Backend, error) { return d.Open(ctx, s, ask) }
+	m.queue = append(m.queue, banner(d.Version, s))
 	var herr error
 	if m.hist, herr = loadHistory(d.HistoryPath); herr != nil {
 		m.queue = append(m.queue, d.Theme.Comment.Render("history: "+herr.Error()))
@@ -148,18 +149,22 @@ func Run(ctx context.Context, s config.Settings, d Deps) (exit int, err error) {
 	prog = tea.NewProgram(m, opts...)
 	final, err := prog.Run()
 	close(done)
+	aborted := false
 	if fm, ok := final.(model); ok {
-		be = fm.be // \c may have swapped it
-		if fm.closed {
-			be.Close = nil
+		be, aborted = fm.be, fm.aborted // \c may have swapped the backend
+		if fm.closed || aborted {
+			be.Close = nil // after a second Ctrl+C a dead network could hold Close too
 		}
 	}
 	if be.Close != nil {
 		be.Close()
 	}
 	compactHistory(d.HistoryPath) // shortcut: a compaction error is dropped; the file is still usable
-	if err != nil {
+	switch {
+	case err != nil:
 		return 1, err
+	case aborted:
+		return 130, nil
 	}
 	return 0, nil
 }

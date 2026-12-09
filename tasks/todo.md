@@ -459,7 +459,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T42b, T31
   - Files: `internal/repl/submit.go`, `present.go`, `submit_test.go`
 
-- [ ] **T45: Session state** (M)
+- [x] **T45: Session state** (M)
   - Description: the prompt template and continuation (`prompt` key, `\t` marker), `txState` transitions and `Session.InTxn`, `Kick` at idle prompts only, the Ctrl+C table (first press interrupts, second exits 130 after restoring the terminal), `ErrConnLost` and the `(disconnected)` prefix, the startup banner.
   - Acceptance: Success 8 (the marker follows the table; `Kick` only at idle prompts), Success 5 and 9 against fakes (the second Ctrl+C exits 130; `ErrConnLost` shows the prefix), Success 11 (85% coverage).
   - Verification: `go test -race -cover ./internal/repl/...`

@@ -3,6 +3,7 @@ package repl
 import (
 	"context"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -37,7 +38,6 @@ type model struct {
 	env      sqllex.Env
 	hl       Highlighter
 	theme    tui.Theme
-	prompt   string
 	width    int
 	height   int
 	busy     bool // an input is running or its results are still being shown
@@ -47,6 +47,12 @@ type model struct {
 	quitting bool
 	closed   bool
 	outFile  string // the \o file last truncated
+
+	tx          txState
+	lost        bool // execute.ErrConnLost: the prompt says (disconnected) until \c
+	interrupted bool // Ctrl+C was pressed while this input runs
+	aborted     bool // a second Ctrl+C: exit 130
+	kickErr     bool // a schema Kick error was printed
 
 	pending      []piece
 	handing      bool // the viewer or a pager command has the terminal
@@ -75,14 +81,18 @@ func newModel(s config.Settings, d Deps, be Backend) model {
 		env:     sqllex.Env{Dialect: sqllex.DialectFor(s.Driver)},
 		hl:      d.Highlighter,
 		theme:   d.Theme,
-		prompt:  "> ", // shortcut: fixed prompt until the template lands (T45)
 		println: func(s string) tea.Cmd { return tea.Println(s) },
 		exec:    execOut,
 		page:    pageOut,
 	}
 }
 
-func (m model) Init() tea.Cmd { return m.pump() }
+type (
+	startMsg   struct{}
+	kickErrMsg struct{ err error }
+)
+
+func (m model) Init() tea.Cmd { return func() tea.Msg { return startMsg{} } }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
@@ -102,8 +112,17 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 		switch {
 		case m.asking != nil:
 			return m.answer(msg)
+		case m.cancel != nil && msg.String() == "ctrl+c":
+			return m.interrupt()
 		case !m.busy:
 			return m.key(msg)
+		}
+	case startMsg:
+		return tea.Batch(m.pump(), m.kick())
+	case kickErrMsg:
+		if !m.kickErr {
+			m.kickErr = true
+			return m.print(m.theme.Comment.Render(msg.err.Error()))
 		}
 	case confirmMsg:
 		m.asking, m.question = msg.reply, msg.q
@@ -338,15 +357,56 @@ func (m *model) quit() tea.Cmd {
 	return m.pump()
 }
 
+// promptText is the expanded prompt, after "(disconnected) " when the connection is lost.
+func (m *model) promptText() string {
+	p := expandPrompt(m.sess.Settings.Prompt, m.sess.Settings, m.tx)
+	if m.lost {
+		p = "(disconnected) " + p
+	}
+	return p
+}
+
+// interrupt is Ctrl+C while an input runs: the first press cancels a meta command's
+// context and interrupts the statement (bounded to 5 s); the second exits 130.
+func (m *model) interrupt() tea.Cmd {
+	if m.interrupted {
+		m.aborted = true
+		return tea.Quit
+	}
+	m.interrupted = true
+	m.cancel()
+	r := m.be.Runner
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		r.Interrupt(ctx) // shortcut: an Interrupt error is dropped; the statement's own error says what happened
+		return nil
+	}
+}
+
+// kick asks the schema cache to load at an idle prompt, never inside a transaction.
+func (m *model) kick() tea.Cmd {
+	k := m.be.Kick
+	if k == nil || m.tx != txIdle || m.lost || m.quitting {
+		return nil
+	}
+	return func() tea.Msg {
+		if err := k(context.Background()); err != nil {
+			return kickErrMsg{err}
+		}
+		return nil
+	}
+}
+
 // echo is the submitted buffer as it stood on screen, for scrollback.
 func (m *model) echo(src string) string {
 	cont := m.continuation()
-	return m.prompt + strings.ReplaceAll(tui.ShowControls(src), "\n", "\n"+cont)
+	return m.promptText() + strings.ReplaceAll(tui.ShowControls(src), "\n", "\n"+cont)
 }
 
 // continuation is spaces to the prompt's width minus 3, then "-> ".
 func (m *model) continuation() string {
-	return strings.Repeat(" ", max(0, lipgloss.Width(m.prompt)-3)) + "-> "
+	return strings.Repeat(" ", max(0, lipgloss.Width(m.promptText())-3)) + "-> "
 }
 
 func (m model) View() tea.View {
@@ -380,7 +440,8 @@ func (m model) View() tea.View {
 	}
 	styled := strings.Split(display, "\n")
 
-	pw := lipgloss.Width(m.prompt)
+	prompt := m.promptText()
+	pw := lipgloss.Width(prompt)
 	row, col := m.ed.row(), m.ed.col()
 	off, avail := 0, 0
 	if m.width > 0 {
@@ -400,7 +461,7 @@ func (m model) View() tea.View {
 		}
 		pre := cont
 		if i == 0 {
-			pre = m.prompt
+			pre = prompt
 		}
 		rows[i] = pre + s
 	}

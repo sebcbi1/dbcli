@@ -34,6 +34,7 @@ type (
 // done takes a finished input: its pieces show in order, then a reconnect, if any, runs.
 func (m *model) done(msg doneMsg) tea.Cmd {
 	m.env, m.outFile, m.cancel = msg.env, msg.outFile, nil
+	m.tx, m.lost = msg.tx, msg.lost
 	m.quitting = m.quitting || msg.quit
 	m.pending, m.reconnect = msg.pieces, msg.reconnect
 	return m.present()
@@ -76,7 +77,10 @@ func (m *model) present() tea.Cmd {
 		return m.exec(func() (err error) { be, err = open(context.Background(), s); return err },
 			func(err error) tea.Msg { return reconnectedMsg{be: be, s: s, err: err} })
 	}
-	m.busy = m.cancel != nil // the input still runs: a printedMsg for its echo got here first
+	if m.busy && m.cancel == nil { // nil while running: a printedMsg for the echo gets here first
+		m.busy = false
+		return tea.Batch(m.pump(), m.kick())
+	}
 	return m.pump()
 }
 
@@ -106,24 +110,17 @@ func (m *model) handed(msg handedMsg) tea.Cmd {
 func (m *model) reconnected(msg reconnectedMsg) tea.Cmd {
 	m.busy, m.reconnecting = false, false
 	if msg.err != nil {
-		return m.print(m.theme.Error.Render("ERROR: " + msg.err.Error()))
+		return tea.Batch(m.print(m.theme.Error.Render("ERROR: "+msg.err.Error())), m.kick())
 	}
 	old := m.be
 	m.be, m.sess.Settings = msg.be, msg.s
+	m.tx, m.lost = txIdle, false
 	m.env = sqllex.Env{Dialect: sqllex.DialectFor(msg.s.Driver)}
-	cmd := m.print(m.theme.Comment.Render("Connected to " + summary(msg.s)))
+	cmd := tea.Batch(m.print(m.theme.Comment.Render("Connected to "+summary(msg.s))), m.kick())
 	if old.Close == nil {
 		return cmd
 	}
 	return tea.Batch(cmd, func() tea.Msg { old.Close(); return nil })
-}
-
-// summary names a connection without its password.
-func summary(s config.Settings) string {
-	if s.Host == "" {
-		return s.Database
-	}
-	return s.User + "@" + s.Host + "/" + s.Database
 }
 
 // answer replies to the y/N question: only y or Y is yes.
