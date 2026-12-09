@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/sebcbi1/dbcli/internal/repl"
 	"github.com/sebcbi1/dbcli/internal/schema"
@@ -227,4 +228,27 @@ func TestConcurrent(t *testing.T) {
 		})
 	}
 	wg.Wait()
+}
+
+// Safety: no panic, Start on a rune boundary at or before the cursor, at most 50 items, no duplicates.
+func FuzzComplete(f *testing.F) {
+	for _, s := range []string{"select o.id from orders o where ", `\d sales.`, `select "Us`, "select 'é', ü", "with r as (select 1) select"} {
+		f.Add(s, len(s), uint8(0))
+	}
+	snap := fixture("public")
+	f.Fuzz(func(t *testing.T, src string, cursor int, d uint8) {
+		c := completer(sqllex.Dialect(int(d)%4), snap)
+		got := c.Complete(src, cursor)
+		cur := clamp(src, cursor)
+		if got.Start < 0 || got.Start > cur || utf8.ValidString(src) && got.Start < len(src) && !utf8.RuneStart(src[got.Start]) || len(got.Items) > maxItems {
+			t.Fatalf("%q at %d: start %d, %d items", src, cursor, got.Start, len(got.Items))
+		}
+		seen := map[string]bool{}
+		for _, it := range got.Items {
+			if seen[it.Text] {
+				t.Fatalf("%q at %d: duplicate %q", src, cursor, it.Text)
+			}
+			seen[it.Text] = true
+		}
+	})
 }

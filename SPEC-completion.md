@@ -233,6 +233,25 @@ Pure functions over `(tokens, snapshot index, prefix)`. No package-level mutable
 
 None. The speed claims are benchmarked in the first implementation task. If the cold index build misses 10 ms, the fallback is to build it in a goroutine and answer keywords until it is ready.
 
+## Benchmark results (T48, 2026-12-09)
+
+Measured on an AMD Ryzen 7 8745H, Linux, Go 1.26, on 5,000 relations x 20 columns, PostgreSQL dialect:
+
+| Input | ns/op | B/op | allocs/op |
+|---|---|---|---|
+| warm `sel\|` | 10,000 | 67,500 | 13 |
+| warm `select * from or\|` | 153,000 | 68,500 | 31 |
+| warm `select o.\| from orders o join customers c ...` | 13,800 | 70,800 | 70 |
+| warm `select * from \|` | 13,700 | 68,400 | 26 |
+| cold (index build plus call) | 2,300,000 | 3,390,000 | 10,172 |
+
+- The gates pass: warm stays under 1 ms (worst case 0.15 ms) and cold under 10 ms (2.3 ms). The cold build stays on the calling goroutine, so the background-build fallback is not needed.
+- The allocation target is missed in two ways:
+  - About 64 KiB per call comes from `sqllex.ContextAt`'s splitter buffer, not from this package.
+  - The scope's hint and merge slices add tens of small allocations.
+- `TestWarmAllocs` bounds the count at 80. `// shortcut: warm calls allocate the splitter buffer and per-call hint lists; upgrade by pooling the sqllex buffer if a profile shows GC pressure while typing`.
+- The 0.15 ms case is the segment and substring scan over all 5,000 names, which runs when the prefix tier finds fewer than 50 items.
+
 ## Decisions
 
 - **Prefix, then word segment, then substring, not fuzzy.** Predictable order and no per-keystroke sort (see Matching). pgcli users get `ui` matching `user_id` through the segment tier, which is most of the value of fuzzy matching.

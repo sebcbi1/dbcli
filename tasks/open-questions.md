@@ -145,3 +145,13 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
   - The warm path is not yet allocation-free. These allocate per call: the qualified `alias.column` text, the per-call alias hints and CTE entries, and the column merge when two or more relations are in scope (marked as a shortcut).
   - `kwUpper` tokenizes all the text before the statement on every keystroke whose prefix has fewer than two letters, when the statement itself has no keyword. This cost grows with the buffer.
 - **The schema and qualifier lookup on MySQL** tries the exact name first, then ignores case (the spec's rule). This does not depend on the server's `lower_case_table_names`.
+
+## T48: completion speed and fixtures
+
+- **The speed gates pass:** warm 0.01 to 0.15 ms and cold 2.3 ms on 5,000 x 20 (table in `SPEC-completion.md`). The cold index build stays on the calling goroutine, so the background fallback was not built.
+- **The allocation target is missed.** Every call allocates about 64 KiB from `sqllex.ContextAt` (its splitter's read buffer), which is outside this package. The column path adds up to 70 small allocations.
+  - `TestWarmAllocs` bounds the count at 80. It does not bound bytes.
+  - Pooling the splitter buffer in sqllex would fix it. Is that worth doing, or is 64 KiB per keystroke acceptable?
+- **The benchmark ran on my machine, not CI.** The spec says the CI runner records it in the release notes. There is no CI yet.
+- **`FuzzComplete` ran for 60 s.** It found one false alarm: invalid UTF-8 has no rune boundary to check. The seed is kept in `testdata/fuzz`.
+- **Coverage is 96%** without the integration tag. The integration test needs the PostgreSQL (54399) and MySQL (33099) test servers. MariaDB is not covered: it shares the MySQL catalog.

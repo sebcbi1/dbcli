@@ -497,7 +497,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T47
   - Files: `internal/completion/index.go`, `match.go`, `quote.go`, `match_test.go`
 
-- [ ] **T48: Completion speed and fixtures** (S)
+- [x] **T48: Completion speed and fixtures** (S)
   - Description: the 5,000 x 20 benchmark (if the cold build misses 10 ms, build the index in a goroutine and answer keywords until ready, as the spec says), and the Objective example on the three driver fixtures.
   - Acceptance: Success 8 (warm under 1 ms, cold under 10 ms, warm allocations bounded), 1 (integration on PostgreSQL, MySQL and SQLite), 11 (85% coverage). Benchmark results recorded in the spec.
   - Verification: `go test -bench . -benchmem ./internal/completion/ && go test -tags integration ./internal/completion/...`
