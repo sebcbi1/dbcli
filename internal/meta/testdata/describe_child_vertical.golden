@@ -1,0 +1,36 @@
+Table "public.child"
+-[ RECORD 1 ]
+Column   | id
+Type     | integer
+Nullable | not null
+Default  | 
+-[ RECORD 2 ]
+Column   | parent_id
+Type     | integer
+Nullable | 
+Default  | 
+-[ RECORD 3 ]
+Column   | my "col"
+Type     | text
+Nullable | 
+Default  | 
+
+Indexes:
+-[ RECORD 1 ]
+Name    | child_pkey
+Kind    | primary key
+Columns | id
+-[ RECORD 2 ]
+Name    | child_parent_id_id_key
+Kind    | unique
+Columns | parent_id, id
+-[ RECORD 3 ]
+Name    | child_name_idx
+Kind    | index
+Columns | id
+
+Foreign keys:
+-[ RECORD 1 ]
+Name       | child_parent_fk
+Columns    | parent_id
+References | public.parent (id)

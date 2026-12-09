@@ -517,7 +517,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T49
   - Files: `internal/highlight/fuzz_test.go`, `bench_test.go`
 
-- [ ] **T51: Meta-commands core, with a fake schema** (M)
+- [x] **T51: Meta-commands core, with a fake schema** (M)
   - Description: the command table and `Commands()`, argument parsing after the command word matches, name resolution, the bounded and cancellable `Refresh` (skipped when `Session.InTxn`), `\dt` and `\d` through `output.RenderTable`, every status line as `Notice`, `EscapeText` for names, `Batch` (renders with the options it was given; stderr for notices).
   - Acceptance: `SPEC-meta-commands.md` Success 4, 6, 7, 10 with fakes, and the batch part of 8 for `\dt`.
   - Verification: `go test -race -cover ./internal/meta/...`

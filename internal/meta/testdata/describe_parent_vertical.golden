@@ -1,0 +1,23 @@
+Table "public.parent"
+-[ RECORD 1 ]
+Column   | id
+Type     | integer
+Nullable | not null
+Default  | 
+-[ RECORD 2 ]
+Column   | name
+Type     | text
+Nullable | 
+Default  | ''
+
+Indexes:
+-[ RECORD 1 ]
+Name    | parent_pkey
+Kind    | primary key
+Columns | id
+
+Referenced by:
+-[ RECORD 1 ]
+Table      | public.child
+Constraint | child_parent_fk
+Columns    | parent_id

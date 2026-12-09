@@ -1,0 +1,5 @@
+[
+{"Column":"id","Type":"integer","Nullable":"not null","Default":""},
+{"Column":"parent_id","Type":"integer","Nullable":"","Default":""},
+{"Column":"my \"col\"","Type":"text","Nullable":"","Default":""}
+]

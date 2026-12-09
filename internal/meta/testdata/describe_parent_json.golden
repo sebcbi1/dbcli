@@ -1,0 +1,4 @@
+[
+{"Column":"id","Type":"integer","Nullable":"not null","Default":""},
+{"Column":"name","Type":"text","Nullable":"","Default":"''"}
+]

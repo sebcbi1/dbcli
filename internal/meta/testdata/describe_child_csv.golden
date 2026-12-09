@@ -1,0 +1,4 @@
+Column,Type,Nullable,Default
+id,integer,not null,
+parent_id,integer,,
+"my ""col""",text,,

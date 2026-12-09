@@ -1,0 +1,3 @@
+Column,Type,Nullable,Default
+id,integer,not null,
+name,text,,''

@@ -167,3 +167,13 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **10 KB highlights in 0.48 ms**, under the 5 ms gate. It still makes about 5,300 allocations per call, mostly one `Tokenize` slice per gap between meta lines, as the spec designs it. Is a single-tokenize rewrite worth it, or is this fine?
 - **The timing gate is skipped under `-race` and `-short`.** It allows 3x slack when the `CI` environment variable is set. There is no CI yet.
 - **The fuzz target skips sources that contain the test's own markers (`<k>`).** Those are a false alarm of the stripping helper, not a bug.
+
+## T51: meta-commands core
+
+- **`\dt` patterns on MySQL and SQLite match exactly first.** If nothing matches, unquoted parts match case-insensitively over the whole list. The spec's case table only covers `\d` names, so I extended it to patterns this way.
+- **`\d <name>` reads `*` and `?` as literal characters.** psql would describe every match. The spec says `\d` with a name describes one relation.
+- **The `\refresh` notice counts foreign tables as "tables" and materialized views as "views".**
+- **`\refresh` landed in T51 rather than T51b**, because it shares the freshness path in `list.go`.
+- **An interactive `\dt` keeps the `(N rows)` footer.** Only the `\d <name>` sections turn the footer off.
+- **The cause in a "schema may be stale" notice goes through `EscapeText`**, so a driver error cannot put a control byte on the terminal.
+- **The describe goldens are fake-schema goldens.** The per-driver goldens come with T52.
