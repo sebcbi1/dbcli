@@ -120,5 +120,5 @@ func banner(version string, s config.Settings) string {
 	if s.ReadOnly {
 		b += " · read-only"
 	}
-	return tui.ShowControls(b) + "\n" + `\? for help, \q or Ctrl+D to exit`
+	return tui.ShowControls(b) + "\n" + `\? for help, \q, Ctrl+D or Ctrl+C twice to exit`
 }

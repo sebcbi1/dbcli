@@ -52,6 +52,7 @@ type model struct {
 	lost        bool            // execute.ErrConnLost: the prompt says (disconnected) until \c
 	interrupted bool            // Ctrl+C was pressed while this input runs
 	aborted     bool            // a second Ctrl+C: exit 130
+	ctrlC       bool            // the last key at the prompt was Ctrl+C: a second one exits
 	kickErrs    map[string]bool // Kick error texts already printed: each prints once
 
 	pending      []piece
@@ -105,6 +106,7 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 		m.width, m.height = msg.Width, msg.Height // sess gets them at submit: a handler may be reading it now
 	case tea.PasteMsg:
 		if !m.busy {
+			m.ctrlC = false
 			m.ed.insert(strings.ReplaceAll(strings.ReplaceAll(msg.Content, "\r\n", "\n"), "\r", "\n"))
 			m.pop.open = false
 		}
@@ -153,6 +155,8 @@ func (m *model) key(k tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	key := k.String()
+	again := m.ctrlC && key == "ctrl+c"
+	m.ctrlC = key == "ctrl+c"
 	switch key {
 	case "enter":
 		if m.pop.selected() {
@@ -168,9 +172,12 @@ func (m *model) key(k tea.KeyPressMsg) tea.Cmd {
 		m.pop.open = false
 		m.hist.search = search{on: true, match: -1}
 	case "ctrl+c":
-		if m.pop.open {
+		switch {
+		case again:
+			return m.quit()
+		case m.pop.open:
 			m.pop.open = false
-		} else {
+		default:
 			m.ed.set("")
 		}
 	case "ctrl+d":

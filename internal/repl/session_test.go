@@ -91,7 +91,7 @@ func TestExpandPrompt(t *testing.T) {
 
 func TestBanner(t *testing.T) {
 	pg := config.Settings{Driver: "postgres", User: "me", Host: "db", Port: 5432, Database: "app", Password: "secret", ReadOnly: true}
-	if b := banner("1.2", pg); b != "dbcli 1.2 · postgres me@db:5432/app · read-only\n\\? for help, \\q or Ctrl+D to exit" {
+	if b := banner("1.2", pg); b != "dbcli 1.2 · postgres me@db:5432/app · read-only\n\\? for help, \\q, Ctrl+D or Ctrl+C twice to exit" {
 		t.Fatalf("banner %q", b)
 	}
 	if b, _, _ := strings.Cut(banner("1.2", config.Settings{Driver: "sqlite", Database: "/x/a.db"}), "\n"); b != "dbcli 1.2 · sqlite /x/a.db" {

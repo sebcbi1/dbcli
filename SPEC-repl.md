@@ -215,7 +215,7 @@ At each prompt, when `txState == idle` and the connection is not lost, `Backend.
 | State | Ctrl+C |
 |---|---|
 | idle, popup open | close the popup |
-| idle | clear the buffer; a second Ctrl+C on an empty buffer does nothing |
+| idle | clear the buffer; a second Ctrl+C right after it (no other key or paste between) exits, as Ctrl+D does (added 2026-12-09) |
 | a statement is running | `Runner.Interrupt(ctx)` once, with a 5 s bound; the prompt returns when `Run` returns |
 | a meta command is running | the first Ctrl+C cancels the ctx given to `MetaHandler.Run` (a schema refresh returns on it); a second press while still running exits 130, as below |
 | running, and a second Ctrl+C arrives | restore the terminal and exit with code 130 (a dead network can hold the first interrupt for a long time) |
@@ -235,7 +235,7 @@ The rule is one for statements and meta commands: the first press cancels, the s
 
 ### Start and exit
 
-At start: call `Open`; print one banner line `dbcli <Version> · <driver> <user>@<host>:<port>/<database>` plus ` · read-only` when set (no password, no version query), and `\? for help, \q or Ctrl+D to exit`. At exit: close the backend, write the history compaction, restore the terminal. A panic restores the terminal (Bubble Tea does this) and exits 1.
+At start: call `Open`; print one banner line `dbcli <Version> · <driver> <user>@<host>:<port>/<database>` plus ` · read-only` when set (no password, no version query), and `\? for help, \q, Ctrl+D or Ctrl+C twice to exit`. At exit: close the backend, write the history compaction, restore the terminal. A panic restores the terminal (Bubble Tea does this) and exits 1.
 
 ## Commands
 

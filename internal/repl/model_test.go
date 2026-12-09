@@ -589,3 +589,19 @@ func TestEchoKeepsHighlighting(t *testing.T) {
 		t.Fatalf("echo %q", out)
 	}
 }
+
+func TestCtrlCTwiceExits(t *testing.T) {
+	h := newHarness(t, config.Settings{}, Backend{})
+	h.typ("select 1").keys("ctrl+c")
+	if h.m.ed.buf != "" || h.m.quitting {
+		t.Fatalf("one ctrl+c clears only: buf %q quitting %v", h.m.ed.buf, h.m.quitting)
+	}
+	h.typ("x").keys("ctrl+c")
+	if h.m.quitting {
+		t.Fatal("a key between two ctrl+c presses must reset the count")
+	}
+	h.keys("ctrl+c")
+	if !h.m.quitting {
+		t.Fatal("ctrl+c twice must exit")
+	}
+}
