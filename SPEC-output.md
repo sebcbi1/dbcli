@@ -124,7 +124,7 @@ type Styles struct {
 
 ### Cell width (`max_cell_width`)
 
-`Options.MaxCellWidth` (config key `max_cell_width`, default 128, 0 = off) cuts a value in table, fancy_grid and vertical output when its display width, after escaping, is over the limit. The cut keeps `max - 1` columns and ends with `⋯` (U+22EF, midline horizontal ellipsis), measured with `ansi.Truncate`, so wide characters are not split. Numbers (and `NUMERIC`/`DECIMAL`) and NULL are never cut. CSV and JSON are data and never cut. The full value is not recoverable from the grid: raise the limit, set 0, or use `csv`/`json`. It applies to batch output and `\o` files too, as `null_string` does.
+`Options.MaxCellWidth` (config key `max_cell_width`, default 128, 0 = off) cuts a value in table, fancy_grid and vertical output when its display width, after escaping, is over the limit. The cut keeps `max - 1` columns and ends with `⋯` (U+22EF, midline horizontal ellipsis), measured with `ansi.Truncate`, so wide characters are not split. Numbers (and `NUMERIC`/`DECIMAL`) and NULL are never cut. CSV and JSON are data and never cut. The full value is not recoverable from the grid: raise the limit, set 0, or use `csv`/`json`. In the styled fancy grid the `⋯` takes the `Null` style, so it reads as a mark and not as data. It applies to batch output and `\o` files too, as `null_string` does.
 // shortcut: it counts every non-numeric value, so a long JSON or bytea cell is cut like text; split by column type when someone needs the difference.
 
 ### Vertical

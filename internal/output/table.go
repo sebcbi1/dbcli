@@ -10,9 +10,13 @@ import (
 	xansi "github.com/charmbracelet/x/ansi"
 )
 
+// ellipsis is U+22EF, the midline horizontal ellipsis.
+const ellipsis = "⋯"
+
 type cell struct {
 	text        string
 	right, null bool
+	cut         bool // text ends with the ellipsis
 }
 
 // border is a table frame: top, header separator and bottom lines, each as
@@ -48,10 +52,12 @@ func renderTable(w io.Writer, src source, o Options, info *Info) error {
 			}
 			num := isNumeric(v, src.cols[i].typ)
 			text := EscapeText(formatValue(v, src.cols[i].typ, o.Hints))
+			cut := false
 			if o.MaxCellWidth > 0 && !num {
-				text = xansi.Truncate(text, o.MaxCellWidth, "⋯") // U+22EF, midline
+				short := xansi.Truncate(text, o.MaxCellWidth, ellipsis)
+				text, cut = short, short != text
 			}
-			row[i] = cell{text: text, right: num}
+			row[i] = cell{text: text, right: num, cut: cut}
 		}
 		rows = append(rows, row)
 	}
@@ -156,7 +162,11 @@ func writeTable(w *bufio.Writer, names []string, rows [][]cell, b border, st Sty
 			} else if c.right {
 				cs = st.Number
 			}
-			w.WriteString(" " + pad(cs.Render(c.text), ws[i], c.right) + " " + v)
+			styled := cs.Render(c.text)
+			if c.cut { // the ellipsis is drawn like NULL: a mark, not data
+				styled = cs.Render(strings.TrimSuffix(c.text, ellipsis)) + st.Null.Render(ellipsis)
+			}
+			w.WriteString(" " + pad(styled, ws[i], c.right) + " " + v)
 		}
 		w.WriteString("\n")
 	}

@@ -385,3 +385,19 @@ func TestMaxCellWidth(t *testing.T) {
 		t.Fatalf("0 must not cut: %v\n%s", err, &buf)
 	}
 }
+
+func TestEllipsisUsesNullStyle(t *testing.T) {
+	d := &fakeData{cols: []string{"s"}, types: []string{"TEXT"}, rows: [][]sqldriver.Value{{strings.Repeat("a", 20)}}}
+	green := lipgloss.NewStyle().Foreground(lipgloss.Color("#00ff00"))
+	red := lipgloss.NewStyle().Foreground(lipgloss.Color("#ff0000"))
+	var buf bytes.Buffer
+	o := Options{Format: FormatFancyGrid, MaxCellWidth: 8, Styles: Styles{String: green, Null: red}}
+	if _, err := Render(&buf, query(t, d), o); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"\x1b[38;2;0;255;0maaaaaaa", "\x1b[38;2;255;0;0m⋯"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("missing %q in %q", want, buf.String())
+		}
+	}
+}
