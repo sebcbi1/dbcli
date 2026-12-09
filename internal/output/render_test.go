@@ -365,3 +365,23 @@ func TestFancyGridAutoExpand(t *testing.T) {
 		t.Errorf("a grid wider than the terminal must expand:\n%s", &buf)
 	}
 }
+
+func TestMaxCellWidth(t *testing.T) {
+	long := strings.Repeat("a", 20)
+	d := &fakeData{cols: []string{"n", "s", "u"}, types: []string{"INT8", "TEXT", "TEXT"},
+		rows: [][]sqldriver.Value{{int64(1234567890), long, nil}, {int64(1), "表表表表表表", "short"}}}
+	var buf bytes.Buffer
+	if _, err := Render(&buf, query(t, d), Options{Format: FormatTable, MaxCellWidth: 8, NullText: "<null>"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"1234567890", "aaaaaaa⋯", "表表表⋯", "<null>", "short"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, &buf)
+		}
+	}
+	d = &fakeData{cols: []string{"s"}, types: []string{"TEXT"}, rows: [][]sqldriver.Value{{long}}}
+	buf.Reset()
+	if _, err := Render(&buf, query(t, d), Options{Format: FormatTable}); err != nil || !strings.Contains(buf.String(), long) {
+		t.Fatalf("0 must not cut: %v\n%s", err, &buf)
+	}
+}

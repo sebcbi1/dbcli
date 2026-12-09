@@ -113,7 +113,7 @@ Read at most `RowLimit` rows. If one more row exists, set `Truncated`, call `Sto
 
 ### Fancy grid
 
-Rendered by the same writer as table, with the border from `SPEC-tui.md` (amended in T30: not `lipgloss/table`, whose width and wrap rules would differ from table's): `│` columns, `╒═╤╕` top, `╞═╪╡` under the header, `╘═╧╛` bottom. Numbers right-aligned, other values left-aligned, NULL as `null_string`, the same escape rules as table. Natural width: no truncation and no wrapping, so a wide result is handled by the viewer or the pager, not here. Like table, it buffers all rows (widths need them), so `row_limit` applies.
+Rendered by the same writer as table, with the border from `SPEC-tui.md` (amended in T30: not `lipgloss/table`, whose width and wrap rules would differ from table's): `│` columns, `╒═╤╕` top, `╞═╪╡` under the header, `╘═╧╛` bottom. Numbers right-aligned, other values left-aligned, NULL as `null_string`, the same escape rules as table. Natural width: no wrapping, and a text value is cut only by `max_cell_width` (below), so a wide result is handled by the viewer or the pager, not here. Like table, it buffers all rows (widths need them), so `row_limit` applies.
 
 ```go
 // Styles are the lipgloss styles used on a terminal; the zero value prints no colour.
@@ -121,6 +121,11 @@ type Styles struct {
 	Border, Header, Null, Number, String lipgloss.Style
 }
 ```
+
+### Cell width (`max_cell_width`)
+
+`Options.MaxCellWidth` (config key `max_cell_width`, default 64, 0 = off) cuts a value in table, fancy_grid and vertical output when its display width, after escaping, is over the limit. The cut keeps `max - 1` columns and ends with `⋯` (U+22EF, midline horizontal ellipsis), measured with `ansi.Truncate`, so wide characters are not split. Numbers (and `NUMERIC`/`DECIMAL`) and NULL are never cut. CSV and JSON are data and never cut. The full value is not recoverable from the grid: raise the limit, set 0, or use `csv`/`json`. It applies to batch output and `\o` files too, as `null_string` does.
+// shortcut: it counts every non-numeric value, so a long JSON or bytea cell is cut like text; split by column type when someone needs the difference.
 
 ### Vertical
 

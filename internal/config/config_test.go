@@ -63,6 +63,7 @@ func TestLoadErrorsNameKeyOrLineAndFile(t *testing.T) {
 		{"testdata/bad_port.toml", "port"},
 		{"testdata/bad_timeout.toml", "connect_timeout"},
 		{"testdata/bad_row_limit.toml", "row_limit"},
+		{"testdata/bad_max_cell_width.toml", "max_cell_width"},
 	} {
 		_, err := Load(tc.file, true)
 		if err == nil {

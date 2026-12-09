@@ -21,7 +21,7 @@ type Settings struct {
 	Timing                                 bool
 	Pager, OutputFormat, Theme, NullString string
 	HistoryFile, Prompt                    string
-	RowLimit                               int
+	RowLimit, MaxCellWidth                 int
 }
 
 // plain has Settings' fields without its methods, so Format does not recurse.
@@ -53,7 +53,7 @@ func defaults() Section {
 	return Section{
 		ConnectTimeout: ptrTo(10), SmartCompletion: ptrTo(true), MultiLine: ptrTo(false), AutoExpand: ptrTo(false),
 		Timing: ptrTo(true), Pager: ptrTo("viewer"), OutputFormat: ptrTo("fancy_grid"), Theme: ptrTo("auto"),
-		NullString: ptrTo("<null>"), HistoryFile: ptrTo("default"), Prompt: ptrTo(defaultPrompt), RowLimit: ptrTo(1000),
+		NullString: ptrTo("<null>"), HistoryFile: ptrTo("default"), Prompt: ptrTo(defaultPrompt), RowLimit: ptrTo(1000), MaxCellWidth: ptrTo(64),
 	}
 }
 

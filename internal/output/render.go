@@ -35,16 +35,19 @@ type Styles struct {
 
 // Options control rendering.
 type Options struct {
-	Format     Format
-	Styles     Styles
-	NullText   string // table, vertical; CSV writes an empty field, JSON null
-	RowLimit   int    // 0 = unlimited
-	Width      int    // terminal columns; 0 = unknown
-	AutoExpand bool
-	Footer     bool                  // "(N rows)" and the row-limit note
-	Terminal   bool                  // destination is a TTY: escape control characters in CSV too
-	Hints      connection.ValueHints // may be nil
-	Stop       func()                // called once when RowLimit is reached
+	Format   Format
+	Styles   Styles
+	NullText string // table, vertical; CSV writes an empty field, JSON null
+	RowLimit int    // 0 = unlimited
+	// MaxCellWidth cuts a longer text value in table, fancy_grid and vertical output and ends it
+	// with "⋯"; 0 = no cut. Numbers, NULL, CSV and JSON are never cut.
+	MaxCellWidth int
+	Width        int // terminal columns; 0 = unknown
+	AutoExpand   bool
+	Footer       bool                  // "(N rows)" and the row-limit note
+	Terminal     bool                  // destination is a TTY: escape control characters in CSV too
+	Hints        connection.ValueHints // may be nil
+	Stop         func()                // called once when RowLimit is reached
 }
 
 // Info describes what was rendered.

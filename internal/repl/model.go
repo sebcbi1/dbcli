@@ -73,7 +73,7 @@ func newModel(s config.Settings, d Deps, be Backend) model {
 		be: be,
 		sess: &Session{
 			Settings: s,
-			Output:   output.Options{Format: d.Format, NullText: s.NullString, AutoExpand: s.AutoExpand, RowLimit: s.RowLimit},
+			Output:   output.Options{Format: d.Format, NullText: s.NullString, AutoExpand: s.AutoExpand, RowLimit: s.RowLimit, MaxCellWidth: s.MaxCellWidth},
 			Timing:   s.Timing,
 			Pager:    s.Pager,
 			theme:    d.Theme,

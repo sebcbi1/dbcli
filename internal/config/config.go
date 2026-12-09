@@ -50,6 +50,7 @@ type Section struct {
 	HistoryFile     *string `toml:"history_file"`
 	Prompt          *string `toml:"prompt"`
 	RowLimit        *int    `toml:"row_limit"`
+	MaxCellWidth    *int    `toml:"max_cell_width"`
 }
 
 // MainSection is [main]: every Section key plus the [main]-only keys.
@@ -152,6 +153,9 @@ func validate(table string, s *Section, path string) error {
 	}
 	if s.RowLimit != nil && *s.RowLimit < 0 {
 		return bad("row_limit", *s.RowLimit, "must be 0 (no limit) or more")
+	}
+	if s.MaxCellWidth != nil && *s.MaxCellWidth < 0 {
+		return bad("max_cell_width", *s.MaxCellWidth, "must be 0 (no truncation) or more")
 	}
 	return nil
 }

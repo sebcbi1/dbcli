@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	xansi "github.com/charmbracelet/x/ansi"
 )
 
 type cell struct {
@@ -45,7 +46,12 @@ func renderTable(w io.Writer, src source, o Options, info *Info) error {
 				row[i] = cell{text: EscapeText(o.NullText), null: true}
 				continue
 			}
-			row[i] = cell{text: EscapeText(formatValue(v, src.cols[i].typ, o.Hints)), right: isNumeric(v, src.cols[i].typ)}
+			num := isNumeric(v, src.cols[i].typ)
+			text := EscapeText(formatValue(v, src.cols[i].typ, o.Hints))
+			if o.MaxCellWidth > 0 && !num {
+				text = xansi.Truncate(text, o.MaxCellWidth, "⋯") // U+22EF, midline
+			}
+			row[i] = cell{text: text, right: num}
 		}
 		rows = append(rows, row)
 	}

@@ -115,7 +115,7 @@ func run(args []string) int {
 	case inTTY && outTTY:
 		ask = func(q string) (bool, error) { return tui.Confirm(theme, q) }
 	}
-	opts := output.Options{Format: formats[s.OutputFormat], NullText: s.NullString, AutoExpand: s.AutoExpand, Terminal: outTTY}
+	opts := output.Options{Format: formats[s.OutputFormat], NullText: s.NullString, AutoExpand: s.AutoExpand, MaxCellWidth: s.MaxCellWidth, Terminal: outTTY}
 	if outTTY {
 		opts.Styles = theme.Output()
 		opts.Width, _, _ = term.GetSize(os.Stdout.Fd())
