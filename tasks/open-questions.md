@@ -193,3 +193,12 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **SQLite foreign keys have no name**, so the `Name` column of the foreign-key section is empty.
 - **`\l` with a nil `Databases`** returns `listing databases is not available for driver <name>`. The spec does not cover this case.
 - **The integration test uses the schema package's fixture files** (`../schema/testdata/<driver>.sql`), so both packages test against the same catalog.
+
+## T53: saved queries
+
+- **`\n top 5;` passes `5;` through as the argument.** Saved does not strip a trailing `;` the way meta does, so the SQL becomes `... LIMIT 5;`, which still runs. Should saved drop it?
+- **A trailing backslash in the arguments is kept as written** (`a\` gives `a\`). The spec lists the case but not the result.
+- **A `nil` map from `Store.Load` counts as empty.** The fake store showed that it would otherwise panic on the first save.
+- **`HelpLines` are padded to 20 characters**, the width of meta's longest usage, `\c [database [user]]`. If meta's table grows a longer usage, the columns of `\?` drift apart.
+- **An unusable key** (for example `"my query"`, edited in by hand) cannot be spelled on the line, so `\nd "my query"` is a usage error. You have to fix it in the config file.
+- **The command tests use a fake store.** The real-file and safety-pipeline checks come in T54.

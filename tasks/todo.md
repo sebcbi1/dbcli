@@ -538,7 +538,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T51b, T34, T35, T36, T46
   - Files: `internal/meta/list.go`, `conn.go`, `dialect.go`, `integration_test.go`, `testdata/*.golden`
 
-- [ ] **T53: Saved queries** (M)
+- [x] **T53: Saved queries** (M)
   - Description: the store over `config.ReadTable` and `WriteTable` (re-read on every command, last write wins), `\n`, `\n <name> [args]`, `\ns`, `\ns!`, `\nd`, `splitArgs`, `Substitute` over token ranges (`$1`-`$9`; strings, comments, quoted identifiers and dollar-quote bodies protected; MySQL executable comments not), name and text validation, `Notice` for every status line, `EscapeText` in the list, `Batch` (run only) and `HelpLines`.
   - Acceptance: `SPEC-saved-queries.md` Success 1, 2, 3, 4, 5, 8 (unit part), 9.
   - Verification: `go test -race -cover ./internal/saved/...`
