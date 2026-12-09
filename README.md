@@ -1,0 +1,64 @@
+# dbcli
+
+A command line client for PostgreSQL, MySQL/MariaDB and SQLite, with a terminal UI for people and a plain, scriptable mode for programs and AI agents.
+
+## Install
+
+```sh
+go build -o dbcli ./cmd/dbcli      # Go 1.26 or newer; no cgo needed
+```
+
+## Connect
+
+One argument names the database. It can be a profile, a URL or a SQLite file:
+
+```sh
+dbcli prod                                   # a profile from the config file
+dbcli postgres://me@localhost:5432/app       # a URL (postgres, mysql, mariadb, sqlite)
+dbcli shop.db                                # a SQLite file (add --create for a new one)
+dbcli --driver mysql --host 127.0.0.1 --port 3306 --user me --database app
+```
+
+Precedence, highest first: flags, the argument, `DBCLI_*` variables, the profile, `[main]`, `PG*` and `MYSQL_*`, the defaults. A missing password is asked for on a terminal. Do not put it on the command line: use a profile, `DBCLI_PASSWORD`, `PGPASSWORD` or `MYSQL_PWD`.
+
+The config file is `dbcli/config.toml` in your user config folder (`--config` or `DBCLI_CONFIG` to move it). The first run writes a commented template with every key and example profiles. `dbcli --list-profiles` prints the profile names, one per line, and nothing else from the file.
+
+## Use
+
+With a terminal and no `-c`, dbcli opens the interactive session: syntax highlighting, completion from the schema, a scrollable result viewer, `\` commands (`\?` lists them) and saved queries (`\ns name query`, then `\n name args`).
+
+For scripts, give the SQL with `-c` or on stdin. stdout holds only data; errors go to stderr; the exit code tells the outcome (0 ok, 1 statement failed or refused, 2 usage or config, 3 connection, 130 interrupted).
+
+```sh
+dbcli shop.db --read-only --format json -c 'select id, total from orders limit 5'
+dbcli prod --format csv -o orders.csv -c 'select * from orders'
+dbcli prod < restore.sql
+```
+
+| Option | Meaning |
+|---|---|
+| `-c`, `--command` | run this SQL and exit |
+| `-o`, `--output` | write results to a file (mode 0600) |
+| `--format` | `fancy_grid` (default), `table`, `csv`, `json`, `vertical` |
+| `--read-only` | refuse every write; one-way, `--yes` does not lift it |
+| `-y`, `--yes` | confirm destructive statements for this run |
+| `-v`, `--verbose` | print status and timing to stderr |
+| `--config`, `--profile`, `--driver`, `-h/--host`, `-p/--port`, `-u/--user`, `-d/--database`, `--create` | connection and config |
+| `--list-profiles` | print the profile names and exit |
+| `--version` | print the version and exit |
+
+Destructive statements (`DROP`, `TRUNCATE`, `DELETE` or `UPDATE` without `WHERE`) ask for confirmation on a terminal. A script cannot answer, so they fail with `not confirmed` unless you pass `--yes`.
+
+## AI agents
+
+`dbcli skill setup` installs an [Agent Skills](https://agentskills.io) folder so that Claude Code, Codex, opencode, pi, Gemini CLI, Copilot, Goose and Windsurf use dbcli the safe way: `-c`, `--format json`, `--read-only`, look at the schema first, leave `--yes` and passwords to you. It installs for the agents it finds on the machine (`--dry-run` shows what it would do; `--agent`, `--user`, `--project` and `--dir` choose where). Run it again after an upgrade. `dbcli skill show` prints the skill.
+
+## Development
+
+```sh
+go test ./...                                  # unit tests
+go test -tags cli ./cmd/dbcli/...              # runs the built binary (SQLite)
+docker compose -f testdata/compose.yml up -d --wait && go test -tags integration ./...
+```
+
+The specs are in `SPEC.md` and the `SPEC-*.md` files next to it; `CHANGELOG.md` lists what changed.

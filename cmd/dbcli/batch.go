@@ -66,6 +66,9 @@ func run(args []string) int {
 		fmt.Fprintln(os.Stdout, "dbcli", version)
 		return 0
 	}
+	if o.listProfiles { // before the mode choice: it must not start the REPL or read stdin
+		return listProfiles(o, os.Stdout, stderr)
+	}
 	inTTY, outTTY := term.IsTerminal(os.Stdin.Fd()), term.IsTerminal(os.Stdout.Fd())
 	repl := !o.hasCommand && inTTY
 	if repl && !outTTY {
@@ -158,21 +161,30 @@ func run(args []string) int {
 		})
 }
 
+// configLocation is the config file path: --config, then DBCLI_CONFIG, then the default.
+// explicit is true for the first two, where a missing file is an error.
+func configLocation(o options) (path string, explicit bool, _ error) {
+	if o.configPath != "" {
+		return o.configPath, true, nil
+	}
+	if p := os.Getenv("DBCLI_CONFIG"); p != "" {
+		return p, true, nil
+	}
+	p, err := config.DefaultPath()
+	return p, false, err
+}
+
 // settings loads the config file and resolves the connection settings, printing its warnings.
 // path is the config file used, which saved queries write back to.
 func settings(o options, stderr io.Writer) (_ config.Settings, path string, _ error) {
-	path, explicit := o.configPath, o.configPath != ""
+	path, explicit, err := configLocation(o)
+	if err != nil {
+		return config.Settings{}, "", err
+	}
 	if !explicit {
-		if path = os.Getenv("DBCLI_CONFIG"); path != "" {
-			explicit = true
-		} else if p, err := config.DefaultPath(); err == nil {
-			path = p
-			// First launch: leave a documented file to edit. Failing to write it is not an error.
-			if ok, _ := config.WriteDefault(path); ok {
-				fmt.Fprintf(stderr, "dbcli: wrote a default config file to %s\n", path)
-			}
-		} else {
-			return config.Settings{}, "", err
+		// First launch: leave a documented file to edit. Failing to write it is not an error.
+		if ok, _ := config.WriteDefault(path); ok {
+			fmt.Fprintf(stderr, "dbcli: wrote a default config file to %s\n", path)
 		}
 	}
 	file, err := config.Load(path, explicit)

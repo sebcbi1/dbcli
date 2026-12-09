@@ -651,6 +651,20 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Dependencies: T57, T61, T64
   - Files: `SPEC-skill.md`, `SPEC.md`, `CHANGELOG.md`
 
+## Phase 12c: small CLI options (asked 2026-12-09)
+
+- [x] **T66: `--list-profiles`** (S)
+  - Description: `dbcli --list-profiles` prints the profile names of the config file, sorted, one per line, and exits 0. Handled before the mode choice (like `--version`), reads the file only, never writes the first-launch template. Specs (`SPEC-config.md`, `SPEC-non-interactive.md`, `SPEC-skill.md`), the skill (`cli.md`, `config.md`, `SKILL.md`), `README.md` (created; T56 expands it) and `CHANGELOG.md` follow.
+  - Acceptance: with `-c` and an open stdin it prints and exits 0 without reading stdin; no password appears; an empty config prints nothing; a missing `--config` file is exit 2; with no default file nothing is created; `TestSkillCLIListsFlags` passes with the flag in `cli.md`.
+  - Verification: `go test ./... && go test -tags cli ./cmd/dbcli/...`
+  - Files: `cmd/dbcli/flags.go`, `batch.go`, `profiles.go`, `profiles_cli_test.go`, the specs, `internal/skill/content/`, `README.md`, `CHANGELOG.md`
+
+- [ ] **T67: `--preview-themes`** (M)
+  - Description: `dbcli --preview-themes` prints, for `dark`, `light`, `none` and every chroma style name, a heading with the exact `theme = "..."` value, a sample SQL statement highlighted with that theme and a sample result table drawn with it. Handled beside `--version` (no config, no connection). Colour is always written, unless `NO_COLOR` is set, so `| less -R` works; this is the one command exempt from "piped output holds no escape bytes".
+  - Acceptance: every name from `styles.Names()` appears and renders without error; with `NO_COLOR` the output holds no colour sequence; specs (`SPEC-tui.md`, `SPEC-non-interactive.md`, `SPEC-config.md`), the skill (`cli.md`: for people, not agents), `README.md` and `CHANGELOG.md` follow.
+  - Verification: `go test ./... && go test -tags cli ./cmd/dbcli/...`
+  - Files: `cmd/dbcli/preview.go`, `flags.go`, `batch.go`, tests, the specs, `internal/skill/content/references/cli.md`, `README.md`, `CHANGELOG.md`
+
 ### Checkpoint 16: skill done
 - [ ] All eight `SPEC-skill.md` criteria pass; the keep-it-true tests fail when a flag, config key, meta command or exit code is added without the skill following.
 - [ ] Review with the user before T56.

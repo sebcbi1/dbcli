@@ -160,7 +160,7 @@ The body, in this order:
 | File | Holds |
 |---|---|
 | `cli.md` | every flag, short and long; every `DBCLI_*` variable and the compatibility `PG*`/`MYSQL_*` variables; the positional argument forms (profile, URL, SQLite path); precedence flags > positional > env > profile > `[main]`; stdin scripts; `-o`; `-v`; mode selection |
-| `config.md` | where the file is, the first-launch template, every key with its default and meaning, profiles, TLS and SSH keys, `read_only` being one-way, `named_queries`; how to list profile names without printing a password (`grep '^\[profile' <file>`) |
+| `config.md` | where the file is, the first-launch template, every key with its default and meaning, profiles, TLS and SSH keys, `read_only` being one-way, `named_queries`; how to list profile names without printing a password (`dbcli --list-profiles`) |
 | `output.md` | the five formats, which is for what, the JSON and CSV rules in full, NULL handling, `max_cell_width` cutting text in table formats and never in `json` or `csv`, vertical output, `-o` |
 | `meta-commands.md` | the backslash commands, which work in a script (`\dt`, `\d`, `\l`, `\q`, `\?`, `\n <name> [args]`) and which are errors there, what `\d` prints in `json` (columns only), saved queries with `$1`..`$9` |
 | `sql-by-database.md` | what differs between PostgreSQL, MySQL/MariaDB and SQLite for the things an agent does most: quoting identifiers, `LIMIT`, catalog queries (`information_schema`, `sqlite_master`, `pg_catalog`), current database, explain, date functions |

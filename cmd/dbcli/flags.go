@@ -11,14 +11,15 @@ import (
 // options are the parsed command line. Settings flags left unset stay nil in cfg,
 // so config.Resolve can tell them from an explicit value.
 type options struct {
-	command    string
-	hasCommand bool
-	output     string
-	yes        bool
-	verbose    bool
-	version    bool
-	configPath string
-	cfg        config.Flags
+	command      string
+	hasCommand   bool
+	output       string
+	yes          bool
+	verbose      bool
+	version      bool
+	listProfiles bool
+	configPath   string
+	cfg          config.Flags
 }
 
 func parseFlags(args []string, stderr io.Writer) (options, error) {
@@ -45,6 +46,7 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&o.verbose, "v", false, "same as --verbose")
 	fs.BoolVar(&o.verbose, "verbose", false, "print each statement's status and timing to stderr")
 	fs.BoolVar(&o.version, "version", false, "print the version and exit")
+	fs.BoolVar(&o.listProfiles, "list-profiles", false, "print the profile names in the config file, one per line, and exit")
 	fs.StringVar(&o.configPath, "config", "", "config file (default: the user config directory)")
 	fs.StringVar(&o.cfg.Profile, "profile", "", "connection profile")
 	twice(&driver, "", "driver", "postgres, mysql or sqlite")

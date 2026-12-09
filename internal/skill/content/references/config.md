@@ -94,4 +94,4 @@ Use one with `dbcli local --format json -c '\dt'`.
 
 ## Listing profiles
 
-Run `dbcli nope -c 'select 1'` (an unknown name): exit 2 and the message `unknown profile "nope" (known profiles: ...)` lists the names and prints nothing else from the file.
+Run `dbcli --list-profiles`: the profile names, sorted, one per line, with `--config` or `DBCLI_CONFIG` honoured. It reads the file only: no connection, and no host, user or password is printed. A config with no profiles prints nothing and exits 0; a `--config` file that does not exist is exit 2. Use it before `dbcli <name> ...` when the user has not said which profile.

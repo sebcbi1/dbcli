@@ -26,7 +26,7 @@ description: >-
 
 ## Quick start
 
-A profile is a name in the user's config file. A URL or a SQLite file path works with no config. Examples use a database called `shop`.
+A profile is a name in the user's config file; `dbcli --list-profiles` prints the names. A URL or a SQLite file path works with no config. Examples use a database called `shop`.
 
 ```sh
 dbcli prod --read-only --format json -c "select count(*) as n from orders"

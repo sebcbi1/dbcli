@@ -30,6 +30,7 @@ Every flag works with one or two dashes: `--format json` and `-format json` are 
 | `--version` | | print `dbcli <version>` and exit 0; reads no config |
 | `--config <path>` | | config file; a missing file given here is an error |
 | `--profile <name>` | | connection profile |
+| `--list-profiles` | | print the profile names of the config file, one per line, and exit; no connection, no passwords |
 | `--driver <name>` | | `postgres`, `mysql` or `sqlite` |
 | `--host <host>` | `-h` | server host (`-h` is host, not help; `--help` prints the usage) |
 | `--port <n>` | `-p` | server port |
@@ -59,7 +60,13 @@ dbcli shop.db --read-only --format csv -o ids.csv -c 'select id from orders'
 dbcli --driver sqlite --database shop.db --read-only -c 'select 1'
 ```
 
-An unknown profile is exit 2 and the message lists the known profile names, which is how to list them without reading the config file (a password may be in it):
+To see which profiles exist, list them. The names are not secret and nothing else from the file is printed:
+
+```sh run
+dbcli --list-profiles
+```
+
+An unknown profile is exit 2 and the message lists the known profile names too:
 
 ```sh run exit=2
 dbcli nope --read-only -c 'select 1'
