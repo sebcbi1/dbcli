@@ -41,6 +41,15 @@ func TestExpandPrompt(t *testing.T) {
 		{`\u@\h:\p`, config.Settings{User: "me", Host: "db"}, txIdle, "me@db"},
 		{`\h/\u`, config.Settings{Host: "db"}, txIdle, "db"},
 		{`[\u]`, config.Settings{}, txIdle, "[]"},
+		// \H is the host up to its first dot; an IP address is whole; \h is unchanged.
+		{`\H|\h`, config.Settings{Host: "db.example.com"}, txIdle, "db|db.example.com"},
+		{`\H`, config.Settings{Host: "10.0.0.7"}, txIdle, "10.0.0.7"},
+		{`\H`, config.Settings{Host: "::1"}, txIdle, "::1"},
+		{`\H`, config.Settings{Driver: "sqlite"}, txIdle, ""},
+		{`\u@\H:\d> `, config.Settings{User: "me", Host: "db.example.com", Database: "app"}, txIdle, "me@db:app> "},
+		// \n is a newline; the input's row is the last line, so the continuation and cursor use it.
+		{`\n\u@\h> `, config.Settings{User: "me", Host: "db"}, txIdle, "\nme@db> "},
+		{`\d\n\t> `, config.Settings{Driver: "sqlite", Database: "/x/app.db"}, txIdle, "app.db\n> "},
 	} {
 		got := expandPrompt(tc.tmpl, tc.s, tc.tx)
 		if got != tc.want || strings.Contains(got, "secret") {
@@ -54,6 +63,13 @@ func TestExpandPrompt(t *testing.T) {
 	}
 	if v := h.m.View(); v.Content != "me@db:app> " || v.Cursor.X != 11 {
 		t.Fatalf("view %q %v", v.Content, v.Cursor.Position)
+	}
+
+	// A \n prompt: its first line is drawn above the input, the input follows the last line.
+	h = newHarness(t, config.Settings{Prompt: `\d\n\u> `, User: "me", Database: "app"}, Backend{})
+	h.send(tea.PasteMsg{Content: "select\n1"})
+	if v := h.m.View(); v.Content != "app\nme> select\n -> 1" || v.Cursor.X != 5 || v.Cursor.Y != 2 {
+		t.Fatalf("multi-line view %q at %v", v.Content, v.Cursor.Position)
 	}
 }
 

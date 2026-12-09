@@ -412,8 +412,11 @@ func (m *model) echo(src string) string {
 
 // continuation is spaces to the prompt's width minus 3, then "-> ".
 func (m *model) continuation() string {
-	return strings.Repeat(" ", max(0, lipgloss.Width(m.promptText())-3)) + "-> "
+	return strings.Repeat(" ", max(0, lipgloss.Width(lastLine(m.promptText()))-3)) + "-> "
 }
+
+// lastLine is the part of a prompt that sits on the input's row (after a \n escape).
+func lastLine(p string) string { return p[strings.LastIndex(p, "\n")+1:] }
 
 func (m model) View() tea.View {
 	if m.asking != nil {
@@ -447,6 +450,10 @@ func (m model) View() tea.View {
 	styled := strings.Split(display, "\n")
 
 	prompt := m.promptText()
+	var head []string // the prompt's lines before the input's row (\n escapes)
+	if i := strings.LastIndex(prompt, "\n"); i >= 0 {
+		head, prompt = strings.Split(prompt[:i], "\n"), prompt[i+1:]
+	}
 	pw := lipgloss.Width(prompt)
 	row, col := m.ed.row(), m.ed.col()
 	off, avail := 0, 0
@@ -472,6 +479,8 @@ func (m model) View() tea.View {
 		rows[i] = pre + s
 	}
 
+	rows = append(head, rows...)
+	row += len(head)
 	pop := m.popupRows(pw)
 	top := 0
 	if m.height > 0 && len(rows)+len(pop) > m.height {

@@ -1,6 +1,7 @@
 package repl
 
 import (
+	"net"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -10,9 +11,10 @@ import (
 	"github.com/sebcbi1/dbcli/internal/tui"
 )
 
-// expandPrompt fills the prompt template: \u user, \h host, \p port (empty when 0), \d database
-// (SQLite: the file's base name; empty: "(none)"), \t the transaction marker, \\ a
-// backslash. An unknown escape is kept as typed; the password has no escape.
+// expandPrompt fills the prompt template: \u user, \h host, \H host up to its first dot (an IP
+// address whole), \p port (empty when 0), \d database (SQLite: the file's base name; empty:
+// "(none)"), \t the transaction marker, \n a newline (the input is drawn on the last line),
+// \\ a backslash. An unknown escape is kept as typed; the password has no escape.
 // An empty \u, \h or \p drops the separator ("@", ":" or "/") after it, or else the one
 // just before it, so SQLite's default prompt reads "app.db> ", not "@:app.db> ".
 func expandPrompt(tmpl string, s config.Settings, tx txState) string {
@@ -36,6 +38,10 @@ func expandPrompt(tmpl string, s config.Settings, tx txState) string {
 			field, isField = s.User, true
 		case 'h':
 			field, isField = s.Host, true
+		case 'H':
+			field, isField = shortHost(s.Host), true
+		case 'n':
+			b.WriteByte('\n')
 		case 'p':
 			field, isField = port, true
 		case 'd':
@@ -62,6 +68,15 @@ func expandPrompt(tmpl string, s config.Settings, tx txState) string {
 		lastSep = false
 	}
 	return b.String()
+}
+
+// shortHost is the host name up to its first dot, as psql's %m and pgcli's \h; an IP address is kept whole.
+func shortHost(h string) string {
+	if net.ParseIP(h) != nil {
+		return h
+	}
+	short, _, _ := strings.Cut(h, ".")
+	return short
 }
 
 func dbName(s config.Settings) string {
