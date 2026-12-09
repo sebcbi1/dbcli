@@ -579,3 +579,13 @@ func TestRun(t *testing.T) {
 		t.Fatalf("ctx cancelled after Open: %d %v", exit, err)
 	}
 }
+
+func TestEchoKeepsHighlighting(t *testing.T) {
+	h := newHarness(t, config.Settings{}, Backend{})
+	h.m.hl = wrap{}
+	h.send(tea.PasteMsg{Content: "select 1\nfrom t"}).keys("enter")
+	out := h.out()
+	if !strings.Contains(out, "> \x1b[1mselect\x1b[0m") || !strings.HasPrefix(ansi.Strip(out), "> select 1\n-> from t") {
+		t.Fatalf("echo %q", out)
+	}
+}

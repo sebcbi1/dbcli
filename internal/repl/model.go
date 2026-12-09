@@ -407,7 +407,11 @@ func (m *model) kick() tea.Cmd {
 // echo is the submitted buffer as it stood on screen, for scrollback.
 func (m *model) echo(src string) string {
 	cont := m.continuation()
-	return m.promptText() + strings.ReplaceAll(tui.ShowControls(src), "\n", "\n"+cont)
+	body := tui.ShowControls(src)
+	if m.hl != nil {
+		body = m.hl.Highlight(src) // as it was drawn while editing
+	}
+	return m.promptText() + strings.ReplaceAll(body, "\n", "\n"+cont)
 }
 
 // continuation is spaces to the prompt's width minus 3, then "-> ".
