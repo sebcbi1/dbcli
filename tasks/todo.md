@@ -551,11 +551,11 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T53, T37
   - Files: `internal/saved/integration_test.go`
 
-- [ ] **T55: Wire the plug-ins** (S)
+- [x] **T55: Wire the plug-ins** (S) — manual per-platform check open (see open questions)
   - Description: in `cmd/dbcli`: the completer and highlighter per `Backend`, `repl.Chain(saved, meta)`, the batch `Meta` hook (saved, then meta, then `unknown command`), `meta.Commands()` converted for completion, saved's `HelpLines` into meta's `ExtraHelp`.
   - Acceptance:
-    - [ ] `cli` tests: `dbcli -c '\dt'` prints the list; `dbcli -c '\n top 5'` runs the saved query with no extra line on stdout; `dbcli -c '\x'` fails with `not available in batch mode`; `dbcli -c '\foo'` fails with `unknown command`.
-    - [ ] `SPEC.md` v1 criterion 5 by a manual session on each platform: highlighting and completion for tables and columns on a cached schema.
+    - [x] `cli` tests: `dbcli -c '\dt'` prints the list; `dbcli -c '\n top 5'` runs the saved query with no extra line on stdout; `dbcli -c '\x'` fails with `not available in batch mode`; `dbcli -c '\foo'` fails with `unknown command`.
+    - [ ] (manual, open) `SPEC.md` v1 criterion 5 by a manual session on each platform: highlighting and completion for tables and columns on a cached schema.
   - Verification: `go build -o bin/dbcli ./cmd/dbcli && go test -tags cli ./cmd/dbcli/...` and the manual check.
   - Dependencies: T48, T50, T52, T54
   - Files: `cmd/dbcli/interactive.go`, `batch.go`, `cli_test.go`

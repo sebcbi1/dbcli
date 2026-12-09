@@ -209,3 +209,11 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **The safety pipeline test uses real SQLite with `execute` and `safety`.** Test imports are not direct imports, so `TestImports` stays green. The read-only case asserts that the error is `safety.ErrReadOnly` and that the confirmer is never asked. That proves the guard refused the statement before it reached the driver.
 - **The default-file test sets `XDG_CONFIG_HOME`, `HOME` and `AppData`**, and skips when `DefaultPath` still points outside the temp directory.
 - **There is no build tag.** SQLite runs in process, as the T54 verification line (`go test -race ./internal/saved/...`) expects.
+
+## T55: wiring the plug-ins
+
+- **Manual check skipped: `SPEC.md` v1 criterion 5** (highlighting and completion on a cached schema, in a real terminal on Linux, macOS and Windows). Like the T46 manual checks, it needs a person at each terminal. The automated side is covered: the completer and highlighter have their own tests, and `TestArgKinds` checks the conversion of meta's command table.
+- **Saved queries write to the config file dbcli loaded.** That is the `--config` path, else `DBCLI_CONFIG`, else the default path. `settings` now returns that path, so `DefaultPath` is never resolved twice.
+- **Completion offers meta's aliases** (`\list`, `\connect`, `\quit`, `\help`) as well as the main names. It does not offer saved-query commands (`\n`, `\ns`, `\nd`) or saved names, because the spec builds completion from `meta.Commands` only. Should completion offer `\n` and the saved names?
+- **Batch mode now invalidates the schema cache after DDL**, the same as the REPL. So `create table x; \dt` in one script lists `x`. The cache loads lazily, so a script with no `\dt` or `\d` never reads the catalog.
+- **Batch order is saved, then meta, then `unknown command`.** `\ns` and `\nd` in batch fail with `not available in batch mode` (from saved), and `\x` fails the same way (from meta).

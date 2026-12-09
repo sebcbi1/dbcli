@@ -194,7 +194,7 @@ func TestExitCodes(t *testing.T) {
 	if r := dbcli(t, "", nil, "--config", config, "local", "-c", "select 1; select nope"); r.code != 1 {
 		t.Errorf("failing statement: %+v", r)
 	}
-	if r := dbcli(t, "", nil, "--config", config, "local", "-c", `\dt`); r.code != 1 || !strings.Contains(r.stderr, `unknown command \dt`) {
+	if r := dbcli(t, "", nil, "--config", config, "local", "-c", `\foo`); r.code != 1 || !strings.Contains(r.stderr, `unknown command \foo`) {
 		t.Errorf("meta line: %+v", r)
 	}
 	// A profile from the environment, the positional argument from the config.
@@ -219,5 +219,30 @@ func TestOutputFile(t *testing.T) {
 	r = dbcli(t, "", nil, "--config", config, ":memory:", "-o", out, "-c", "select nope")
 	if b2, _ := os.ReadFile(out); r.code != 1 || !bytes.Equal(b, b2) {
 		t.Errorf("file changed after a failed statement: %q", b2)
+	}
+}
+
+func TestMetaAndSaved(t *testing.T) {
+	config, db := setup(t, "[named_queries]\ntop = \"select a from t order by a limit $1\"\n")
+	run := func(cmd string) result {
+		return dbcli(t, "", nil, "--config", config, db, "--format", "csv", "-c", cmd)
+	}
+	if r := dbcli(t, "", nil, "--config", config, db, "--create", "-c", "create table t (a int); insert into t values (1), (2), (3)"); r.code != 0 {
+		t.Fatalf("fixture: %+v", r)
+	}
+	if r := run(`\dt`); r.code != 0 || r.stdout != "Schema,Name,Type\nmain,t,table\n" {
+		t.Errorf(`\dt: %+v`, r)
+	}
+	if r := run(`\n top 2`); r.code != 0 || r.stdout != "a\n1\n2\n" {
+		t.Errorf(`\n top 2: %+v`, r)
+	}
+	if r := run(`\x`); r.code != 1 || !strings.Contains(r.stderr, "not available in batch mode") {
+		t.Errorf(`\x: %+v`, r)
+	}
+	if r := run(`\n nope`); r.code != 1 || r.stdout != "" {
+		t.Errorf(`\n nope: %+v`, r)
+	}
+	if r := run(`\ns x select 1`); r.code != 1 || !strings.Contains(r.stderr, "not available in batch mode") {
+		t.Errorf(`\ns: %+v`, r)
 	}
 }

@@ -88,7 +88,7 @@ func TestCtrlCKeepsSession(t *testing.T) {
 			res := make(chan result, 1)
 			go func() {
 				exit, err := repl.Run(context.Background(), s, repl.Deps{
-					Open:    openBackend(nil),
+					Open:    openBackend(nil, ""),
 					Theme:   theme,
 					Version: "test",
 					In:      in,

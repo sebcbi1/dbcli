@@ -17,9 +17,12 @@ import (
 	"github.com/sebcbi1/dbcli/internal/config"
 	"github.com/sebcbi1/dbcli/internal/connection"
 	"github.com/sebcbi1/dbcli/internal/execute"
+	"github.com/sebcbi1/dbcli/internal/meta"
 	"github.com/sebcbi1/dbcli/internal/noninteractive"
 	"github.com/sebcbi1/dbcli/internal/output"
 	"github.com/sebcbi1/dbcli/internal/safety"
+	"github.com/sebcbi1/dbcli/internal/saved"
+	"github.com/sebcbi1/dbcli/internal/schema"
 	"github.com/sebcbi1/dbcli/internal/sqllex"
 	"github.com/sebcbi1/dbcli/internal/tui"
 
@@ -62,7 +65,7 @@ func run(args []string) int {
 		return fail(exitUsage, errors.New("interactive mode needs a terminal; use -c or pipe a script"))
 	}
 
-	s, err := settings(o, stderr)
+	s, cfgPath, err := settings(o, stderr)
 	if err != nil {
 		return fail(exitUsage, err)
 	}
@@ -82,7 +85,7 @@ func run(args []string) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if repl {
-		return interactive(ctx, s, theme, stderr)
+		return interactive(ctx, s, cfgPath, theme, stderr)
 	}
 	var prompt connection.Prompter
 	if inTTY && outTTY {
@@ -109,11 +112,24 @@ func run(args []string) int {
 		opts.Styles = theme.Output()
 		opts.Width, _, _ = term.GetSize(os.Stdout.Fd())
 	}
+	cache := schema.NewCache(conn, nil)
+	defer cache.Close()
+	sv := saved.New(fileStore{cfgPath}, sqllex.DialectFor(s.Driver))
+	mb := newMeta(conn, cache).Batch(s, opts, stderr)
+	metaHook := func(ctx context.Context, line string, w io.Writer) (bool, string, error) {
+		if quit, sql, ok, err := sv.Batch(ctx, line, w, stderr); ok {
+			return quit, sql, err
+		}
+		if quit, sql, ok, err := mb(ctx, line, w); ok {
+			return quit, sql, err
+		}
+		return unknownMeta(ctx, line, w)
+	}
 	return noninteractive.Run(ctx,
 		noninteractive.Input{Command: o.command, HasCommand: o.hasCommand, Stdin: os.Stdin},
 		noninteractive.Deps{
-			Runner:  execute.New(conn, safety.New(s, ask), nil),
-			Meta:    unknownMeta,
+			Runner:  execute.New(conn, safety.New(s, ask), cache.Invalidate),
+			Meta:    metaHook,
 			Env:     sqllex.Env{Dialect: sqllex.DialectFor(s.Driver)},
 			Output:  opts,
 			Pager:   s.Pager,
@@ -125,7 +141,8 @@ func run(args []string) int {
 }
 
 // settings loads the config file and resolves the connection settings, printing its warnings.
-func settings(o options, stderr io.Writer) (config.Settings, error) {
+// path is the config file used, which saved queries write back to.
+func settings(o options, stderr io.Writer) (_ config.Settings, path string, _ error) {
 	path, explicit := o.configPath, o.configPath != ""
 	if !explicit {
 		if path = os.Getenv("DBCLI_CONFIG"); path != "" {
@@ -133,12 +150,12 @@ func settings(o options, stderr io.Writer) (config.Settings, error) {
 		} else if p, err := config.DefaultPath(); err == nil {
 			path = p
 		} else {
-			return config.Settings{}, err
+			return config.Settings{}, "", err
 		}
 	}
 	file, err := config.Load(path, explicit)
 	if err != nil {
-		return config.Settings{}, err
+		return config.Settings{}, "", err
 	}
 	for _, w := range file.Warnings {
 		fmt.Fprintf(stderr, "dbcli: warning: %s\n", w)
@@ -146,10 +163,31 @@ func settings(o options, stderr io.Writer) (config.Settings, error) {
 	if o.cfg.Password != nil {
 		fmt.Fprintln(stderr, "dbcli: warning: --password can leak through shell history and the process list")
 	}
-	return config.Resolve(file, o.cfg, os.Getenv)
+	st, err := config.Resolve(file, o.cfg, os.Getenv)
+	return st, path, err
 }
 
-// unknownMeta stands in for the meta-commands hook until T55.
+// fileStore is saved.Store on the config file dbcli loaded.
+type fileStore struct{ path string }
+
+func (f fileStore) Load() (map[string]string, error) {
+	return config.ReadTable(f.path, "named_queries")
+}
+func (f fileStore) Save(m map[string]string) (bool, error) {
+	return config.WriteTable(f.path, "named_queries", m)
+}
+
+// newMeta builds the backslash commands for one connection.
+func newMeta(conn *connection.Conn, cache *schema.Cache) *meta.Handler {
+	return meta.New(meta.Deps{
+		Driver:    conn.Driver.Name(),
+		Cache:     cache,
+		Databases: func(ctx context.Context) ([]string, error) { return schema.ListDatabases(ctx, conn) },
+		ExtraHelp: saved.HelpLines(),
+	})
+}
+
+// unknownMeta answers a backslash line neither saved nor meta knows.
 func unknownMeta(_ context.Context, line string, _ io.Writer) (bool, string, error) {
 	return false, "", fmt.Errorf("unknown command %s", strings.Fields(line)[0])
 }

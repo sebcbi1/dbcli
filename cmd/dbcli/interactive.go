@@ -11,12 +11,17 @@ import (
 	"sync"
 	"syscall"
 
+	"github.com/sebcbi1/dbcli/internal/completion"
 	"github.com/sebcbi1/dbcli/internal/config"
 	"github.com/sebcbi1/dbcli/internal/connection"
 	"github.com/sebcbi1/dbcli/internal/execute"
+	"github.com/sebcbi1/dbcli/internal/highlight"
+	"github.com/sebcbi1/dbcli/internal/meta"
 	"github.com/sebcbi1/dbcli/internal/repl"
 	"github.com/sebcbi1/dbcli/internal/safety"
+	"github.com/sebcbi1/dbcli/internal/saved"
 	"github.com/sebcbi1/dbcli/internal/schema"
+	"github.com/sebcbi1/dbcli/internal/sqllex"
 	"github.com/sebcbi1/dbcli/internal/tui"
 )
 
@@ -25,7 +30,7 @@ var version = "dev"
 
 // interactive runs the REPL: exit 3 when the first connection fails (the terminal is untouched),
 // 130 after a second Ctrl+C, SIGTERM, or SIGINT during that connection, 1 when the terminal program fails.
-func interactive(ctx context.Context, s config.Settings, theme tui.Theme, stderr io.Writer) int {
+func interactive(ctx context.Context, s config.Settings, cfgPath string, theme tui.Theme, stderr io.Writer) int {
 	hist, err := historyPath(s.HistoryFile)
 	if err != nil {
 		fmt.Fprintf(stderr, "dbcli: warning: history: %v\n", err)
@@ -34,7 +39,8 @@ func interactive(ctx context.Context, s config.Settings, theme tui.Theme, stderr
 	signal.Notify(term, syscall.SIGTERM)
 	defer signal.Stop(term)
 	exit, err := repl.Run(ctx, s, repl.Deps{
-		Open:        openBackend(tui.Prompter(theme)),
+		Open:        openBackend(tui.Prompter(theme), cfgPath),
+		Highlighter: highlight.New(theme, sqllex.DialectFor(s.Driver)),
 		Theme:       theme,
 		HistoryPath: hist,
 		Version:     version,
@@ -50,7 +56,7 @@ func interactive(ctx context.Context, s config.Settings, theme tui.Theme, stderr
 }
 
 // openBackend connects and builds everything that belongs to one connection.
-func openBackend(prompt connection.Prompter) func(context.Context, config.Settings, safety.Confirmer) (repl.Backend, error) {
+func openBackend(prompt connection.Prompter, cfgPath string) func(context.Context, config.Settings, safety.Confirmer) (repl.Backend, error) {
 	return func(ctx context.Context, s config.Settings, ask safety.Confirmer) (repl.Backend, error) {
 		conn, err := connection.Connect(ctx, s, prompt)
 		if err != nil {
@@ -61,8 +67,11 @@ func openBackend(prompt connection.Prompter) func(context.Context, config.Settin
 		var mu sync.Mutex
 		var loadErr error
 		cache := schema.NewCache(conn, func(err error) { mu.Lock(); loadErr = err; mu.Unlock() })
+		dia := sqllex.DialectFor(s.Driver)
 		return repl.Backend{
-			Runner: execute.New(conn, safety.New(s, ask), cache.Invalidate),
+			Runner:    execute.New(conn, safety.New(s, ask), cache.Invalidate),
+			Completer: completion.New(completion.Options{Dialect: dia, Snapshot: cache.Snapshot, Meta: metaCommands()}),
+			Meta:      repl.Chain(saved.New(fileStore{cfgPath}, dia), newMeta(conn, cache)),
 			Kick: func(ctx context.Context) error {
 				mu.Lock()
 				err := loadErr
@@ -80,6 +89,17 @@ func openBackend(prompt connection.Prompter) func(context.Context, config.Settin
 			},
 		}, nil
 	}
+}
+
+// metaCommands converts meta's table for completion; the ArgKind values match (TestArgKinds).
+func metaCommands() []completion.MetaCommand {
+	var out []completion.MetaCommand
+	for _, c := range meta.Commands() {
+		for _, n := range append([]string{c.Name}, c.Aliases...) {
+			out = append(out, completion.MetaCommand{Name: n, Arg: completion.ArgKind(c.Arg)})
+		}
+	}
+	return out
 }
 
 // historyPath maps history_file: "default" is the config directory's dbcli/history, "" none.
