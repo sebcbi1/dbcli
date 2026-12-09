@@ -69,6 +69,7 @@ func openBackend(prompt connection.Prompter, cfgPath string) func(context.Contex
 		cache := schema.NewCache(conn, func(err error) { mu.Lock(); loadErr = err; mu.Unlock() })
 		dia := sqllex.DialectFor(s.Driver)
 		sv := saved.New(fileStore{cfgPath}, dia)
+		sv.Names() // read the file now, so the first Tab in a name position does no I/O
 		return repl.Backend{
 			Runner:    execute.New(conn, safety.New(s, ask), cache.Invalidate),
 			Completer: completion.New(completion.Options{Dialect: dia, Snapshot: cache.Snapshot, Meta: metaCommands(), Saved: sv.Names}),

@@ -51,7 +51,7 @@ func (h *Handler) Names() []string {
 	if !loaded {
 		m, err := h.store.Load()
 		if err != nil {
-			return nil
+			m = nil // remembered as empty, so a broken file is not re-read on every Tab
 		}
 		h.remember(m)
 	}
@@ -120,16 +120,18 @@ func word(s string) (string, string) {
 }
 
 func (h *Handler) run(line string, out io.Writer, batch bool) (repl.MetaResult, bool, error) {
-	cmd, rest := word(line)
+	// One trailing `;` ends the line, as for meta commands (`\;` and `";"` keep it), except in
+	// \ns and \ns! whose text is SQL and keeps it.
+	trimmed := strings.TrimRight(line, " \t\r")
+	if t := strings.TrimSuffix(trimmed, ";"); !strings.HasSuffix(t, `\`) {
+		trimmed = t
+	}
+	cmd, rest := word(trimmed)
 	if _, ok := usages[cmd]; !ok {
 		return repl.MetaResult{}, false, nil
 	}
-	if cmd == `\n` {
-		// A trailing `;` ends the line as it does for meta commands; `\;` and `";"` keep it.
-		rest = strings.TrimRight(rest, " \t\r")
-		if t := strings.TrimSuffix(rest, ";"); !strings.HasSuffix(t, `\`) {
-			rest = t
-		}
+	if cmd == `\ns` || cmd == `\ns!` {
+		_, rest = word(line)
 	}
 	name, rest := word(rest)
 	if batch && (cmd != `\n` || name == "") {

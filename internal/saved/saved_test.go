@@ -86,6 +86,8 @@ func TestCommands(t *testing.T) {
 		{line: `\n nope`, err: "no saved query nope"},
 		{line: `\n top 5 6`, err: "query top takes 1 argument, got 2"},
 		{line: `\n top 5; `, sql: "SELECT * FROM t LIMIT 5", notice: "Running saved query top"},
+		{line: `\nd top;`, notice: "Deleted top", saves: 1},
+		{line: `\nd;`, err: `usage: \nd <name>`},
 		{line: `\n top;`, err: "query top takes 1 argument, got 0"},
 		{line: `\n top "5;"`, sql: "SELECT * FROM t LIMIT 5;", notice: "Running saved query top"},
 		{line: `\n top 5\;`, sql: "SELECT * FROM t LIMIT 5;", notice: "Running saved query top"},
@@ -142,8 +144,27 @@ func TestNames(t *testing.T) {
 	if got := h.Names(); !slices.Equal(got, []string{"b", "c"}) {
 		t.Errorf("after delete: %v", got)
 	}
-	if got := New(&fakeStore{loadErr: errors.New("bad")}, sqllex.Postgres).Names(); got != nil {
+	f = &fakeStore{loadErr: errors.New("bad")}
+	h = New(f, sqllex.Postgres)
+	h.Names()
+	f.loadErr, f.m = nil, map[string]string{"a": "SELECT 1"}
+	if got := h.Names(); len(got) != 0 { // a failed load is not retried on every Tab
 		t.Errorf("load error: %v", got)
+	}
+}
+
+// A trailing ; ends every command line but \ns and \ns!, whose text keeps it.
+func TestTrailingSemicolon(t *testing.T) {
+	f := &fakeStore{m: map[string]string{"a": "SELECT 1"}}
+	h := New(f, sqllex.Postgres)
+	if out, _, _, ok, err := run(t, h, `\n;`); !ok || err != nil || out != "a  SELECT 1\n" {
+		t.Errorf(`\n;: %q %v %v`, out, ok, err)
+	}
+	if _, _, _, _, err := run(t, h, `\ns b SELECT 2;`); err != nil || f.m["b"] != "SELECT 2;" {
+		t.Errorf(`\ns: %q %v`, f.m["b"], err)
+	}
+	if _, _, _, _, err := run(t, h, `\ns;`); err == nil || err.Error() != `usage: \ns <name> <query>` {
+		t.Errorf(`\ns;: %v`, err)
 	}
 }
 

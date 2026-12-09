@@ -114,7 +114,7 @@ All replacements are one column wide. The mapping is display only: the editor bu
 
 ### Size cap and performance
 
-- **Budget:** `Highlight` of a 10 KB buffer (about 2,000 tokens, mixed) takes under 5 ms on the CI runner, with a target under 1 ms on a developer machine, and runs in a bounded number of allocations apart from the `Tokenize` slice (the `strings.Builder` is pre-sized to `len(src) + len(src)/2`, then grown once at most).
+- **Budget:** `Highlight` of a 10 KB buffer (about 2,000 tokens, mixed) takes under 5 ms on the CI runner, with a target under 1 ms on a developer machine, and runs in a bounded number of allocations: tokens are streamed with `sqllex.Tokens`, never collected (the `strings.Builder` is pre-sized to `len(src) + len(src)/2`, then grown once at most).
 - **How:** one pass over `sqllex.Tokenize`; per-token work is a lookup in a six-entry table of prefix and suffix strings and a `Builder.WriteString`; no regexp, no lipgloss call, no `fmt`, no `[]rune` conversion. Control bytes are handled by `tui.ShowControls`, one byte-wise scan per token text.
 - **Cap:** a source longer than 256 KiB (`maxHighlight`) is returned through `tui.ShowControls` and unstyled, so a pasted 10 MB dump does not freeze every redraw. `// shortcut: no incremental or cached highlighting, the whole buffer is re-tokenized on every redraw and anything over 256 KiB is not coloured. Upgrade (cache by buffer hash, or highlight only the visible lines) if a user reports lag on large pastes.`
 
