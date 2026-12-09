@@ -493,7 +493,10 @@ func (m model) view() tea.View {
 
 	rows = append(head, rows...)
 	row += len(head)
-	pop := m.popupRows(pw)
+	// The popup starts under the word being replaced, shifted like the input row.
+	start := min(m.pop.c.Start, len(m.ed.buf))
+	wordCol := pw + column(m.ed.buf[strings.LastIndex(m.ed.buf[:start], "\n")+1:start]) - off
+	pop := m.popupRows(wordCol)
 	top := 0
 	if m.height > 0 && len(rows)+len(pop) > m.height {
 		visible := max(1, m.height-len(pop))
@@ -505,17 +508,24 @@ func (m model) view() tea.View {
 	return v
 }
 
-// popupRows draws at most 8 items below the input, labels padded by display width.
-func (m model) popupRows(indent int) []string {
+// popupRows draws at most 8 items below the input, labels padded by display width. The
+// item text starts at column col (the replaced word's column), moved left when the popup
+// would run past the terminal's right edge.
+func (m model) popupRows(col int) []string {
 	if !m.pop.open {
 		return nil
 	}
 	items := m.pop.c.Items
 	first := max(0, m.pop.sel-popupRows+1)
 	items = items[first:min(len(items), first+popupRows)]
-	w := 0
+	w, dw := 0, 0
 	for _, it := range items {
 		w = max(w, lipgloss.Width(output.EscapeText(it.Text)))
+		dw = max(dw, lipgloss.Width(output.EscapeText(it.Detail)))
+	}
+	indent := max(0, col-1) // the row starts with a space, so the text lands on col
+	if m.width > 0 {
+		indent = max(0, min(indent, m.width-(w+dw+5)))
 	}
 	rows := make([]string, len(items))
 	pad := strings.Repeat(" ", indent)

@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/sebcbi1/dbcli/internal/config"
@@ -466,6 +467,22 @@ func TestViewWindow(t *testing.T) {
 	}
 }
 
+// The popup's item text starts at the column of the word being replaced, and moves left to fit.
+func TestPopupAlignsWithWord(t *testing.T) {
+	h := newHarness(t, config.Settings{Prompt: "> "}, Backend{Completer: words{{"active", "col"}, {"admin", "t"}}})
+	h.send(tea.PasteMsg{Content: "select * from t where a"})
+	h.keys("tab")
+	rows := strings.Split(ansi.Strip(h.m.View().Content), "\n")
+	if len(rows) != 3 || !strings.HasPrefix(rows[1], strings.Repeat(" ", 24)+"active") {
+		t.Fatalf("popup not under the word: %q", rows)
+	}
+	h.send(tea.WindowSizeMsg{Width: 30, Height: 24})
+	rows = strings.Split(ansi.Strip(h.m.View().Content), "\n")
+	if w := lipgloss.Width(rows[1]); w > 30 {
+		t.Fatalf("popup wider than the terminal: %d %q", w, rows[1])
+	}
+}
+
 func TestPopupView(t *testing.T) {
 	many := words{{"a\nb", "\x1bx"}, {"表格", "table"}, {"abc", "t"}}
 	for i := range 10 {
@@ -477,14 +494,14 @@ func TestPopupView(t *testing.T) {
 	if len(rows) != 1+popupRows {
 		t.Fatalf("rows %q", rows)
 	}
-	if rows[1] != `   a\nb  \x1bx ` || rows[2] != "   表格  table " || rows[3] != "   abc   t " {
+	if rows[1] != `  a\nb  \x1bx ` || rows[2] != "  表格  table " || rows[3] != "  abc   t " {
 		t.Fatalf("escaped or padded rows: %q", rows[1:3])
 	}
 	for range 10 {
 		h.keys("tab")
 	}
 	rows = strings.Split(ansi.Strip(h.m.View().Content), "\n")
-	if !strings.HasPrefix(rows[len(rows)-1], "   z6") {
+	if !strings.HasPrefix(rows[len(rows)-1], "  z6") {
 		t.Fatalf("selection scrolled: %q", rows)
 	}
 	for range 4 { // wrap from z9 to the first item
