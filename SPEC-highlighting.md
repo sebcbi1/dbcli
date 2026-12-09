@@ -220,6 +220,16 @@ Tests use a fake theme with distinct readable escapes (for example `<k>`..`</k>`
    - A lone `\g` line is a meta statement for the splitter, so it takes `Header`.
    - `select 1\G` is not a meta statement and stays plain.
 
+## Benchmark results (T50, 2026-12-09)
+
+`BenchmarkHighlight10KB` (monokai, PostgreSQL, mixed statements, strings, comments and `\dt` lines) runs at **0.48 ms/op** on an AMD Ryzen 7 8745H, so the 5 ms gate passes with a wide margin. It costs 613 KB and about 5,300 allocations per call.
+
+- Most of that comes from `sqllex.Tokenize`. It runs once per gap between meta lines, as specified, and the sample has a meta line every 4 lines.
+- The rest is the splitter pass and the builder growing.
+- The "bounded allocations" target is therefore met only per gap, not per call. `// shortcut: one Tokenize slice per gap and the splitter's per-statement copies; upgrade by tokenizing once and skipping meta ranges if profiles show GC pressure while typing.`
+- `TestHighlightSpeed` enforces the gate, with 3x slack when `CI` is set. It is skipped under `-race` and `-short`.
+- `FuzzHighlight` ran for 60 s clean.
+
 ## Decisions
 
 - **REPL input only in v1.** No second consumer.

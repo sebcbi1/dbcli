@@ -161,3 +161,9 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **A lone `\g` line takes the `Header` role.** The spec's test list says `\g` stays unstyled, but the splitter (the single source of the meta rule) marks it as a meta statement. I followed the splitter. `select 1\G` stays plain as specified.
 - **The tests use hand-made markers (`<k>`..`</k>`)** set directly in the role table, not lipgloss styles with a forced profile. lipgloss cannot emit readable markers. The probe path is tested separately with the real `monokai` and `none` themes and with a bold-only style.
 - **Multi-byte keywords and names are fine.** The `clean` fast path skips the `ShowControls` copy for clean tokens, so a clean token costs no allocation.
+
+## T50: highlighter fuzz and benchmark
+
+- **10 KB highlights in 0.48 ms**, under the 5 ms gate. It still makes about 5,300 allocations per call, mostly one `Tokenize` slice per gap between meta lines, as the spec designs it. Is a single-tokenize rewrite worth it, or is this fine?
+- **The timing gate is skipped under `-race` and `-short`.** It allows 3x slack when the `CI` environment variable is set. There is no CI yet.
+- **The fuzz target skips sources that contain the test's own markers (`<k>`).** Those are a false alarm of the stripping helper, not a bug.

@@ -511,7 +511,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T25, T28, T41, T42
   - Files: `internal/highlight/highlight.go`, `meta.go`, `highlight_test.go`, `SPEC-highlighting.md`
 
-- [ ] **T50: Highlighter fuzz, cap and benchmark** (S)
+- [x] **T50: Highlighter fuzz, cap and benchmark** (S)
   - Acceptance: Success 8 (10 KB under 5 ms in CI; over 256 KiB returns unstyled), 9 (`FuzzHighlight` 60 s, 85% coverage).
   - Verification: `go test -run xxx -fuzz FuzzHighlight -fuzztime 60s ./internal/highlight/ && go test -bench . ./internal/highlight/`
   - Dependencies: T49
