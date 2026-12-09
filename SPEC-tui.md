@@ -147,6 +147,7 @@ func UseViewer(pager, rendered string, w, h int) bool
 (T31: `View` takes no theme: the grid is already styled, and the viewer draws nothing of its own.)
 
 - A `viewport` over the rendered grid with `SoftWrap = false`. Up and down, `j`/`k`, `pgup`/`pgdn`, `space`/`b`, `g`/`G` scroll. Left and right, `h`/`l`, scroll horizontally.
+- The viewer draws the visible lines itself, from a cache of lines already cut to the current columns; the cache is reset when the horizontal offset or the width changes (added 2026-12-09). The viewport's own `View` cuts every visible line again on each key, and a cut measures a line from its start, so with wide rows a held Down queued keys and `q` waited seconds behind them.
 - `q` or Esc quits. Bubble Tea restores the terminal, including after a panic.
 
 ## REPL session (specified in `SPEC-repl.md`)

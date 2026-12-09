@@ -3,6 +3,7 @@ package tui
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,7 +12,7 @@ import (
 	"github.com/sebcbi1/dbcli/internal/output"
 )
 
-func grid(t *testing.T, rows int, word string, o output.Options) string {
+func grid(t testing.TB, rows int, word string, o output.Options) string {
 	t.Helper()
 	tb := output.Table{Columns: []string{"id", "word"}}
 	for i := range rows {
@@ -72,6 +73,17 @@ func TestViewerModel(t *testing.T) {
 	m, _ = drive(m, tea.KeyPressMsg{Code: tea.KeyPgDown})
 	if vm().vp.YOffset() == 0 {
 		t.Error("pgdn must move the offset")
+	}
+	// The cached cut draws what the viewport would, without its padding.
+	for range 2 { // the second View reads the cache
+		got := strings.Split(m.View().Content, "\n")
+		want := strings.Split(vm().vp.View(), "\n")
+		for i := range want {
+			want[i] = strings.TrimRight(want[i], " ")
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("view %q, want %q", got, want)
+		}
 	}
 	m, _ = drive(m, typed("G")...)
 	if !vm().vp.AtBottom() {

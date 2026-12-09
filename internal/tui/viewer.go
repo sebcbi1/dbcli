@@ -6,6 +6,7 @@ import (
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // UseViewer reports whether a rendered result opens the viewer on a w×h
@@ -27,13 +28,27 @@ func UseViewer(pager, rendered string, w, h int) bool {
 	return false
 }
 
-type viewerModel struct{ vp viewport.Model }
+// viewerModel keeps the viewport for its offsets and keys, but draws the lines itself:
+// the viewport cuts every visible line again on each key, and a cut measures the line
+// from its start, so holding Down over wide rows queued keys and q waited behind them.
+type viewerModel struct {
+	vp    viewport.Model
+	lines []string
+	cut   *cutCache
+}
+
+// cutCache holds lines already cut to the columns [x, x+w).
+type cutCache struct {
+	x, w  int
+	lines map[int]string
+}
 
 func newViewer(rendered string) viewerModel {
 	vp := viewport.New()
 	vp.SoftWrap = false
-	vp.SetContent(strings.TrimSuffix(rendered, "\n"))
-	return viewerModel{vp}
+	text := strings.TrimSuffix(rendered, "\n")
+	vp.SetContent(text)
+	return viewerModel{vp: vp, lines: strings.Split(text, "\n"), cut: &cutCache{}}
 }
 
 func (m viewerModel) Init() tea.Cmd { return nil }
@@ -62,7 +77,20 @@ func (m viewerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m viewerModel) View() tea.View {
-	v := tea.NewView(m.vp.View())
+	x, w, y, h := m.vp.XOffset(), m.vp.Width(), m.vp.YOffset(), m.vp.Height()
+	if c := m.cut; c.lines == nil || c.x != x || c.w != w {
+		*c = cutCache{x: x, w: w, lines: map[int]string{}}
+	}
+	var rows []string
+	for i := y; i < min(len(m.lines), y+h) && w > 0; i++ {
+		s, ok := m.cut.lines[i]
+		if !ok {
+			s = ansi.Cut(m.lines[i], x, x+w)
+			m.cut.lines[i] = s
+		}
+		rows = append(rows, s)
+	}
+	v := tea.NewView(strings.Join(rows, "\n"))
 	v.AltScreen = true
 	return v
 }
