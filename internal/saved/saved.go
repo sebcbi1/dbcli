@@ -72,7 +72,7 @@ func (h *Handler) remember(m map[string]string) {
 	h.mu.Unlock()
 }
 
-const backupNotice = "Backed up config.toml to config.toml.bak (comments in the file are not kept)"
+const backupNotice = "Backed up config.toml to config.toml.bak"
 
 var usages = map[string]string{
 	`\n`:   `\n [name [args]]`,

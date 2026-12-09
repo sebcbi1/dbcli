@@ -5,8 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"sync"
 
 	"github.com/BurntSushi/toml"
@@ -65,8 +68,10 @@ func ReadTable(path, table string) (map[string]string, error) {
 	return out, nil
 }
 
-// WriteTable replaces [table] with m and rewrites the file, which drops its
-// comments. The first write of a process copies the file to path+".bak" first;
+// WriteTable replaces [table] with m. Only that table's text is rewritten, so
+// comments elsewhere survive; when that splice would not decode to the same
+// values (a dotted or quoted table name, say), the whole file is re-encoded,
+// which drops its comments. The first write of a process copies the file to path+".bak" first;
 // backedUp reports that this call made it.
 func WriteTable(path, table string, m map[string]string) (backedUp bool, err error) {
 	backupMu.Lock()
@@ -108,13 +113,17 @@ func WriteTable(path, table string, m map[string]string) (backedUp bool, err err
 		return false, fmt.Errorf("config file %s: %w", path, err)
 	}
 	backedUpPaths[path] = true
+	out := buf.Bytes()
+	if s, ok := splice(old, table, m, all); ok {
+		out = s
+	}
 
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".config-*.toml")
 	if err != nil {
 		return backedUp, fmt.Errorf("config file %s: %w", path, err)
 	}
 	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(buf.Bytes()); err != nil {
+	if _, err := tmp.Write(out); err != nil {
 		tmp.Close()
 		return backedUp, fmt.Errorf("config file %s: %w", path, err)
 	}
@@ -128,4 +137,72 @@ func WriteTable(path, table string, m map[string]string) (backedUp bool, err err
 		return backedUp, fmt.Errorf("config file %s: %w", path, err)
 	}
 	return backedUp, nil
+}
+
+// splice replaces the [table] section of old with m, or appends it, keeping
+// every other line. The comment and blank lines just above the next header stay
+// with that header. ok is false when the result does not decode to want.
+func splice(old []byte, table string, m map[string]string, want map[string]any) ([]byte, bool) {
+	var tb bytes.Buffer
+	enc := toml.NewEncoder(&tb)
+	enc.Indent = ""
+	if err := enc.Encode(map[string]any{table: m}); err != nil {
+		return nil, false
+	}
+	lines := strings.SplitAfter(string(old), "\n")
+	start, end := -1, len(lines)
+	for i, l := range lines {
+		h := strings.TrimSpace(l)
+		if start < 0 {
+			if h == "["+table+"]" {
+				start = i
+			}
+		} else if strings.HasPrefix(h, "[") {
+			end = i
+			break
+		}
+	}
+	var out string
+	if start < 0 {
+		out = string(old)
+		if out != "" && !strings.HasSuffix(out, "\n") {
+			out += "\n"
+		}
+		if out != "" {
+			out += "\n"
+		}
+		out += tb.String()
+	} else {
+		keep := end
+		for keep > start+1 && (strings.TrimSpace(lines[keep-1]) == "" || strings.HasPrefix(strings.TrimSpace(lines[keep-1]), "#")) {
+			keep--
+		}
+		tail := strings.Join(lines[keep:], "")
+		if tail != "" && !strings.HasPrefix(tail, "\n") {
+			tail = "\n" + tail
+		}
+		out = strings.Join(lines[:start], "") + tb.String() + tail
+	}
+	got := map[string]any{}
+	if _, err := toml.Decode(out, &got); err != nil {
+		return nil, false
+	}
+	gt, _ := got[table].(map[string]any)
+	if len(gt) != len(m) {
+		return nil, false
+	}
+	for k, v := range m {
+		if gt[k] != v {
+			return nil, false
+		}
+	}
+	rest := func(a map[string]any) map[string]any {
+		c := maps.Clone(a)
+		delete(c, table)
+		return c
+	}
+	if !reflect.DeepEqual(rest(got), rest(want)) {
+		return nil, false
+	}
+	return []byte(out), true
 }

@@ -145,7 +145,7 @@ Read as a **fallback only**, and only for the matching driver, so an ambient `PG
 
 ## Behavior and errors
 
-- Missing **default** config file: use defaults, no error. Missing file given via `--config`/`DBCLI_CONFIG`: error naming the path.
+- Missing **default** config file: use defaults, no error. On that launch `WriteDefault` writes the documented template (`internal/config/default.toml`: every key commented out at its default, with example profiles) to the default path, 0600 in a 0700 directory, never over an existing file, and prints `dbcli: wrote a default config file to <path>` to stderr. A write failure is ignored. A `--config`/`DBCLI_CONFIG` path is never created. A test checks that the template, with every `[main]` key uncommented, resolves to the built-in defaults and names every key (added 2026-12-09). Missing file given via `--config`/`DBCLI_CONFIG`: error naming the path.
 - Invalid value (wrong type, unknown `output_format`, non-numeric port): error naming the key, section and file path. TOML syntax errors are reported with the parser's line and column.
 - Unknown key: warning, not an error, so a newer config file still works with an older binary.
 - Unknown profile: error listing the known profiles.
@@ -156,9 +156,9 @@ Read as a **fallback only**, and only for the matching driver, so an ambient `PG
   ```
   - `ReadTable`: a missing default file reads as empty; a non-string value is an error naming the file, table and key.
   - `WriteTable` creates a missing default file and its directory (0600 / 0700) and makes no `.bak` then. A missing `--config` path is an error and is never created. A file without owner write permission is refused (`config file <path> is read-only`) and left as it is, even when its directory is writable.
-  - TOML encoders do not keep comments or original key order, so a write regenerates the file.
+  - Only the written table's text is replaced (or appended), so comments and key order elsewhere survive; comment and blank lines just above the next header stay with it. If that splice would not decode to the same values (a dotted or quoted table name), the whole file is re-encoded, and TOML encoders do not keep comments or key order (amended 2026-12-09, for the documented default file).
   - The `.bak` (`config.toml.bak`) is made on the first write of each process and overwrites an older `.bak`. `backedUp` is true only when this call made it; the caller prints the one-line notice (as `Notice`, `SPEC-repl.md`).
-  - Values in other tables are unchanged after a write. Comments are not.
+  - Values in other tables are unchanged after a write, and so are comments outside the written table, except in the re-encode case.
 
 ## Commands
 

@@ -1,0 +1,70 @@
+# dbcli configuration. Written on first launch; edit freely.
+# Every key below is commented out and shows its default value.
+# Uncomment a line to change it. Precedence, highest first:
+# flags > URL or file argument > DBCLI_* environment > [profile.<name>] > [main].
+
+[main]
+# Profile used when no profile, URL or file is given on the command line.
+# default_profile = "local"
+
+# --- Interactive session ---
+# REPL prompt. Escapes: \u user, \h host, \H full host, \d database, \p port,
+# \t transaction state, \i server process id, \# '#' for a superuser else '>', \n newline.
+# prompt = '\u@\h:\d\t> '
+# smart_completion = true    # complete keywords, tables and columns from the schema
+# multi_line = false         # true: Enter adds a line until the statement ends with ';'
+# history_file = "default"   # "default" = <config dir>/dbcli/history
+# timing = true              # print how long each statement took
+
+# --- Results ---
+# output_format = "fancy_grid"  # fancy_grid | table | csv | json | vertical
+# pager = "viewer"              # viewer (built-in, scrollable) | "off" | a command such as "less -SRXF"
+# theme = "auto"                # auto | dark | light | none | a syntax style name such as "monokai"
+# null_string = "<null>"        # how NULL is shown in table and vertical output
+# auto_expand = false           # switch a table wider than the terminal to vertical
+# row_limit = 1000              # interactive sessions only; 0 = no limit
+# max_cell_width = 128          # cut a longer text value in table output and end it with "⋯"; 0 = never
+
+# --- Safety ---
+# read_only = false             # true in [main] or any profile wins over every false
+# confirm_destructive = true    # ask before DROP, TRUNCATE, and DELETE or UPDATE without WHERE
+
+# --- Connection ---
+# connect_timeout = 10          # seconds
+# create = false                # sqlite: create a missing database file (also --create)
+
+# A profile holds the connection keys and may override any key above.
+# Use it with: dbcli local
+#
+# [profile.local]
+# driver = "postgres"           # postgres | mysql | sqlite
+# host = "localhost"
+# port = 5432
+# user = "me"
+# database = "app"
+# password = "secret"           # optional; leave it out to be asked
+# ssl_mode = "prefer"           # disable | allow | prefer | require | verify-ca | verify-full
+# ssl_ca = "/path/ca.pem"
+# ssl_cert = "/path/client.pem"
+# ssl_key = "/path/client.key"
+# read_only = true
+#
+# Through an SSH tunnel:
+# [profile.prod-ssh]
+# driver = "mysql"
+# host = "db.internal"
+# user = "ro"
+# database = "shop"
+# ssh_host = "bastion.example.com"
+# ssh_port = 22
+# ssh_user = "me"
+# ssh_key = "~/.ssh/id_ed25519"
+#
+# SQLite:
+# [profile.notes]
+# driver = "sqlite"
+# database = "/path/notes.db"
+
+# Saved queries (\ns name query, \n name). dbcli writes this table itself.
+# [named_queries]
+# top = "select * from t limit 10"

@@ -161,6 +161,10 @@ func settings(o options, stderr io.Writer) (_ config.Settings, path string, _ er
 			explicit = true
 		} else if p, err := config.DefaultPath(); err == nil {
 			path = p
+			// First launch: leave a documented file to edit. Failing to write it is not an error.
+			if ok, _ := config.WriteDefault(path); ok {
+				fmt.Fprintf(stderr, "dbcli: wrote a default config file to %s\n", path)
+			}
 		} else {
 			return config.Settings{}, "", err
 		}

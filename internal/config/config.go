@@ -3,6 +3,7 @@
 package config
 
 import (
+	_ "embed"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -85,6 +86,31 @@ func DefaultPath() (string, error) {
 		return "", fmt.Errorf("config directory: %w", err)
 	}
 	return filepath.Join(dir, "dbcli", "config.toml"), nil
+}
+
+//go:embed default.toml
+var defaultFile []byte
+
+// WriteDefault creates path with the documented template (every key commented
+// out at its default), 0600 in a 0700 directory. An existing file is left alone
+// and gives created == false.
+func WriteDefault(path string) (created bool, err error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return false, err
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if errors.Is(err, fs.ErrExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if _, err := f.Write(defaultFile); err != nil {
+		f.Close()
+		os.Remove(path)
+		return false, err
+	}
+	return true, f.Close()
 }
 
 // Load reads the file at path. explicit is true when the path came from

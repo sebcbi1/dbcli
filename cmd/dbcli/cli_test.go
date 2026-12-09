@@ -249,3 +249,34 @@ func TestMetaAndSaved(t *testing.T) {
 		t.Errorf(`\ns: %+v`, r)
 	}
 }
+
+func TestFirstLaunchWritesDefaultConfig(t *testing.T) {
+	run := func(env []string) string {
+		cmd := command(t, "", nil, "-c", "select 1", ":memory:")
+		if env != nil {
+			cmd.Env = env
+		}
+		var errb bytes.Buffer
+		cmd.Stderr = &errb
+		if err := cmd.Run(); err != nil {
+			t.Fatalf("run: %v %s", err, &errb)
+		}
+		return errb.String()
+	}
+	first := command(t, "", nil).Env
+	msg := run(first)
+	path, ok := strings.CutPrefix(strings.TrimSpace(msg), "dbcli: wrote a default config file to ")
+	if !ok {
+		t.Fatalf("stderr %q", msg)
+	}
+	if b, err := os.ReadFile(path); err != nil || !bytes.Contains(b, []byte("# max_cell_width = 128")) {
+		t.Fatalf("file %s: %v", path, err)
+	}
+	if again := run(first); again != "" {
+		t.Fatalf("second launch: %q", again)
+	}
+	cfg, _ := setup(t, "")
+	if out := run(append(command(t, "", nil).Env, "DBCLI_CONFIG="+cfg)); out != "" {
+		t.Fatalf("an explicit config must not write the default one: %q", out)
+	}
+}
