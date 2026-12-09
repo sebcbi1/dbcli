@@ -88,6 +88,25 @@ func TestWriteTableMissingExplicitPath(t *testing.T) {
 	}
 }
 
+func TestWriteTableRefusesReadOnlyFile(t *testing.T) {
+	resetBackups()
+	p := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(p, []byte("[main]\npager = \"less\"\n"), 0o400); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(p, 0o600)
+	_, err := WriteTable(p, "named_queries", map[string]string{"q": "x"})
+	if err == nil || err.Error() != "config file "+p+" is read-only" {
+		t.Fatalf("got %v", err)
+	}
+	if _, err := os.Stat(p + ".bak"); !os.IsNotExist(err) {
+		t.Error("backup written for a refused save")
+	}
+	if b, _ := os.ReadFile(p); string(b) != "[main]\npager = \"less\"\n" {
+		t.Errorf("file changed: %q", b)
+	}
+}
+
 func TestWriteTableBackupAndOtherTables(t *testing.T) {
 	resetBackups()
 	orig := "# my comment\n[main]\ntiming = false\nrow_limit = 50\n\n[profile.local]\ndriver = \"postgres\"\nport = 5432\nread_only = true\n\n[named_queries]\nold = \"select 0\"\n"

@@ -154,7 +154,7 @@ Read as a **fallback only**, and only for the matching driver, so an ambient `PG
   func WriteTable(path, table string, m map[string]string) (backedUp bool, err error)
   ```
   - `ReadTable`: a missing default file reads as empty; a non-string value is an error naming the file, table and key.
-  - `WriteTable` creates a missing default file and its directory (0600 / 0700) and makes no `.bak` then. A missing `--config` path is an error and is never created.
+  - `WriteTable` creates a missing default file and its directory (0600 / 0700) and makes no `.bak` then. A missing `--config` path is an error and is never created. A file without owner write permission is refused (`config file <path> is read-only`) and left as it is, even when its directory is writable.
   - TOML encoders do not keep comments or original key order, so a write regenerates the file.
   - The `.bak` (`config.toml.bak`) is made on the first write of each process and overwrites an older `.bak`. `backedUp` is true only when this call made it; the caller prints the one-line notice (as `Notice`, `SPEC-repl.md`).
   - Values in other tables are unchanged after a write. Comments are not.

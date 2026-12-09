@@ -78,11 +78,24 @@ func TestConfigFile(t *testing.T) {
 		t.Errorf("read back: %q %v", sql, err)
 	}
 
+	// A read-only file in a writable directory: refused, the file as it was.
+	if os.Geteuid() != 0 {
+		was, _ := os.ReadFile(path)
+		os.Chmod(path, 0o400)
+		_, _, _, _, err := run(t, h, `\ns four SELECT 4`)
+		if err == nil || err.Error() != "config file "+path+" is read-only" {
+			t.Errorf("read-only file: %v", err)
+		}
+		if now, _ := os.ReadFile(path); !bytes.Equal(now, was) {
+			t.Error("read-only file changed")
+		}
+		os.Chmod(path, 0o600)
+	}
+
 	// A directory that cannot be written: an error naming the path, the file as it was.
 	if runtime.GOOS != "windows" && os.Geteuid() != 0 {
 		was, _ := os.ReadFile(path)
 		dir := filepath.Dir(path)
-		os.Chmod(path, 0o400)
 		os.Chmod(dir, 0o500)
 		defer os.Chmod(dir, 0o700)
 		_, _, _, _, err := run(t, h, `\ns three SELECT 3`)

@@ -90,6 +90,10 @@ func WriteTable(path, table string, m map[string]string) (backedUp bool, err err
 		if st, err := os.Stat(path); err == nil {
 			mode = st.Mode().Perm()
 		}
+		// The rename below would replace a read-only file in a writable directory.
+		if mode&0o200 == 0 {
+			return false, fmt.Errorf("config file %s is read-only", path)
+		}
 		if !backedUpPaths[path] {
 			if err := os.WriteFile(path+".bak", old, mode); err != nil {
 				return false, fmt.Errorf("backup %s.bak: %w", path, err)
