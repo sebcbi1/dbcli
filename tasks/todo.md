@@ -665,6 +665,14 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Verification: `go test ./... && go test -tags cli ./cmd/dbcli/...`
   - Files: `cmd/dbcli/preview.go`, `flags.go`, `batch.go`, tests, the specs, `internal/skill/content/references/cli.md`, `README.md`, `CHANGELOG.md`
 
+## Phase 12d: vi mode (asked 2026-12-09)
+
+- [x] **T68: `vi` editing mode** (M)
+  - Description: config key `vi` (bool, default false, `[main]` and profiles; pgcli's name) makes the REPL editor modal: insert mode first, Esc for normal mode, a small vi command set with counts, operators, one register and undo, cursor shape as the mode indicator. New `internal/repl/vi.go`, wired in `model.key`; `config.Section.Vi`, `Settings.Vi`, template line.
+  - Acceptance: `vi_test.go` covers every command in `SPEC-repl.md` "Vi mode", Enter/Ctrl+C/Ctrl+D in normal mode, the popup, `alt+key` replay, history at the edges and the cursor shape; with `vi = false` nothing changes; the template, `SPEC-config.md`, `SPEC-repl.md`, `README.md`, `CHANGELOG.md` and the skill's `config.md` name the key.
+  - Verification: `go test ./... && go test -tags cli ./cmd/dbcli/...`
+  - Files: `internal/repl/vi.go`, `model.go`, `submit.go`, `vi_test.go`, `internal/config/{config.go,resolve.go,default.toml}`, the specs, `README.md`, `CHANGELOG.md`, `internal/skill/content/references/config.md`
+
 ### Checkpoint 16: skill done
 - [ ] All eight `SPEC-skill.md` criteria pass; the keep-it-true tests fail when a flag, config key, meta command or exit code is added without the skill following.
 - [ ] Review with the user before T56.

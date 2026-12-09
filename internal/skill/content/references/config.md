@@ -57,6 +57,7 @@ Precedence, highest first: flags, the positional argument, `DBCLI_*`, the profil
 | `prompt` | `\u@\h:\d\t> ` | interactive prompt |
 | `smart_completion` | true | interactive completion |
 | `multi_line` | false | interactive input |
+| `vi` | false | interactive input: edit the line with vi keys (starts in insert mode, Esc for normal mode); for people, not agents |
 | `history_file` | `default` | interactive history |
 | `confirm_destructive` | true | ask before `DROP`, `TRUNCATE`, and `DELETE` or `UPDATE` without `WHERE`; in a script the answer is `--yes` |
 | `default_profile` | | see above |

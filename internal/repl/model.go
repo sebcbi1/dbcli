@@ -30,6 +30,7 @@ func (p popup) selected() bool { return p.open && p.sel >= 0 }
 
 type model struct {
 	ed       editor
+	vi       viState // used only when Settings.Vi
 	pop      popup
 	hist     history
 	histErr  bool // a history write failed and was reported
@@ -157,6 +158,9 @@ func (m *model) key(k tea.KeyPressMsg) tea.Cmd {
 	key := k.String()
 	again := m.ctrlC && key == "ctrl+c"
 	m.ctrlC = key == "ctrl+c"
+	if m.sess.Settings.Vi && m.viKey(k) {
+		return nil
+	}
 	switch key {
 	case "enter":
 		if m.pop.selected() {
@@ -516,6 +520,12 @@ func (m model) view() tea.View {
 	}
 	v := tea.NewView(strings.Join(append(rows, pop...), "\n"))
 	v.Cursor = tea.NewCursor(pw+col-off, row-top)
+	if m.sess.Settings.Vi { // the cursor shows the mode: a block in normal mode, a bar in insert mode
+		v.Cursor.Shape = tea.CursorBar
+		if m.vi.normal {
+			v.Cursor.Shape = tea.CursorBlock
+		}
+	}
 	return v
 }
 

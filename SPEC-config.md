@@ -27,6 +27,7 @@ Location: `os.UserConfigDir()/dbcli/config.toml`. Override with `--config <path>
 [main]
 smart_completion = true
 multi_line = false
+vi = false                    # true: edit the input line with vi keys; starts in insert mode, Esc for normal mode (SPEC-repl.md)
 prompt = "\\u@\\h:\\d\\t> "   # REPL prompt, escapes in SPEC-repl.md
 pager = "viewer"              # viewer (default on a terminal) | "off" | a command such as "less -SRXF"
 output_format = "fancy_grid"  # fancy_grid | table | csv | json | vertical
@@ -73,7 +74,7 @@ top = "select * from t limit 10"
 - Comments use `#` only, which is the TOML form.
 - Booleans are TOML booleans: `true` or `false`, lowercase. A quoted `"true"` is a type error that names the key.
 - Strings are quoted. Integers (`port`, `row_limit`, `ssh_port`) are unquoted.
-- Key names follow pgcli/mycli/litecli where one exists. Keys needed by later modules (e.g. `vi`) are added in that module's spec, which amends this table. `prompt` (string, default `\u@\h:\d\t> `, `[main]` and profiles, no flag or env var) is in the table above for `SPEC-repl.md`. `row_limit` applies to interactive sessions only. `max_cell_width` (integer columns, default 128, 0 = no cut, negative is an error; `[main]` and profiles, no flag or env var) is read by `SPEC-output.md`.
+- Key names follow pgcli/mycli/litecli where one exists. Keys needed by later modules are added in that module's spec, which amends this table. `vi` (bool, default false, `[main]` and profiles, no flag or env var; added 2026-12-09) is read by `SPEC-repl.md` ("Vi mode"). `prompt` (string, default `\u@\h:\d\t> `, `[main]` and profiles, no flag or env var) is in the table above for `SPEC-repl.md`. `row_limit` applies to interactive sessions only. `max_cell_width` (integer columns, default 128, 0 = no cut, negative is an error; `[main]` and profiles, no flag or env var) is read by `SPEC-output.md`.
 
 ### The `Settings` fields
 

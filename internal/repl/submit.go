@@ -41,6 +41,7 @@ func (m *model) submit(src string) tea.Cmd {
 	echo := m.echo(src)
 	save := m.hist.add(src, m.env.Dialect)
 	m.ed.set("")
+	m.vi.reset()
 	m.pop.open = false
 	if isExit(src) {
 		m.quitting = true

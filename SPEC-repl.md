@@ -155,6 +155,29 @@ A buffer of lines of runes with a cursor `(row, col)`. A line wider than the ter
 
 So with `multi_line = false` (default) Enter submits a line with no terminator, and a pasted block is submitted when Enter is pressed once. A blank buffer on Enter just redraws the prompt. The bare words `exit` and `quit`, with an optional `;` and in any case, end the session.
 
+### Vi mode
+
+`vi = true` (`[main]` or a profile; pgcli's key name; default false; no flag or environment variable; added 2026-12-09) edits the input line with vi keys. With `vi = false` nothing below applies and every key behaves as in the table above.
+
+- The prompt starts in **insert mode**, where every key of the table above still works, so a user who never presses Esc sees no change. **Esc** closes the popup and enters **normal mode** with the cursor on the character before it (not moved at the start of a line). Esc then a key typed fast can arrive as Alt+key: in insert mode `alt+<printable>` is replayed as Esc then that key, so it does not run an emacs word command.
+- The **cursor shape** shows the mode: a bar in insert mode, a block in normal mode (the only mode indicator; the prompt text does not change).
+- Enter, Ctrl+C, Ctrl+D, Ctrl+L and Ctrl+R mean the same in both modes (Ctrl+C and Ctrl+D keep their rules from "Ctrl+C"; two Ctrl+C exit from normal mode too). Enter in normal mode submits or adds a newline by the rule above and goes back to **insert mode**, as does Ctrl+C. Up and Down are the same as `k` and `j`. Every other key that is not a command is dropped in normal mode: nothing is inserted and no popup opens, and the popup stays closed.
+- The cursor in normal mode always sits on a character, never after the last one of a line (except on an empty line).
+
+Commands, with an optional count before them (`3x`, `2dw`, `d2w`):
+
+| Group | Keys |
+|---|---|
+| Motions | `h` `l` `0` `^` `$` `w` `b` `e` (a word is a run of letters, digits and `_`, or a run of other characters), `f`/`F`/`t`/`T` + a character on the line, `j` `k` (between lines; on the first or last line they step through history like Up and Down) |
+| Into insert mode | `i` `a` `I` (first non-blank) `A` (end of line) `o` `O` (a new line below or above) |
+| Delete and change | `x` `X` `D` `C` `s` `S`, `dd` `cc` (a count is a number of lines), `d` `c` `y` + a motion above except `j` and `k` (`dw`, `d$`, `cw` — acts as `ce` on a word —, `df,`); `dj` and `dk` do nothing |
+| Copy and paste | `yy`, `y` + motion, `p` `P`; one unnamed register; a line yank pastes as lines |
+| Other | `r` + a character, `~`, `u` undo, Esc cancels a pending operator or count |
+
+A count is at most 9999 (a larger one is that). Ctrl+D on a non-empty buffer in normal mode is `x`. The register survives a submit, so a yank can be pasted into the next statement. Undo is a stack of snapshots of the buffer and cursor, cleared when a statement is submitted: each normal-mode change is one step, and one insert session (from `i`, `A`, `cw`... until Esc, or from the start of the prompt) is one step. `u` with nothing to undo does nothing; there is no redo.
+
+Not supported, and a key for one of them does nothing: `.` repeat, `/` and `?` search (Ctrl+R works in both modes), `n` `N`, `;` `,`, visual mode, text objects (`diw`), named registers, marks, macros, `J`, `G` and `gg`, `Ctrl+R` as redo, replace mode `R`, a count before `i`, `a`, `o`. `// shortcut: a small vi, not readline's whole vi keymap; add commands when a user needs them.`
+
 ### Completion popup
 
 `Completer.Complete(buffer, byteCursor)` is called after an edit that changes the word before the cursor when `smart_completion` is true, and on Tab. At most 8 rows are drawn below the input, with `Detail` dim and the selection reversed. The item text starts at the column of the word being replaced (`Start`; it follows the input's horizontal scroll), and the popup moves left when it would pass the terminal's right edge (added 2026-12-09). `Item.Text` and `Item.Detail` are drawn through `output.EscapeText` (a name with a newline or control byte must not break the popup); the text inserted on accept is the unescaped `Text`. Nothing is selected until Tab or Down; Tab, Down and Ctrl+N select the next, Shift+Tab, Up and Ctrl+P the previous; Enter accepts the selection (replaces `[Start, cursor)` with `Text`); Esc or any edit that empties the list closes it. Tab with the popup closed and exactly one item inserts it; with more it opens the popup. With `smart_completion = false` the popup opens only on Tab. `Completer == nil` means Tab does nothing.
@@ -284,6 +307,7 @@ All of these drive `Update` and `View` directly, with fake `Runner`, `Completer`
 
 - **Editor:** every key in the table, with multi-byte and double-width text; word movement; Ctrl+K/U/W; paste with newlines does not submit; a line wider than the terminal scrolls and the cursor column is right (by `lipgloss.Width`).
 - **Submit or newline:** table of `(multi_line, buffer, expected)`: `select 1` submits when `multi_line = false` and adds a newline when true; `select 1;` submits in both; `select 'a` adds a newline in both (open string); a meta line `\dt` submits in both; `/* x` newline; blank buffer redraws only. `exit`, `QUIT;` end the session.
+- **Vi mode** (`vi_test.go`): a table of `(buffer, keys, buffer, cursor, mode)` over every command above, including counts, operators with motions, `dd` on the middle, last and only line, `cw`, registers (`xp`, `yyp`, `3p`), `f`/`t`/`F` and a missing target, `u` for a change, an insert session and two changes; no letter that is not a command inserts text; Enter submits from normal mode and returns to insert mode with the undo stack cleared; two Ctrl+C and Ctrl+D on an empty buffer exit from normal mode; Esc closes the popup; `alt+b` in insert mode replays as Esc then `b`; `k` and `j` step through history at the edges; the cursor shape is a bar in insert mode and a block in normal mode; with `vi = false` Esc and Alt+B behave as before.
 - **Completion:** popup after typing when `smart_completion` is true and not when false; Tab with one item inserts, with several opens; Down and Tab move the selection; Enter accepts it and does not submit; Esc closes; the replaced span is `[Start, cursor)` for ASCII and for multi-byte text before it.
 - **Highlighting:** with a fake highlighter that wraps words in escapes, the cursor column is unchanged, and `stripANSI(Highlight(src)) == tui.ShowControls(src)`.
 - **Control characters and tabs:** a buffer holding `\x01`, `\x1b`, a C1 byte and an invalid byte is drawn as `ShowControls` shows it and submitted and stored in history unchanged; a paste of `a\r\nb\rc` inserts `a\nb\nc`; a tab is drawn to the next multiple of 4 columns and the cursor column after it is right; the buffer still holds the tab.
@@ -364,9 +388,9 @@ All of these drive `Update` and `View` directly, with fake `Runner`, `Completer`
 - **In-session confirmation is inline,** not `tui.Confirm`. This is a refinement of `SPEC-safety.md` and `SPEC-non-interactive.md`: `tui.Confirm` serves only batch mode on a terminal and connection prompts.
 - **Stop at the first error** of a multi-statement line.
 - **No automatic reconnect.** Silent reconnection would drop `SET`, `USE` and transaction state without being asked. `\c` with no argument reconnects with the same settings.
-- **No vi mode, no pty test dependency, no grapheme clusters** in v1.
+- **No pty test dependency, no grapheme clusters** in v1. Vi mode was left out of v1 and added 2026-12-09 as the `vi` key (see "Vi mode").
 - **`multi_line` and `smart_completion`** keep pgcli's names. `multi_line = false` submits on Enter; `smart_completion = false` turns the automatic popup off (Tab still completes).
-- **`prompt`** is a new key in `[main]` and in profiles, default `\u@\h:\d\t> `. Amended for `SPEC-config.md`: applied there. `vi` is not added.
+- **`prompt`** is a new key in `[main]` and in profiles, default `\u@\h:\d\t> `. Amended for `SPEC-config.md`: applied there.
 - **History never records password statements**, by token, so `IDENTIFIED BY 'x'` is not stored.
 - **Dependencies.** The capability map said `repl` depends on `execute` and `tui`. It also imports `config`, `output` and `safety` for types. This is recorded in `SPEC.md`.
 - **Amended for `SPEC-meta-commands.md`, `SPEC-saved-queries.md`, `SPEC-completion.md`, `SPEC-highlighting.md` and `SPEC-non-interactive.md`:**

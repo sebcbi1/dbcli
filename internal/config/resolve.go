@@ -18,6 +18,7 @@ type Settings struct {
 	ReadOnly, ConfirmDestructive, Create   bool
 	ConnectTimeout                         int // seconds
 	SmartCompletion, MultiLine, AutoExpand bool
+	Vi                                     bool
 	Timing                                 bool
 	Pager, OutputFormat, Theme, NullString string
 	HistoryFile, Prompt                    string
@@ -51,7 +52,7 @@ const defaultPrompt = `\u@\h:\d\t> `
 
 func defaults() Section {
 	return Section{
-		ConnectTimeout: ptrTo(10), SmartCompletion: ptrTo(true), MultiLine: ptrTo(false), AutoExpand: ptrTo(false),
+		ConnectTimeout: ptrTo(10), SmartCompletion: ptrTo(true), MultiLine: ptrTo(false), Vi: ptrTo(false), AutoExpand: ptrTo(false),
 		Timing: ptrTo(true), Pager: ptrTo("viewer"), OutputFormat: ptrTo("fancy_grid"), Theme: ptrTo("auto"),
 		NullString: ptrTo("<null>"), HistoryFile: ptrTo("default"), Prompt: ptrTo(defaultPrompt), RowLimit: ptrTo(1000), MaxCellWidth: ptrTo(128),
 	}

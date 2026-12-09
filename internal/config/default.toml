@@ -13,6 +13,7 @@
 # prompt = '\u@\h:\d\t> '
 # smart_completion = true    # complete keywords, tables and columns from the schema
 # multi_line = false         # true: Enter adds a line until the statement ends with ';'
+# vi = false                 # true: edit the input line with vi keys (starts in insert mode; Esc for normal mode)
 # history_file = "default"   # "default" = <config dir>/dbcli/history
 # timing = true              # print how long each statement took
 

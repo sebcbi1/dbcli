@@ -42,6 +42,7 @@ type Section struct {
 
 	SmartCompletion *bool   `toml:"smart_completion"`
 	MultiLine       *bool   `toml:"multi_line"`
+	Vi              *bool   `toml:"vi"`
 	AutoExpand      *bool   `toml:"auto_expand"`
 	Timing          *bool   `toml:"timing"`
 	Pager           *string `toml:"pager"`
