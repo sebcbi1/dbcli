@@ -94,6 +94,8 @@ Open a file only when the task needs it. Each one is complete on its own topic.
 - [references/config.md](references/config.md): the config file, every key, profiles, `read_only`.
 - [references/output.md](references/output.md): the five formats, the JSON and CSV rules, NULL, cut values, `--output`.
 - [references/meta-commands.md](references/meta-commands.md): which `\` commands work in a script, `\d` in json, saved queries.
+- [references/sql-by-database.md](references/sql-by-database.md): quoting, `LIMIT`, catalog queries, dates and `explain` for PostgreSQL, MySQL/MariaDB and SQLite.
+- [references/troubleshooting.md](references/troubleshooting.md): every error message, its exit code and what to do.
 
 ## Version
 

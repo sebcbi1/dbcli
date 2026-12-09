@@ -635,7 +635,7 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Dependencies: T59
   - Files: `internal/skill/content/references/output.md`, `meta-commands.md`, `SKILL.md`, `cmd/dbcli/skill_test.go`
 
-- [ ] **T64: References `sql-by-database.md` and `troubleshooting.md`** (M)
+- [x] **T64: References `sql-by-database.md` and `troubleshooting.md`** (M)
   - Description: `sql-by-database.md`: per database, quoting, `LIMIT`, catalog queries, current database, explain, date functions; the SQLite lines are `sh run` blocks, the PostgreSQL and MySQL queries are run once against the compose servers (`-tags integration`) and recorded. `troubleshooting.md`: each message dbcli prints and what to do (no driver, unknown profile, connect failure, `read-only mode is on`, `not confirmed`, unterminated string, `not available in batch mode`, lost connection, the first-launch `wrote a default config file` line). A `cli` test table runs the cases that can be triggered with SQLite and checks that stderr holds the quoted text and the exit code stated in the file.
   - Acceptance: every quoted message and exit code in `troubleshooting.md` is produced by the binary (test), except connect failure (exit 3 via an unreachable port, as `TestExitCodes` does) and lost connection (quoted from `execute`, checked by a source search in the test); the integration run of the PostgreSQL and MySQL catalog queries passes; link lines added, so every `references/` file is linked from `SKILL.md`.
   - Verification: `go test -tags cli ./cmd/dbcli/... && go test -tags integration ./cmd/dbcli/... ./internal/skill/...`

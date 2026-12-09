@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -281,5 +282,63 @@ func TestSkillSetupUsageErrors(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(home); len(entries) != 0 {
 		t.Errorf("usage errors wrote %v", entries)
+	}
+}
+
+// Every message troubleshooting.md quotes comes out of the binary with the exit code the file
+// states in the same table row.
+func TestSkillTroubleshooting(t *testing.T) {
+	doc, _ := skill.Read("references/troubleshooting.md")
+	text := string(doc)
+	cases := []struct {
+		args []string
+		exit int
+		msg  string
+	}{
+		{[]string{"-c", "select 1"}, 2, "no database driver"},
+		{[]string{"nope", "-c", "select 1"}, 2, `unknown profile "nope"`},
+		{[]string{"shop.db", "--format", "nope", "-c", "select 1"}, 2, `--format "nope": must be one of`},
+		{[]string{"missing.db", "-c", "select 1"}, 3, "does not exist (use --create to create it)"},
+		{[]string{"--driver", "postgres", "--host", "127.0.0.1", "--port", "1", "--user", "x", "-c", "select 1"}, 3, "failed to connect"},
+		{[]string{"shop.db", "--read-only", "-c", "delete from orders"}, 1, "read-only mode is on"},
+		{[]string{"shop.db", "--read-only", "-c", "selec 1"}, 1, "read-only mode is on: SELEC"},
+		{[]string{"shop.db", "-c", "delete from orders"}, 1, "not confirmed"},
+		{[]string{"shop.db", "--read-only", "-c", "select 'abc"}, 1, "unterminated string, comment or block"},
+		{[]string{"shop.db", "-c", `\x`}, 1, "is not available in batch mode"},
+		{[]string{"shop.db", "-c", `\zzz`}, 1, `unknown command \zzz`},
+		{[]string{"shop.db", "--read-only", "-c", "select * from nope"}, 1, "no such table"},
+		{[]string{"shop.db", "--read-only", "-c", "select 1"}, 0, "wrote a default config file to"},
+	}
+	for _, c := range cases {
+		t.Run(c.msg, func(t *testing.T) {
+			cmd := command(t, "", nil, c.args...)
+			cmd.Dir = seedShop(t)
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			var exit *exec.ExitError
+			if err := cmd.Run(); err != nil && !errors.As(err, &exit) {
+				t.Fatal(err)
+			}
+			if got := cmd.ProcessState.ExitCode(); got != c.exit {
+				t.Errorf("exit %d, want %d\nstderr: %s", got, c.exit, &stderr)
+			}
+			if !strings.Contains(stderr.String(), c.msg) {
+				t.Errorf("stderr lacks %q:\n%s", c.msg, &stderr)
+			}
+			quoted := "`" + c.msg + "`"
+			line := ""
+			for _, l := range strings.Split(text, "\n") {
+				if strings.Contains(l, quoted) {
+					line = l
+					break
+				}
+			}
+			switch {
+			case line == "":
+				t.Errorf("troubleshooting.md does not quote %s", quoted)
+			case strings.HasPrefix(line, "|") && !strings.Contains(line, fmt.Sprintf("| %d |", c.exit)):
+				t.Errorf("the row for %s does not state exit %d: %s", quoted, c.exit, line)
+			}
+		})
 	}
 }

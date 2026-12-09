@@ -144,3 +144,29 @@ func TestSkillMetaBatchClaims(t *testing.T) {
 		}
 	}
 }
+
+// Messages the binary cannot be made to print here (a lost connection, a terminal-only run) are
+// quoted in troubleshooting.md and must still exist in the source that prints them.
+func TestSkillTroubleshootingSourceMessages(t *testing.T) {
+	doc := readRef(t, "references/troubleshooting.md")
+	for _, c := range []struct {
+		file  string
+		parts []string // the message, as the pieces the source builds it from
+	}{
+		{"../../internal/execute/execute.go", []string{"connection lost", "(session state such as SET, USE, transactions and temp tables is gone)"}},
+		{"batch.go", []string{"interactive mode needs a terminal; use -c or pipe a script"}},
+	} {
+		src, err := os.ReadFile(c.file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range c.parts {
+			if !strings.Contains(string(src), p) {
+				t.Errorf("%s no longer holds %q", c.file, p)
+			}
+		}
+		if msg := strings.Join(c.parts, " "); !strings.Contains(doc, msg) {
+			t.Errorf("troubleshooting.md does not quote %q", msg)
+		}
+	}
+}
