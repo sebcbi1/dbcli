@@ -126,14 +126,14 @@ Read as a **fallback only**, and only for the matching driver, so an ambient `PG
 
 | Driver | Variable → setting |
 |---|---|
-| postgres | `PGHOST` → host, `PGPORT` → port, `PGUSER` → user, `PGPASSWORD` → password, `PGDATABASE` → database, `PGSSLMODE` → ssl_mode, `PGSSLROOTCERT` → ssl_ca |
+| postgres | `PGHOST` → host, `PGPORT` → port, `PGUSER` → user, `PGPASSWORD` → password, `PGDATABASE` → database, `PGSSLMODE` → ssl_mode, `PGSSLROOTCERT` → ssl_ca, `PGSSLCERT` → ssl_cert, `PGSSLKEY` → ssl_key |
 | mysql | `MYSQL_HOST` → host, `MYSQL_TCP_PORT` → port, `MYSQL_PWD` → password |
 
 - An invalid value (e.g. `PGPORT=abc`) is an error naming the variable, never silently ignored. Its value is not printed if it is a password variable.
 - dbcli itself does not read `~/.pgpass`, `~/.my.cnf` or other client config files. The PostgreSQL driver's library (pgx) does read `~/.pgpass`, `PGSERVICE`, `PGOPTIONS` and `PGTZ` on its own, and that is accepted (see `SPEC-driver-postgres.md`).
 - The variable list above must be checked against the PostgreSQL and MySQL docs during the spike.
 
-**Positional argument:** a name matching `[profile.<name>]` selects that profile; a value containing `://` is parsed as a URL (`postgres://user:pa%40ss@host:5432/db`) into the same fields, with the scheme choosing the driver. An argument that is `:memory:` or ends in `.db`, `.db3`, `.sqlite` or `.sqlite3` (case-insensitive) selects driver `sqlite` with that path as the database, unless a profile has that name (a profile wins). Also accepted: `sqlite:relative.db` and `sqlite:///absolute/path.db`; `sqlite://name` (a host) is an error. `Resolve` stays free of `os` calls, so there is no "does the file exist" check; a file without those extensions uses `--driver sqlite --database <path>`. Anything else is an error that lists the known profiles.
+**Positional argument:** a name matching `[profile.<name>]` selects that profile; a value containing `://` is parsed as a URL (`postgres://user:pa%40ss@host:5432/db`) into the same fields, with the scheme choosing the driver. Query parameters `sslmode`, `sslrootcert`, `sslcert` and `sslkey` (libpq names, for every scheme) fill `ssl_mode`, `ssl_ca`, `ssl_cert` and `ssl_key`; any other parameter, or one given twice, is an error that names the parameter and never echoes the URL. An argument that is `:memory:` or ends in `.db`, `.db3`, `.sqlite` or `.sqlite3` (case-insensitive) selects driver `sqlite` with that path as the database, unless a profile has that name (a profile wins). Also accepted: `sqlite:relative.db` and `sqlite:///absolute/path.db`; `sqlite://name` (a host) is an error. `Resolve` stays free of `os` calls, so there is no "does the file exist" check; a file without those extensions uses `--driver sqlite --database <path>`. Anything else is an error that lists the known profiles.
 
 ## Passwords
 
@@ -234,4 +234,4 @@ Only `main` calls `os.Getenv` and `os.Args`; `config` never does.
 ## Open Questions
 
 - Spike results (T6, 2026-12-09): BurntSushi/toml v1.6.0 is the latest tag; its `go.mod` says `go 1.18`; the README claims TOML v1.1.0 compatibility (a superset of 1.0); maintained (v1.6.0 is recent). Type errors name the line and the full key (`line 2 (last key "main.timing"): incompatible types`), syntax errors the line. Encoder (T9): keys sorted, comments dropped, a `[profile]` parent header is written before `[profile.<name>]`, indentation off (`Indent = ""`); integers, booleans and escaped strings round-trip.
-- Compatibility variables verified (T8, docs agent, 2026-12-09): all ten exist as listed (libpq `libpq-envars.html`; MySQL 8.0 `environment-variables.html`). `MYSQL_PWD` is deprecated since MySQL 8.0 but still read. MySQL has no user or database variable (only `USER` on Windows), so none are read. libpq also has `PGSSLCERT` and `PGSSLKEY`; adding them is an "ask first" (open question).
+- Compatibility variables verified (T8, docs agent, 2026-12-09): all ten exist as listed (libpq `libpq-envars.html`; MySQL 8.0 `environment-variables.html`). `MYSQL_PWD` is deprecated since MySQL 8.0 but still read. MySQL has no user or database variable (only `USER` on Windows), so none are read. libpq's `PGSSLCERT` and `PGSSLKEY` were added on 2026-12-09 (user's answer), with the URL's ssl query parameters.

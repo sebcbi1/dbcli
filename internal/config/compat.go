@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -24,6 +25,7 @@ func compatSection(driver *string, getenv func(string) string) (Section, error) 
 	case "postgres":
 		s.Host, s.User, s.Password, s.Database = str("PGHOST"), str("PGUSER"), str("PGPASSWORD"), str("PGDATABASE")
 		s.SSLMode, s.SSLCA = str("PGSSLMODE"), str("PGSSLROOTCERT")
+		s.SSLCert, s.SSLKey = str("PGSSLCERT"), str("PGSSLKEY")
 		s.Port, err = envPort("PGPORT", getenv)
 	case "mysql":
 		s.Host, s.Password = str("MYSQL_HOST"), str("MYSQL_PWD")
@@ -101,6 +103,21 @@ func parseURL(arg string) (Section, bool, error) {
 	if db := strings.TrimPrefix(u.Path, "/"); db != "" {
 		s.Database = &db
 	}
-	// shortcut: query parameters (sslmode=...) are ignored; add them when a user needs them in the URL.
+	// An unknown parameter is an error: a silently ignored typo could drop TLS.
+	fields := map[string]**string{"sslmode": &s.SSLMode, "sslrootcert": &s.SSLCA, "sslcert": &s.SSLCert, "sslkey": &s.SSLKey}
+	q, err := url.ParseQuery(u.RawQuery)
+	if err != nil {
+		return s, false, errors.New("the connection URL's query string is not valid")
+	}
+	for k, v := range q {
+		f, ok := fields[k]
+		if !ok {
+			return s, false, fmt.Errorf("unknown URL parameter %q (known: sslmode, sslrootcert, sslcert, sslkey)", k)
+		}
+		if len(v) > 1 {
+			return s, false, fmt.Errorf("URL parameter %q is given twice", k)
+		}
+		*f = &v[0]
+	}
 	return s, true, nil
 }

@@ -231,7 +231,13 @@ func TestURLArgument(t *testing.T) {
 	if err != nil || s.Driver != "mysql" || s.Port != 0 || s.Host != "other" || s.Database != "shop" || s.User != "root" {
 		t.Fatalf("flag over URL over env: %+v %v", s, err)
 	}
+	s, err = Resolve(&File{}, Flags{Positional: "mysql://h/d?sslmode=verify-full&sslrootcert=ca.pem&sslcert=c.pem&sslkey=c.key"}, env(nil))
+	if err != nil || s.SSLMode != "verify-full" || s.SSLCA != "ca.pem" || s.SSLCert != "c.pem" || s.SSLKey != "c.key" {
+		t.Fatalf("URL ssl parameters: %+v %v", s, err)
+	}
 	for arg, want := range map[string]string{
+		"postgres://u:pw@h/d?sslmode=requre&x=1": `unknown URL parameter "x"`,
+		"postgres://u:pw@h/d?sslmode=a&sslmode=b": `URL parameter "sslmode" is given twice`,
 		"oracle://u@h/d":        "unknown URL scheme",
 		"postgres://u:pw@h:x/d": "not a valid URL",
 		"postgres://u:pw@h:0/d": "port",
@@ -266,13 +272,14 @@ func TestSQLiteArgument(t *testing.T) {
 func TestCompatEnv(t *testing.T) {
 	pg := map[string]string{"PGHOST": "pghost", "PGPORT": "6543", "PGUSER": "pgu", "PGPASSWORD": "pgpw-secret",
 		"PGDATABASE": "pgdb", "PGSSLMODE": "verify-full", "PGSSLROOTCERT": "ca.pem",
+		"PGSSLCERT": "client.pem", "PGSSLKEY": "client.key",
 		"MYSQL_HOST": "myhost", "MYSQL_TCP_PORT": "3307", "MYSQL_PWD": "mypw"}
 	s, err := Resolve(&File{}, Flags{Driver: ptr("postgres")}, env(pg))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if s.Host != "pghost" || s.Port != 6543 || s.User != "pgu" || s.Password != "pgpw-secret" || s.Database != "pgdb" ||
-		s.SSLMode != "verify-full" || s.SSLCA != "ca.pem" {
+		s.SSLMode != "verify-full" || s.SSLCA != "ca.pem" || s.SSLCert != "client.pem" || s.SSLKey != "client.key" {
 		t.Fatalf("postgres compat: %+v", s)
 	}
 	if strings.Contains(fmt.Sprintf("%v%+v", s, s), "pgpw-secret") {
