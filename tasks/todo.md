@@ -621,7 +621,7 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
 - [ ] On the user's machine, `dbcli skill setup` installs, and an agent lists the skill (this is T57 for the agents they have).
 - [ ] Review with the user before the six references are written.
 
-- [ ] **T62: References `cli.md` and `config.md`, with their tests** (M)
+- [x] **T62: References `cli.md` and `config.md`, with their tests** (M)
   - Description: `cli.md`: every flag (short and long), every `DBCLI_*` and `PG*`/`MYSQL_*` variable the program reads, the positional forms, precedence, stdin scripts, `-o`, `-v`, mode selection. `config.md`: file location, the first-launch template, every key with default and meaning, profiles, TLS and SSH keys, `read_only` being one-way, `named_queries`, listing profile names without printing a password. Add the two link lines to `SKILL.md`. Tests in `cmd/dbcli/skill_test.go`: every flag printed by `--help` (`PrintDefaults` lines) appears in `cli.md`; every `DBCLI_`, `PG` and `MYSQL_` variable literal in `internal/config/*.go` (not tests) appears in `cli.md`; every `toml` tag of `config.Section` and `config.MainSection` (reflection) appears in `config.md`.
   - Acceptance: the three tests pass; deleting one flag, one variable and one key from the files each fails one test (try, then revert); examples are `sh run` blocks; no real host, user or password.
   - Verification: `go test ./cmd/dbcli/... ./internal/skill/... && go test -tags cli ./cmd/dbcli/...`

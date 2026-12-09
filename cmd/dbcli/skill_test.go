@@ -1,10 +1,16 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/sebcbi1/dbcli/internal/config"
 	"github.com/sebcbi1/dbcli/internal/skill"
 )
 
@@ -19,4 +25,87 @@ func TestSkillListsExitCodes(t *testing.T) {
 			t.Errorf("SKILL.md has no exit code table row for %d", code)
 		}
 	}
+}
+
+func readRef(t *testing.T, name string) string {
+	t.Helper()
+	b, err := skill.Read(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// Every flag the program prints in --help is in cli.md, long and short.
+func TestSkillCLIListsFlags(t *testing.T) {
+	cli := readRef(t, "references/cli.md")
+	var help bytes.Buffer
+	_, _ = parseFlags([]string{"--help"}, &help)
+	flagLine := regexp.MustCompile(`(?m)^  -([A-Za-z-]+)`)
+	found := flagLine.FindAllStringSubmatch(help.String(), -1)
+	if len(found) < 10 {
+		t.Fatalf("read only %d flags from --help:\n%s", len(found), &help)
+	}
+	for _, m := range found {
+		want := "`-" + m[1] + "`"
+		if len(m[1]) > 1 {
+			want = "`--" + m[1]
+		}
+		if !strings.Contains(cli, want) {
+			t.Errorf("cli.md does not mention flag %s", want)
+		}
+	}
+}
+
+// Every environment variable the config package reads is in cli.md.
+func TestSkillCLIListsEnvironment(t *testing.T) {
+	cli := readRef(t, "references/cli.md")
+	files, _ := filepath.Glob("../../internal/config/*.go")
+	name := regexp.MustCompile(`"((?:DBCLI|PG|MYSQL)_?[A-Z_]*)"`)
+	seen := 0
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		b, _ := os.ReadFile(f)
+		for _, m := range name.FindAllStringSubmatch(string(b), -1) {
+			seen++
+			if !strings.Contains(cli, "`"+m[1]+"`") {
+				t.Errorf("cli.md does not mention %s (read in %s)", m[1], filepath.Base(f))
+			}
+		}
+	}
+	if seen < 20 {
+		t.Errorf("found only %d variable names in internal/config; did the pattern break?", seen)
+	}
+}
+
+// Every key a config file may hold is in config.md.
+func TestSkillConfigListsKeys(t *testing.T) {
+	cfg := readRef(t, "references/config.md")
+	n := 0
+	for _, typ := range []reflect.Type{reflect.TypeOf(config.MainSection{}), reflect.TypeOf(config.Section{})} {
+		for _, key := range tomlKeys(typ) {
+			n++
+			if !strings.Contains(cfg, "`"+key+"`") {
+				t.Errorf("config.md does not mention the key %s", key)
+			}
+		}
+	}
+	if n < 30 {
+		t.Errorf("found only %d toml keys; did the reflection break?", n)
+	}
+}
+
+func tomlKeys(typ reflect.Type) []string {
+	var keys []string
+	for i := 0; i < typ.NumField(); i++ {
+		f := typ.Field(i)
+		if f.Anonymous {
+			keys = append(keys, tomlKeys(f.Type)...)
+		} else if tag := f.Tag.Get("toml"); tag != "" && tag != "-" {
+			keys = append(keys, strings.Split(tag, ",")[0])
+		}
+	}
+	return keys
 }

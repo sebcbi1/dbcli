@@ -90,6 +90,9 @@ Only when the user asked for it. Then:
 
 Open a file only when the task needs it. Each one is complete on its own topic.
 
+- [references/cli.md](references/cli.md): every flag, the positional forms, environment variables, modes, passwords.
+- [references/config.md](references/config.md): the config file, every key, profiles, `read_only`.
+
 ## Version
 
 This skill was written by `dbcli skill setup` for the dbcli build that carries it. `dbcli skill setup` replaces this folder with a newer one; copy the folder to another name to keep edits. `dbcli skill show` prints this file.
