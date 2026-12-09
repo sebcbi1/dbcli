@@ -149,7 +149,7 @@ func TestDispatch(t *testing.T) {
 			t.Errorf("%s with too many args: handled %v err %v", e.Name, ok, err)
 		}
 	}
-	if _, _, ok, err := do(t, h, nil, `\d "x`); !ok || err == nil || err.Error() != `\d: unterminated quote. usage: \d [name]` {
+	if _, _, ok, err := do(t, h, nil, `\d "x`); !ok || err == nil || err.Error() != `\d: unterminated quote. usage: \d [name|pattern]` {
 		t.Errorf("unterminated: %v %v", ok, err)
 	}
 	long := strings.Repeat("é", 100)
@@ -295,6 +295,49 @@ func TestDescribeGolden(t *testing.T) {
 	}
 	if _, _, _, err := do(t, h, nil, `\d nope`); err == nil || err.Error() != `Did not find any relation named "nope".` {
 		t.Errorf("missing: %v", err)
+	}
+}
+
+// \d with * or ? describes every match, psql style.
+func TestDescribePattern(t *testing.T) {
+	h := New(Deps{Driver: "postgres", Cache: &fakeSchema{snap: fixture()}})
+	run := func(f output.Format, line string) (string, error) {
+		var b bytes.Buffer
+		_, _, _, err := h.Batch(config.Settings{}, plain(f), &b)(context.Background(), line, &b)
+		return b.String(), err
+	}
+	one := func(f output.Format, line string) string {
+		out, err := run(f, line)
+		if err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+		return out
+	}
+	for _, c := range []struct {
+		f    output.Format
+		line string
+		want string
+	}{
+		{output.FormatTable, `\d ?arent`, one(output.FormatTable, `\d parent`)},
+		{output.FormatTable, `\d other.*`, one(output.FormatTable, `\d other.ft`) + "\n" + one(output.FormatTable, `\d other.t`)},
+		{output.FormatTable, `\d *`, ""}, // search path only: public, four relations
+		{output.FormatCSV, `\d p*`, one(output.FormatCSV, `\d parent`)},
+	} {
+		got, err := run(c.f, c.line)
+		if err != nil || (c.want != "" && got != c.want) {
+			t.Errorf("%s: %v\n%s\nwant:\n%s", c.line, err, got, c.want)
+		}
+		if c.line == `\d *` && strings.Count(got, `"public.`) != 4 {
+			t.Errorf(`\d *: %d relations`, strings.Count(got, `"public.`))
+		}
+	}
+	for line, want := range map[string]string{
+		`\d zz*`: `Did not find any relation named "zz*".`,
+		`\d *`:   `"*" matches 4 relations; csv and json output describe one, name a single relation`,
+	} {
+		if _, err := run(output.FormatCSV, line); err == nil || err.Error() != want {
+			t.Errorf("%s: %v", line, err)
+		}
 	}
 }
 

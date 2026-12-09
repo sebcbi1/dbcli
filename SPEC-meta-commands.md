@@ -15,7 +15,7 @@ In (v1):
 | Command | Aliases | Arguments | What it does | Batch |
 |---|---|---|---|---|
 | `\dt` | | `[pattern]` | list tables | Y |
-| `\d` | | `[name]` | no name: list tables, views, materialized views and foreign tables. With a name: describe that relation | Y |
+| `\d` | | `[name\|pattern]` | no name: list tables, views, materialized views and foreign tables. With a name: describe that relation. With a pattern (`*`, `?`): describe each match | Y |
 | `\l` | `\list` | none | list databases | Y |
 | `\c` | `\connect` | `[database [user]]` | reconnect, optionally to another database and user | N |
 | `\q` | `\quit` | none | end the session or the batch run | Y |
@@ -195,6 +195,8 @@ Referenced by:
 `// shortcut: \d shows no index method or predicate, CHECK constraints, ON DELETE/UPDATE actions, triggers, view definitions, inheritance or partitions; schema does not load them (SPEC-schema.md). Add a catalog fact in schema first, then a line here.`
 `// shortcut: MySQL \d <other_db>.<t> is "not found" because schema loads the current database only; use \c <other_db>.`
 
+**`\d <pattern>`** — a name argument containing `*` or `?` (anywhere, quoted or not, as in `\dt`) is a pattern: the matches are found with the `\dt` pattern rules and scope (all four kinds), and each is described as above, in `Snapshot.Relations()` order, separated by one blank line (psql behaviour). No match is the error `Did not find any relation named "<pattern>".`. In `csv` and `json`, a pattern matching more than one relation is the error `"<pattern>" matches N relations; csv and json output describe one, name a single relation`, because concatenated CSV headers or JSON arrays would not parse; one match prints as `\d <name>` does. `// shortcut: a relation with * or ? in its name is described with a pattern, so it may match others too; quote-aware wildcards when a user has one.`
+
 **`\l`** — `Deps.Databases(ctx)`, a table with `Name` and `Current` (`*` for `Settings.Database`). PostgreSQL: non-template databases (the user may not be able to connect to all). MySQL: `SCHEMATA`. SQLite: one row, `main`, and the columns are `Name`, `File` (the path in `Settings.Database`, `:memory:` as is). Attached databases do not show: `// shortcut: SQLite \l shows main only; attached databases belong to the session and the pool cannot see them, use PRAGMA database_list. Upgrade when a user attaches often.` Not cached, so `\l` is always live.
 
 **`\c [database [user]]`** — returns `MetaResult{Reconnect: f}` with `f(s)` = a copy of `s` with:
@@ -258,7 +260,7 @@ One table row per command. Dispatch, usage errors, batch refusal and `\?` all re
 
 ```go
 var commands = []entry{ // Commands() exports the Command part
-	{Command{Name: `\d`, Usage: `\d [name]`, Help: "list relations, or describe one", Arg: ArgRelation, Batch: true}, cmdDescribe},
+	{Command{Name: `\d`, Usage: `\d [name|pattern]`, Help: "list relations, or describe one or each match", Arg: ArgRelation, Batch: true}, cmdDescribe},
 	{Command{Name: `\l`, Aliases: []string{`\list`}, Usage: `\l`, Help: "list databases", Batch: true}, cmdDatabases},
 	{Command{Name: `\x`, Usage: `\x [on|off|auto]`, Help: "vertical output"}, cmdExpanded},
 }

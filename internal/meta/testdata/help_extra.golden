@@ -1,5 +1,5 @@
 \dt [pattern]         list tables (also in batch mode)
-\d [name]             list relations, or describe one (also in batch mode)
+\d [name|pattern]     list relations, or describe one or each match (also in batch mode)
 \l                    list databases (also in batch mode)
 \c [database [user]]  reconnect, optionally to another database and user
 \q                    quit (also in batch mode)

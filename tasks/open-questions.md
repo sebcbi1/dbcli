@@ -171,7 +171,7 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 ## T51: meta-commands core
 
 - **`\dt` patterns on MySQL and SQLite match exactly first.** If nothing matches, unquoted parts match case-insensitively over the whole list. The spec's case table only covers `\d` names, so I extended it to patterns this way.
-- **`\d <name>` reads `*` and `?` as literal characters.** psql would describe every match. The spec says `\d` with a name describes one relation.
+- **`\d <name>` reads `*` and `?` as literal characters.** psql would describe every match. The spec says `\d` with a name describes one relation. **Resolved 2026-12-09:** `*` and `?` are wildcards; `\d pat*` describes each match (csv and json refuse more than one).
 - **The `\refresh` notice counts foreign tables as "tables" and materialized views as "views".**
 - **`\refresh` landed in T51 rather than T51b**, because it shares the freshness path in `list.go`.
 - **An interactive `\dt` keeps the `(N rows)` footer.** Only the `\d <name>` sections turn the footer off.

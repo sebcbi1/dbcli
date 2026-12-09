@@ -84,6 +84,9 @@ func cmdDescribe(c *call) (repl.MetaResult, error) {
 	if err != nil {
 		return repl.MetaResult{}, err
 	}
+	if strings.ContainsAny(c.args[0].Raw, "*?") { // a pattern, as in \dt: describe every match (psql)
+		return repl.MetaResult{Notice: notice}, c.describeAll(snap, c.h.dia.filter(snap, parts, func(*schema.Relation) bool { return true }))
+	}
 	r, err := c.h.dia.resolve(snap, c.args[0].Raw, parts)
 	if err != nil {
 		return repl.MetaResult{}, err
@@ -101,6 +104,28 @@ func (c *call) name() ([]part, error) {
 		return nil, c.usage(err.Error())
 	}
 	return parts, nil
+}
+
+// describeAll writes \d <pattern>: each match, separated by a blank line.
+// shortcut: a relation with * or ? in its name is described with a pattern, so it may match others too; quote-aware wildcards when a user has one.
+func (c *call) describeAll(snap *schema.Snapshot, rels []*schema.Relation) error {
+	switch {
+	case len(rels) == 0:
+		return fmt.Errorf("Did not find any relation named %s.", show(c.args[0].Raw))
+	case len(rels) > 1 && (c.opts.Format == output.FormatCSV || c.opts.Format == output.FormatJSON):
+		return fmt.Errorf("%s matches %d relations; csv and json output describe one, name a single relation", show(c.args[0].Raw), len(rels))
+	}
+	for i, r := range rels {
+		if i > 0 {
+			if _, err := io.WriteString(c.out, "\n"); err != nil {
+				return err
+			}
+		}
+		if err := describe(c.out, snap, r, c.opts); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // list is \dt and \d with no name: Schema, Name, Type.
