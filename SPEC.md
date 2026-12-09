@@ -31,12 +31,13 @@ This file holds the approved **capability map** and the **project-wide** spec. E
 | highlighting | SQL syntax highlighting | sqllex, tui | v1 |
 | meta-commands | `\dt`, `\d <table>`, and the rest of the backslash set | schema, output, config, repl | v1 |
 | saved-queries | Named queries and favorites | config, sqllex, output, repl | v1 |
+| skill | `dbcli skill setup`: installs an Agent Skills folder (how to use dbcli non-interactively, JSON output, safety, config) for Claude Code, Codex, opencode, pi and other agents | — | v1 |
 | driver-mssql | SQL Server | connection | v2 |
 | driver-oracle | Oracle | connection | v2 |
 | driver-clickhouse | ClickHouse | connection | v2 |
 | driver-duckdb | DuckDB; needs cgo, so it sits behind a build tag and the default binary stays pure Go | connection | v2 |
 
-**Build order:** config → connection → (driver-postgres, driver-mysql, driver-sqlite) → output → sqllex → tui → (schema, safety) → execute → (non-interactive, repl) → (completion, highlighting, meta-commands, saved-queries) → v2 drivers (driver-mssql, driver-oracle, driver-clickhouse, driver-duckdb).
+**Build order:** config → connection → (driver-postgres, driver-mysql, driver-sqlite) → output → sqllex → tui → (schema, safety) → execute → (non-interactive, repl) → (completion, highlighting, meta-commands, saved-queries, skill) → v2 drivers (driver-mssql, driver-oracle, driver-clickhouse, driver-duckdb).
 
 **Out of scope:** non-SQL stores (MongoDB, Redis), migrations, a TUI/GUI, a plugin system, importing existing pgcli/mycli/litecli config files.
 
@@ -61,6 +62,7 @@ This file holds the approved **capability map** and the **project-wide** spec. E
 | highlighting | `SPEC-highlighting.md` | approved (open questions answered with the recommended options) |
 | meta-commands | `SPEC-meta-commands.md` | approved (open questions answered with the recommended options) |
 | saved-queries | `SPEC-saved-queries.md` | approved (open questions answered with the recommended options) |
+| skill | `SPEC-skill.md` | draft (2026-12-09), waiting for approval |
 | v2 modules | `SPEC-<module-id>.md` | not written |
 
 ## Tech Stack
