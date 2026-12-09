@@ -155,3 +155,9 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **The benchmark ran on my machine, not CI.** The spec says the CI runner records it in the release notes. There is no CI yet.
 - **`FuzzComplete` ran for 60 s.** It found one false alarm: invalid UTF-8 has no rune boundary to check. The seed is kept in `testdata/fuzz`.
 - **Coverage is 96%** without the integration tag. The integration test needs the PostgreSQL (54399) and MySQL (33099) test servers. MariaDB is not covered: it shares the MySQL catalog.
+
+## T49: highlighter
+
+- **A lone `\g` line takes the `Header` role.** The spec's test list says `\g` stays unstyled, but the splitter (the single source of the meta rule) marks it as a meta statement. I followed the splitter. `select 1\G` stays plain as specified.
+- **The tests use hand-made markers (`<k>`..`</k>`)** set directly in the role table, not lipgloss styles with a forced profile. lipgloss cannot emit readable markers. The probe path is tested separately with the real `monokai` and `none` themes and with a bold-only style.
+- **Multi-byte keywords and names are fine.** The `clean` fast path skips the `ShowControls` copy for clean tokens, so a clean token costs no allocation.

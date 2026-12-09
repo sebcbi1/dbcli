@@ -504,7 +504,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T47b, T34, T35, T36
   - Files: `internal/completion/bench_test.go`, `integration_test.go`, `SPEC-completion.md`
 
-- [ ] **T49: Highlighter** (M)
+- [x] **T49: Highlighter** (M)
   - Description: highlighting spikes 1 and 3 first (lipgloss v2 sentinel probe; the splitter's meta-line ranges), then `New(theme, dialect)`, the role table, meta lines from `sqllex.Splitter`, open constructs in the string or comment colour, one styled run per line, `tui.ShowControls` for control characters. Spike 2 is covered by T41 spike 1.
   - Acceptance: `SPEC-highlighting.md` Success 1-7; spike results recorded in the spec.
   - Verification: `go test -race -cover ./internal/highlight/...`

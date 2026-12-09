@@ -208,6 +208,18 @@ Tests use a fake theme with distinct readable escapes (for example `<k>`..`</k>`
 2. **Escapes through the inline renderer:** a string with prefixes and suffixes inside a Bubble Tea v2 `View` keeps its columns right (the renderer treats escapes as zero-width), on Linux, macOS and Windows Terminal. Shares `SPEC-repl.md` spike 1.
 3. **Splitter contract for meta lines:** confirm that `Stmt.Meta`, `Start` and `End` give the exact line range (sqllex rule 4, already amended).
 
+## Spike results (T49, 2026-12-09)
+
+1. **Sentinel probe: holds.**
+   - Under lipgloss v2, `Render("x")` gives a stable `prefix + "x" + suffix` in full 24-bit colour, for example `\x1b[38;2;102;217;239m` and `\x1b[m`. Bold shows as `\x1b[1;38;2;...m`.
+   - With `none`, every role is empty except `Header`, which is bold.
+   - Bubble Tea v2.2's cursed renderer parses the View into cells and applies the terminal's colour profile (`setColorProfile`), so downsampling happens downstream. `New` needs no profile.
+   - A style that pads (`Width`) is detected as not being a plain wrap and is left unstyled.
+2. **Escapes through the inline renderer:** covered by T41's spike 1.
+3. **Splitter meta ranges: holds.** `Stmt.Start` and `End` are exactly the command text: no leading spaces, no trailing newline. That is true for `\dt`, `  \d+ t`, `\d 'it`, and MySQL `DELIMITER //`.
+   - A lone `\g` line is a meta statement for the splitter, so it takes `Header`.
+   - `select 1\G` is not a meta statement and stays plain.
+
 ## Decisions
 
 - **REPL input only in v1.** No second consumer.
