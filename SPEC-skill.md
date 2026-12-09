@@ -36,7 +36,7 @@ Go standard library: `embed`, `io/fs`, `os`, `flag`. No new dependency.
 ### Commands
 
 ```
-dbcli skill setup [--agent <name>[,<name>...]|all] [--project] [--dir <path>] [--force] [--dry-run]
+dbcli skill setup [--agent <name>[,<name>...]|all] [--user] [--project] [--dir <path>] [--force] [--dry-run]
 dbcli skill show [<file>]
 ```
 
@@ -47,8 +47,9 @@ dbcli skill show [<file>]
 | Flag | Meaning |
 |---|---|
 | `--agent` | which agents to install for: a comma list of the names in the table below, or `all`. Default: every agent found on this machine. A named agent is installed whether or not it was found. Agents that read the same folder share one install |
-| `--project` | install into the current directory's project skills folder, so the skill travels with a repository, instead of the user-level folder |
-| `--dir <path>` | install into `<path>/dbcli/` and nothing else. For an agent not in the table (Cursor, a moved config directory). Cannot be combined with `--agent` or `--project` |
+| `--user` | install into the user-level skills folder (under the home directory). This is the default when neither `--user` nor `--project` is given; the flag makes it explicit and can be combined with `--project` |
+| `--project` | install into the current directory's project skills folder, so the skill travels with a repository. Alone it replaces the user-level install; with `--user` it does both |
+| `--dir <path>` | install into `<path>/dbcli/` and nothing else. For an agent not in the table (Cursor, a moved config directory). Cannot be combined with `--agent`, `--user` or `--project` |
 | `--force` | replace a `dbcli` folder that dbcli did not write |
 | `--dry-run` | print what would be done, write nothing |
 
@@ -60,7 +61,7 @@ codex, opencode, pi   updated     /home/me/.agents/skills/dbcli
 gemini                skipped     not found (use --agent gemini to install anyway)
 ```
 
-States: `installed` (new), `updated` (dbcli's own folder, different content), `up to date` (byte-identical, nothing written), `skipped`, `refused` (below), `would install`/`would update` with `--dry-run`. Exit 0 when every target is installed, updated, up to date or skipped; 1 when any is refused or fails to write; 2 for a usage error (unknown agent, `--dir` with `--agent`, no agent found and none named). With no agent found and none named, the message lists the supported agents and says to use `--agent` or `--dir`.
+States: `installed` (new), `updated` (dbcli's own folder, different content), `up to date` (byte-identical, nothing written), `skipped`, `refused` (below), `would install`/`would update` with `--dry-run`. Exit 0 when every target is installed, updated, up to date or skipped; 1 when any is refused or fails to write; 2 for a usage error (unknown agent, `--dir` with `--agent`, `--user` or `--project`, no agent found and none named). With no agent found and none named, the message lists the supported agents and says to use `--agent` or `--dir`.
 
 **`show [<file>]`** prints one embedded file to stdout: `SKILL.md` by default, or a path under it such as `references/config.md`. An unknown name is exit 2 and lists the files. This is for agents and tools that have no skill folder: the text can be pasted into an `AGENTS.md`, a rules file or a system prompt. It writes nothing.
 
@@ -214,7 +215,7 @@ func Apply(ts []Target, version string) []error
 
 ## Testing Strategy
 
-- **Plan** (table-driven, a temp home): each folder's user and project path; an agent is found when its directory exists and skipped when not; a named agent is planned even when not found; agents that share a folder give one target that lists them all (`codex,pi` is one install); `claude` and `codex` give two; `--dir`; `all`; no agent found and none named is a usage error; unknown agent; `--dir` with `--agent`.
+- **Plan** (table-driven, a temp home): each folder's user and project path; an agent is found when its directory exists and skipped when not; a named agent is planned even when not found; agents that share a folder give one target that lists them all (`codex,pi` is one install); `claude` and `codex` give two; `--dir`; `all`; no agent found and none named is a usage error; unknown agent; `--dir` with `--agent`, `--user` or `--project`; no scope flag and `--user` plan the same folders; `--project` alone plans only project folders; `--user --project` plans both, one line per folder.
 - **Apply**: a new folder (`installed`, every file present, mode 0644/0755 on Unix); the same again (`up to date`, no file's mtime changed); a changed embedded file or an older marker (`updated`, the old file replaced and a file removed from the embed is removed); a `dbcli` folder with no marker (`refused`, left untouched byte for byte; with `--force` replaced); a symlink (`refused`, also with `--force`); a read-only parent (an error, nothing half-written, no staging folder left); a leftover staging folder from a crash is removed; two agents where the second fails still installs the first.
 - **Content**: `SKILL.md` front matter parses; `name` is `dbcli` and matches the folder; `description` is 1..1024 characters and has no angle brackets; the body is under 200 lines; every file linked from `SKILL.md` exists and every `references/` file is linked; no reference links to another reference; no line holds a password-like value, a real host or an absolute path of the author's machine.
 - **Keeping the skill true** (above), in `cmd/dbcli`, without a tag.
@@ -263,7 +264,7 @@ func Apply(ts []Target, version string) []error
 2. **`SPEC-config.md`**: positional `skill` is a subcommand only as the first argument; a profile named `skill` is selected with `--profile skill`.
 3. **`SPEC-non-interactive.md`**: nothing changes in the spec; the skill's rules restate it. The keep-it-true tests make a later change to its flags or exit codes fail until the skill follows.
 4. **`cmd/dbcli`**: `main` dispatches `skill` before `settings()`.
-5. **Known mismatch, not part of this spec:** with no driver, profile or file, `dbcli -c "select 1"` prints `no database driver: give a profile, a URL, a SQLite file or --driver` and exits **3**, but `SPEC-non-interactive.md` makes a usage or config error exit 2 (3 is "could not connect"). The skill must tell an agent the truth. Recommended: fix the program to exit 2 with a `cli` test, in its own commit; if that is declined, `SKILL.md` and `troubleshooting.md` document exit 3 for this message.
+5. **Done, commit 16dbcc97:** with no driver, profile or file, `dbcli -c "select 1"` exited 3 ("could not connect") against `SPEC-non-interactive.md`'s 2 for a usage error. It now exits 2 with a `cli` test, so the skill documents 2 for `no database driver`.
 
 ## Sources
 
