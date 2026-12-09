@@ -126,3 +126,11 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **Signals:** the signal context bounds only the first connect, so SIGINT there gives 130. Later, a SIGINT (Ctrl+C inside a pager, where the terminal is in cooked mode) is ignored. SIGTERM is watched on its own channel and gives 130.
 - **Rule for plug-ins (T47+):** the pinned session is the batch's alone. Completers and highlighters read the schema snapshot or the pool, never `Session`; a query from a cmd goroutine would bring back "conn busy". A Ctrl+C while a statement waits behind the startup kick interrupts the kick's scope read, which prints one dim `schema:` line.
 - **Checkpoint 12 review with the user is skipped** (autonomous run); `SPEC-repl.md` Success 9 waits for `\c` (T52).
+
+## T47: completion context
+
+- **Keyword lists are my own picks** (about 50 common words plus 10 to 20 per dialect), in `internal/completion/keywords.go`. Review them if the popup feels short or noisy.
+- **`select a |`** (after a finished expression) is the column position, so it offers columns and keywords, not only `FROM`. The spec's walk gives that.
+- **A value list `in (1, |`** follows the outer clause (columns). Only `in (|` right after the parenthesis offers statement-start keywords (a subquery).
+- **`desc`/`describe` take a relation only as the first word, and only on MySQL.** `for update` is not a relation position.
+- **A relation named by a structural keyword** (for example a table named `values`) is not read into the scope unless it is quoted. Other keywords (`user`) work.

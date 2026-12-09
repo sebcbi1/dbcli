@@ -483,7 +483,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 ## Phase 12: plug-ins (four independent chains; parallel sessions are safe)
 
-- [ ] **T47: Completion context and scope** (M)
+- [x] **T47: Completion context and scope** (M)
   - Description: the position walk over tokens and `ContextAt`, the context kinds (statement start, relation, column, qualified, backslash command and argument), scope extraction (tables and aliases of the statement), keyword lists per dialect, keyword case. Tests use `schema.NewSnapshot`.
   - Acceptance: `SPEC-completion.md` Success 2 (each context kind), 4 (no items in strings or comments), 6, 7 (nil snapshot gives keywords and backslash commands), 9 (multi-byte text and a cursor inside a word give the right `Start`).
   - Verification: `go test -race -cover ./internal/completion/...`
