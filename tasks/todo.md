@@ -569,7 +569,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
 
 Slices: `skill show` prints the entry file (T58), the entry file is tested and its examples run (T59), the safe writer (T60), `skill setup` end to end (T61), then the six references, each with the tests that tie it to the program (T62-T64), then the audit (T65). T57 is manual and can run beside T58-T61.
 
-- [ ] **T57: Spikes 1 and 2, on real agents** (S) **manual; needs each agent installed**
+- [x] **T57: Spikes 1 and 2, on real agents** (S) **manual; needs each agent installed** — done 2026-12-09: claude, codex and opencode listed the skill (opencode: no duplicate warning with both folders); pi, gemini, copilot, goose and windsurf are marked not tested in `SPEC-skill.md`
   - Description: install the skill folder by hand into a scratch home for each agent that is on the user's machine, start the agent, and check the skill is listed (spike 1); read each agent's docs for a variable that moves its skills folder; check whether opencode, Copilot or Goose list or warn about the same skill twice when both `~/.claude/skills` and `~/.agents/skills` hold it (spike 2). Use a plain copy of T58's `SKILL.md`, so this can start after T58.
   - Acceptance: for each agent: tested version, listed yes/no; a path that does not load is a fix to the table in `SPEC-skill.md`; spike 2's result decides "two identical copies" or "agents only when claude is also installed" and is written in the table. Agents not installed are marked "not tested".
   - Verification: the results are written into `SPEC-skill.md` (Spikes and the agent table).

@@ -242,6 +242,15 @@ func Apply(ts []Target, version string) []error          // one error per target
 
 ## Spikes
 
+Results (T57, 2026-12-09). Versions are the ones installed on the development machine. "not tested" is the acceptance's mark for an agent that is not installed or not run.
+
+| Agent | Version | Listed | Duplicate copies |
+|---|---|---|---|
+| `claude` | 2.1.337 | yes | n/a (one copy) |
+| `codex` | codex-cli 0.175.0 | yes | not tested |
+| `opencode` | v2.2.5 | yes | one listing, no warning, with both folders |
+| `pi`, `gemini`, `copilot`, `goose`, `windsurf` | | not tested | not tested |
+
 1. **Load the skill in each agent.** Also read each agent's documentation for a variable that moves its skills folder. Install into a scratch home and start each agent that is installed on a development machine, then check the skill is listed (Claude Code: `/skills` or asking what skills it has; the others by their own means). Record the version tested. A path from documentation that does not load is a defect in this spec's table, not a reason to drop the agent. Blocks marking this spec approved for the agents that cannot be tested.
 2. **Two copies for one agent.** opencode reads `~/.claude/skills` and `~/.agents/skills`; Copilot and Goose read both folders too. Check whether any of them lists or warns about the same skill twice, and whether the first folder wins. If one does, decide between installing only into `agents` when `claude` is also installed, or leaving two identical copies. Record the result in the agent table.
 
@@ -282,7 +291,11 @@ T65, 2026-12-09, on Linux. `go test -race -cover ./...` passes (with the `PG*` v
 | 7 | `TestSkillShow` and `TestSkillSetup` compare with `skill.Read(skill.Main)` |
 | 8 | 94.6% with `-race` |
 
-Not verified: Windows and macOS were only built and vetted, not run (the CI matrix of T56 runs them); the mode assertions skip on Windows and the symlink tests skip there. Spikes 1 and 2 (T57) are not done, so every agent in the table is **not tested**: no agent was started to see the skill listed, and whether opencode, Copilot or Goose list a skill twice is unknown. The decision "two identical copies" stands until T57 says otherwise.
+Spike 1 (T57), reported by the user on 2026-12-09: the skill is listed and loads in Claude Code (2.1.337), Codex (codex-cli 0.175.0) and opencode (v2.2.5). Those are the versions found on the development machine; the user reported the result, the test steps were not recorded here.
+
+Not verified: Windows and macOS were only built and vetted, not run (the CI matrix of T56 runs them); the mode assertions skip on Windows and the symlink tests skip there. Spike 2 for opencode (2026-12-09): with `~/.claude/skills/dbcli` and `~/.agents/skills/dbcli` both present, `opencode run "list your skills"` (v2.2.5) lists `dbcli` once and shows no duplicate warning. The list is the model's answer, not the skill tool's raw output, so this is evidence, not proof. The decision "two identical copies" therefore stands for opencode.
+
+Spike 1 is not done for `pi`, `gemini`, `copilot`, `goose` and `windsurf`: they are **not tested**. Spike 2 is not done for Copilot and Goose, which read both folders too and are not installed here.
 
 ## Sources
 
