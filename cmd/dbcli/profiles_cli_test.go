@@ -59,3 +59,15 @@ func TestListProfilesNone(t *testing.T) {
 		t.Errorf("--list-profiles created %s/dbcli (%v)", home, err)
 	}
 }
+
+// --preview-themes needs no config, no database and no stdin; it is coloured even though stdout is a pipe.
+func TestPreviewThemesBinary(t *testing.T) {
+	r := dbcli(t, "", nil, "--config", filepath.Join(t.TempDir(), "absent.toml"), "--preview-themes")
+	if r.code != 0 || !strings.Contains(r.stdout, `theme = "monokai"`) || !strings.Contains(r.stdout, "\x1b[") {
+		t.Errorf("exit %d, stderr %q, %d bytes of stdout", r.code, r.stderr, len(r.stdout))
+	}
+	r = dbcli(t, "", []string{"NO_COLOR=1"}, "--preview-themes")
+	if r.code != 0 || strings.Contains(r.stdout, ";38;2;") {
+		t.Errorf("NO_COLOR: exit %d, colour in output", r.code)
+	}
+}

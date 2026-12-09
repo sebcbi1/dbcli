@@ -66,6 +66,9 @@ func run(args []string) int {
 		fmt.Fprintln(os.Stdout, "dbcli", version)
 		return 0
 	}
+	if o.previewThemes { // reads no config and connects to nothing
+		return previewThemes(os.Getenv("NO_COLOR") != "", os.Stdout)
+	}
 	if o.listProfiles { // before the mode choice: it must not start the REPL or read stdin
 		return listProfiles(o, os.Stdout, stderr)
 	}

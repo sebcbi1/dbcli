@@ -45,6 +45,7 @@ dbcli prod < restore.sql
 | `-v`, `--verbose` | print status and timing to stderr |
 | `--config`, `--profile`, `--driver`, `-h/--host`, `-p/--port`, `-u/--user`, `-d/--database`, `--create` | connection and config |
 | `--list-profiles` | print the profile names and exit |
+| `--preview-themes` | show every `theme` value with a sample query and result table, and exit; pipe it to `less -R` |
 | `--version` | print the version and exit |
 
 Destructive statements (`DROP`, `TRUNCATE`, `DELETE` or `UPDATE` without `WHERE`) ask for confirmation on a terminal. A script cannot answer, so they fail with `not confirmed` unless you pass `--yes`.

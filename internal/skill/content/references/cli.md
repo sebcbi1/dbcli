@@ -30,6 +30,7 @@ Every flag works with one or two dashes: `--format json` and `-format json` are 
 | `--version` | | print `dbcli <version>` and exit 0; reads no config |
 | `--config <path>` | | config file; a missing file given here is an error |
 | `--profile <name>` | | connection profile |
+| `--preview-themes` | | print every colour theme with a sample query and result table, and exit; for people choosing a `theme`, not for agents; no config, no connection, always coloured unless `NO_COLOR` is set |
 | `--list-profiles` | | print the profile names of the config file, one per line, and exit; no connection, no passwords |
 | `--driver <name>` | | `postgres`, `mysql` or `sqlite` |
 | `--host <host>` | `-h` | server host (`-h` is host, not help; `--help` prints the usage) |

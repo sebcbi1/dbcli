@@ -47,7 +47,7 @@ Go standard library, plus `execute`, `output`, `sqllex` and `safety` types. No n
 | `-y`, `--yes` | confirm destructive statements for this run; never lifts `read_only` |
 | `-v`, `--verbose` | also print each statement's status line and the timing to stderr |
 
-`--format`, `--read-only`, `--config`, `--list-profiles` and the connection flags belong to `SPEC-config.md`. `--version` and `--list-profiles` are handled before the mode table above: they print and exit 0 whatever `-c` and stdin are, so an agent running either never blocks on stdin. There is no `-f file`: `dbcli < file.sql` does the same.
+`--format`, `--read-only`, `--config`, `--list-profiles`, `--preview-themes` and the connection flags belong to `SPEC-config.md`. `--version`, `--list-profiles` and `--preview-themes` are handled before the mode table above: they print and exit 0 whatever `-c` and stdin are, so an agent running any of them never blocks on stdin. `--preview-themes` is the one command that writes colour into a pipe (`SPEC-tui.md`). There is no `-f file`: `dbcli < file.sql` does the same.
 
 ### Entry point
 
@@ -191,6 +191,7 @@ for {
   - Line numbers: the error line is right after leading comments, blank lines, a `--` comment statement, a multi-line statement, and a `DELIMITER //` block.
   - Lazy destination: a first statement that fails never creates `--output`; a successful run creates it with mode 0600 (Unix).
 - **CLI tests** (`-tags cli`, the built binary, SQLite file in `t.TempDir()`):
+  - `--preview-themes` with no config file and a stdin that is never closed exits 0 and prints a section for every theme, with colour; with `NO_COLOR` it holds no colour sequence.
   - `--list-profiles` with `-c` and a stdin that is never closed prints the sorted profile names and exits 0 without reading stdin; a password in the file never appears; an empty config prints nothing; a missing `--config` file is exit 2; with no default file it creates nothing.
   - `-c "select 1 as a"` in `table`, `fancy_grid`, `csv`, `json` equals the golden output; stdout piped holds no byte `0x1b`.
   - A stdin script with three statements; one that fails in the middle gives exit 1 and the file shows only the first two effects.

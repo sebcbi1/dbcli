@@ -96,6 +96,22 @@ func (t Theme) Output() output.Styles                  // fills output.Styles
 
 `none` returns styles with no colour whose only attributes are bold (header) and underline where a role has one, so every render path is the same code. The styles are not zero-value.
 
+## Theme preview (`cmd/dbcli/preview.go`)
+
+`dbcli --preview-themes` helps choose a `theme` value (added 2026-12-09). It lives in `cmd/dbcli`, not in `tui`, because `highlight` imports `tui`. It prints one section for `none` and then one for each name of `styles.Names()` in that order (`dark` is `monokai` and `light` is `github`, so they are not repeated). A section is:
+
+1. the exact config line, `theme = "<name>"`;
+2. a fixed sample query (keyword, identifier, string, number and comment), highlighted with `highlight.New(theme, sqllex.Postgres)`;
+3. a fixed sample table (text, numbers, a NULL) drawn by `output.RenderTable` in the `fancy_grid` format with `theme.Output()`.
+
+Rules:
+
+- It reads no config and connects to nothing, so it runs the same everywhere; `-c` and stdin are ignored.
+- **Colour is written even when stdout is not a terminal.** This is the one exemption from "piped output holds no escape byte": the output is only meaningful with colour, and `dbcli --preview-themes | less -R` is how a long list is read. Escapes are full-colour; the terminal or `less` downsamples.
+- `NO_COLOR` set: every section is drawn with `none`, so no colour sequence is written (bold and underline stay). The headings still list every name.
+- A name that `NewTheme` cannot resolve is skipped; a test asserts every name resolves.
+- Exit 0.
+
 ## Prompts (`internal/tui/prompt.go`)
 
 ```go

@@ -119,10 +119,13 @@ type Settings struct {
 | read-only | `DBCLI_READ_ONLY` | `--read-only` |
 | create a missing SQLite file | — | `--create` |
 | list the profile names | — | `--list-profiles` |
+| preview the themes | — | `--preview-themes` |
 
 `--help` is the only help flag, so `-h` is free for host. `--version` prints `dbcli <version>` to stdout and exits 0, before any config or connection is read.
 
 `--list-profiles` prints the names of the `[profile.<name>]` tables of the config file, sorted, one per line, to stdout, and exits 0 (added 2026-12-09). It follows `--version`: it is handled before the mode choice, so it never starts the REPL, never reads stdin and ignores `-c` and every connection flag. It finds the file as any run does (`--config`, `DBCLI_CONFIG`, the default path) and calls `Load` only: no `Resolve`, no connection, no password read or printed. Differences from a normal run: it never writes the first-launch template (a listing has no side effect), a missing default file gives an empty list and exit 0, a missing `--config` or `DBCLI_CONFIG` file is exit 2 naming the path, and the file's warnings go to stderr. Profile names are not secret, so they are the only thing it prints; it does not mark `default_profile`.
+
+`--preview-themes` prints every value `theme` takes that names a distinct look (see `SPEC-tui.md`, "Theme preview"), added 2026-12-09. It is handled beside `--version`: no config file is read, nothing is connected to, and `-c` and stdin are ignored.
 
 ### Compatibility environment variables
 

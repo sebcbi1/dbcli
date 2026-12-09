@@ -659,8 +659,8 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Verification: `go test ./... && go test -tags cli ./cmd/dbcli/...`
   - Files: `cmd/dbcli/flags.go`, `batch.go`, `profiles.go`, `profiles_cli_test.go`, the specs, `internal/skill/content/`, `README.md`, `CHANGELOG.md`
 
-- [ ] **T67: `--preview-themes`** (M)
-  - Description: `dbcli --preview-themes` prints, for `dark`, `light`, `none` and every chroma style name, a heading with the exact `theme = "..."` value, a sample SQL statement highlighted with that theme and a sample result table drawn with it. Handled beside `--version` (no config, no connection). Colour is always written, unless `NO_COLOR` is set, so `| less -R` works; this is the one command exempt from "piped output holds no escape bytes".
+- [x] **T67: `--preview-themes`** (M)
+  - Description: `dbcli --preview-themes` prints, for `none` and every chroma style name (`dark` is `monokai` and `light` is `github`, so they are not repeated), a heading with the exact `theme = "..."` value, a sample SQL statement highlighted with that theme and a sample result table drawn with it. Handled beside `--version` (no config, no connection). Colour is always written, unless `NO_COLOR` is set, so `| less -R` works; this is the one command exempt from "piped output holds no escape bytes".
   - Acceptance: every name from `styles.Names()` appears and renders without error; with `NO_COLOR` the output holds no colour sequence; specs (`SPEC-tui.md`, `SPEC-non-interactive.md`, `SPEC-config.md`), the skill (`cli.md`: for people, not agents), `README.md` and `CHANGELOG.md` follow.
   - Verification: `go test ./... && go test -tags cli ./cmd/dbcli/...`
   - Files: `cmd/dbcli/preview.go`, `flags.go`, `batch.go`, tests, the specs, `internal/skill/content/references/cli.md`, `README.md`, `CHANGELOG.md`
