@@ -119,7 +119,7 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **A pty run on Linux** (Python driving the real binary, `pager = "less"`) found and fixed two bugs. (1) Quitting `less` early gave "broken pipe" as an error. (2) Any hand-off error froze the REPL for good, because the print command was dropped. Checked after the fix: Ctrl+C inside `less` keeps the session, the next statement runs, Ctrl+D exits 0, and SIGTERM restores the terminal and exits 130.
 - **Manual check still open** on macOS and Windows: multi-line edit, history after a restart, a result in the viewer.
 - **`\q` says "unknown command"** until the meta plug-in lands, though the banner advertises it. `exit`, `quit` and Ctrl+D work. **Resolved 2026-12-09:** stale: wired in T55.
-- **The default prompt on SQLite reads `@:x.db>`**: `\u` and `\h` are empty. Should empty parts drop their separators?
+- **The default prompt on SQLite reads `@:x.db>`**: `\u` and `\h` are empty. Should empty parts drop their separators? **Resolved 2026-12-09:** empty `\u`, `\h`, `\p` drop their separator; SQLite shows `x.db> `.
 - **A pager command only starts past 64 KiB of output** (output's batch threshold). Shorter results still release the terminal for a moment, then print directly.
 - **The integration test lives in `cmd/dbcli/interactive_integration_test.go`**, not `internal/repl/integration_test.go` as the task listed: it needs `openBackend`, which is in `main`.
 - **`version` is `"dev"`** until a release sets it with `-ldflags -X main.version=…`.

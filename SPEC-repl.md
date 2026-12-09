@@ -123,7 +123,7 @@ func Run(ctx context.Context, s config.Settings, d Deps) (exit int, err error)
 
 ### Prompt
 
-`Settings.Prompt` (new `[main]` and profile key `prompt`, default `\u@\h:\d\t> `) expands `\u` user, `\h` host, `\p` port, `\d` database (SQLite: the file's base name; empty: `(none)`), `\t` the transaction marker (below) and `\\`. An unknown escape is kept as typed. The continuation prompt is spaces padded to the primary prompt's width minus 3, then `-> `. The password is never part of any escape.
+`Settings.Prompt` (new `[main]` and profile key `prompt`, default `\u@\h:\d\t> `) expands `\u` user, `\h` host, `\p` port (empty when 0), `\d` database (SQLite: the file's base name; empty: `(none)`), `\t` the transaction marker (below) and `\\`. An unknown escape is kept as typed. An empty `\u`, `\h` or `\p` drops the separator (`@`, `:` or `/`) right after it, or else the one right before it (added 2026-12-09): SQLite's default prompt is `app.db> `, PostgreSQL with no user `db:app> `, with no host `me@app> `. The continuation prompt is spaces padded to the primary prompt's width minus 3, then `-> `. The password is never part of any escape.
 
 ### Editor
 
@@ -290,7 +290,7 @@ All of these drive `Update` and `View` directly, with fake `Runner`, `Completer`
 - **Submitting:** `a; b; c` runs in order and stops at the failing one; `\dt` goes to the handler; an unhandled meta prints `unknown command`; `RunSQL` runs split with `Env{Dialect}` (a `DELIMITER //` earlier in the session does not apply to it), stops at the first error, goes through the fake `Runner` only (a meta line in it gets the `ErrNotSQL` error and never reaches `Meta`), and is not recorded; `Notice` prints dim and never reaches the `\o` file; `DELIMITER //` applies to later input; `\G` is passed as `Vertical`.
 - **Presenting:** with fixed sizes: a short result prints; more lines than the height opens the viewer (fake `tui.View`); `pager = off` prints; `OutFile` writes plain text with no escape byte and prints the one-line note; a command result prints its status; `Timing` prints the timing line; text a fake meta handler writes to `out` is presented like rows (short: printed; tall: viewer; `\o` file: written plain) with no `(N rows)` line; `Session.RenderOptions()` is plain when `OutFile != ""`.
 - **Transaction marker:** the table above, on PostgreSQL, MySQL and SQLite fakes; `ROLLBACK TO` leaves `failed`; MySQL DDL returns to `idle`.
-- **Prompt:** every escape; `\d` for SQLite paths; an unknown escape kept; continuation width; the marker.
+- **Prompt:** every escape; `\d` for SQLite paths; an unknown escape kept; continuation width; the marker; separators dropped around empty `\u`, `\h`, `\p`.
 - **Meta in a `tea.Cmd`:** `Update` returns at once while a fake blocking handler runs; `Session.InTxn` is true for `in` and `failed` and false for `idle`; Ctrl+C cancels the handler's ctx, a second press exits 130.
 - **Ctrl+C:** idle clears the buffer, closes the popup, and with a running fake `Interrupt` is called once and the second press exits 130; during a confirmation it answers no.
 - **Confirmation:** the question is drawn on the prompt line, `y` answers yes, Enter and anything else no.

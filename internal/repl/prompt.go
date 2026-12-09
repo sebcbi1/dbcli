@@ -10,24 +10,34 @@ import (
 	"github.com/sebcbi1/dbcli/internal/tui"
 )
 
-// expandPrompt fills the prompt template: \u user, \h host, \p port, \d database
+// expandPrompt fills the prompt template: \u user, \h host, \p port (empty when 0), \d database
 // (SQLite: the file's base name; empty: "(none)"), \t the transaction marker, \\ a
 // backslash. An unknown escape is kept as typed; the password has no escape.
+// An empty \u, \h or \p drops the separator ("@", ":" or "/") after it, or else the one
+// just before it, so SQLite's default prompt reads "app.db> ", not "@:app.db> ".
 func expandPrompt(tmpl string, s config.Settings, tx txState) string {
 	var b strings.Builder
+	port := ""
+	if s.Port != 0 {
+		port = strconv.Itoa(s.Port)
+	}
+	sep := func(c byte) bool { return c == '@' || c == ':' || c == '/' }
+	lastSep := false // the last byte written is a literal separator
 	for i := 0; i < len(tmpl); i++ {
 		if tmpl[i] != '\\' || i+1 == len(tmpl) {
 			b.WriteByte(tmpl[i])
+			lastSep = sep(tmpl[i])
 			continue
 		}
 		i++
+		field, isField := "", false
 		switch tmpl[i] {
 		case 'u':
-			b.WriteString(tui.ShowControls(s.User))
+			field, isField = s.User, true
 		case 'h':
-			b.WriteString(tui.ShowControls(s.Host))
+			field, isField = s.Host, true
 		case 'p':
-			b.WriteString(strconv.Itoa(s.Port))
+			field, isField = port, true
 		case 'd':
 			b.WriteString(tui.ShowControls(dbName(s)))
 		case 't':
@@ -38,6 +48,18 @@ func expandPrompt(tmpl string, s config.Settings, tx txState) string {
 			b.WriteByte('\\')
 			b.WriteByte(tmpl[i])
 		}
+		switch {
+		case isField && field != "":
+			b.WriteString(tui.ShowControls(field))
+		case isField && i+1 < len(tmpl) && sep(tmpl[i+1]):
+			i++ // drop the separator after the empty part
+			continue
+		case isField && lastSep:
+			t := b.String()[:b.Len()-1] // drop the separator before it
+			b.Reset()
+			b.WriteString(t)
+		}
+		lastSep = false
 	}
 	return b.String()
 }

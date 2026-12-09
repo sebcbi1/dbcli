@@ -34,6 +34,13 @@ func TestExpandPrompt(t *testing.T) {
 		{`\d> `, config.Settings{Driver: "sqlite", Database: "/tmp/data/app.db"}, txIdle, "app.db> "},
 		{`\d> `, config.Settings{Driver: "mysql"}, txIdle, "(none)> "},
 		{`\u> `, config.Settings{User: "a\x1bb"}, txIdle, "a␛b> "},
+		// An empty \u, \h or \p drops the separator after it, or else the one before it.
+		{`\u@\h:\d\t> `, config.Settings{Driver: "sqlite", Database: "/x/app.db"}, txIdle, "app.db> "},
+		{`\u@\h:\d\t> `, config.Settings{Driver: "postgres", Host: "db", Database: "app"}, txIdle, "db:app> "},
+		{`\u@\h:\d\t> `, config.Settings{Driver: "postgres", User: "me", Database: "app"}, txIdle, "me@app> "},
+		{`\u@\h:\p`, config.Settings{User: "me", Host: "db"}, txIdle, "me@db"},
+		{`\h/\u`, config.Settings{Host: "db"}, txIdle, "db"},
+		{`[\u]`, config.Settings{}, txIdle, "[]"},
 	} {
 		got := expandPrompt(tc.tmpl, tc.s, tc.tx)
 		if got != tc.want || strings.Contains(got, "secret") {
