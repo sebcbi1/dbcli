@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"path/filepath"
 	"strings"
@@ -148,13 +149,15 @@ func TestCtrlCKeepsSession(t *testing.T) {
 // The \i and \# prompt escapes read PID and Superuser from the opened backend.
 func TestBackendPromptInfo(t *testing.T) {
 	for _, tc := range []struct {
-		driver string
-		port   int
-		pid    bool
-		super  bool
-	}{{"postgres", 54399, true, true}, {"mysql", 33099, true, false}, {"sqlite", 0, false, false}} {
-		t.Run(tc.driver, func(t *testing.T) {
-			s := config.Settings{Driver: tc.driver, Host: "127.0.0.1", Port: tc.port, User: "dbcli", Password: "dbcli-test-pw", Database: "dbcli"}
+		driver, user string
+		port         int
+		pid          bool
+		super        bool
+	}{
+		{"postgres", "dbcli", 54399, true, true}, {"mysql", "dbcli", 33099, true, false},
+		{"mysql", "root", 33099, true, true}, {"mysql", "root", 33199, true, true}, {"sqlite", "", 0, false, false}} {
+		t.Run(fmt.Sprint(tc.driver, tc.user, tc.port), func(t *testing.T) {
+			s := config.Settings{Driver: tc.driver, Host: "127.0.0.1", Port: tc.port, User: tc.user, Password: "dbcli-test-pw", Database: "dbcli"}
 			if tc.driver == "sqlite" {
 				s = config.Settings{Driver: "sqlite", Database: filepath.Join(t.TempDir(), "x.db"), Create: true}
 			}

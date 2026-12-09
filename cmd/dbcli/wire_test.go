@@ -40,3 +40,20 @@ func TestArgKinds(t *testing.T) {
 		t.Errorf("converted: %v", got)
 	}
 }
+
+func TestGlobalSuper(t *testing.T) {
+	for g, want := range map[string]bool{
+		"GRANT ALL PRIVILEGES ON *.* TO `root`@`%` WITH GRANT OPTION":       true,
+		"GRANT SELECT, SUPER ON *.* TO `a`@`%`":                             true,
+		"GRANT ALL PRIVILEGES ON *.* TO 'a'@'%' IDENTIFIED BY PASSWORD 'x'": true,
+		"GRANT SELECT, INSERT ON *.* TO `a`@`%`":                            false,
+		"GRANT ALL PRIVILEGES ON `db`.* TO `a`@`%`":                         false,
+		"GRANT SUPERVISOR ON *.* TO `a`@`%`":                                false,
+		"GRANT USAGE ON *.* TO `a`@`%`":                                     false,
+		"GRANT `role`@`%` TO `a`@`%`":                                       false,
+	} {
+		if got := globalSuper(g); got != want {
+			t.Errorf("%q: %v, want %v", g, got, want)
+		}
+	}
+}
