@@ -17,15 +17,7 @@ import (
 
 const popupRows = 8
 
-type (
-	// doneMsg ends a submitted input; it is built off the Update goroutine.
-	doneMsg struct {
-		out  []string
-		env  sqllex.Env
-		quit bool
-	}
-	printedMsg struct{}
-)
+type printedMsg struct{}
 
 type popup struct {
 	open bool
@@ -48,13 +40,26 @@ type model struct {
 	prompt   string
 	width    int
 	height   int
-	busy     bool
+	busy     bool // an input is running or its results are still being shown
 	cancel   context.CancelFunc
 	queue    []string // lines waiting for the one Println in flight
 	printing bool
 	quitting bool
 	closed   bool
-	println  func(string) tea.Cmd
+	outFile  string // the \o file last truncated
+
+	pending      []piece
+	handing      bool // the viewer or a pager command has the terminal
+	reconnect    func(config.Settings) config.Settings
+	reconnecting bool
+	asking       chan<- bool // a y/N question is on the prompt line
+	question     string
+
+	// seams for tests
+	println func(string) tea.Cmd
+	exec    func(run func() error, done func(error) tea.Msg) tea.Cmd
+	page    func(pager, text string) error
+	open    func(context.Context, config.Settings) (Backend, error)
 }
 
 func newModel(s config.Settings, d Deps, be Backend) model {
@@ -72,6 +77,8 @@ func newModel(s config.Settings, d Deps, be Backend) model {
 		theme:   d.Theme,
 		prompt:  "> ", // shortcut: fixed prompt until the template lands (T45)
 		println: func(s string) tea.Cmd { return tea.Println(s) },
+		exec:    execOut,
+		page:    pageOut,
 	}
 }
 
@@ -92,16 +99,23 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 			m.pop.open = false
 		}
 	case tea.KeyPressMsg:
-		if !m.busy {
+		switch {
+		case m.asking != nil:
+			return m.answer(msg)
+		case !m.busy:
 			return m.key(msg)
 		}
+	case confirmMsg:
+		m.asking, m.question = msg.reply, msg.q
 	case doneMsg:
-		m.busy, m.env = false, msg.env
-		m.quitting = m.quitting || msg.quit
-		return m.print(msg.out...)
+		return m.done(msg)
+	case handedMsg:
+		return m.handed(msg)
+	case reconnectedMsg:
+		return m.reconnected(msg)
 	case printedMsg:
 		m.printing = false
-		return m.pump()
+		return m.present()
 	case histErrMsg:
 		if !m.histErr {
 			m.histErr = true
@@ -289,12 +303,14 @@ func isExit(src string) bool {
 // print queues lines for scrollback. Only one Println is in flight, so output keeps its order.
 func (m *model) print(lines ...string) tea.Cmd {
 	for _, l := range lines {
-		if l = strings.TrimSuffix(l, "\n"); l != "" {
+		if l = trimNL(l); l != "" {
 			m.queue = append(m.queue, l)
 		}
 	}
 	return m.pump()
 }
+
+func trimNL(s string) string { return strings.TrimSuffix(s, "\n") }
 
 func (m *model) pump() tea.Cmd {
 	switch {
@@ -304,7 +320,7 @@ func (m *model) pump() tea.Cmd {
 		s := strings.Join(m.queue, "\n")
 		m.queue, m.printing = nil, true
 		return tea.Sequence(m.println(s), func() tea.Msg { return printedMsg{} })
-	case m.quitting && !m.closed:
+	case m.quitting && !m.closed && !m.busy:
 		m.closed = true
 		be := m.be
 		return func() tea.Msg {
@@ -334,6 +350,12 @@ func (m *model) continuation() string {
 }
 
 func (m model) View() tea.View {
+	if m.asking != nil {
+		q := m.question + " [y/N] "
+		v := tea.NewView(q)
+		v.Cursor = tea.NewCursor(lipgloss.Width(q), 0)
+		return v
+	}
 	if m.busy || m.quitting {
 		return tea.NewView("") // the prompt is hidden while a statement runs; the final view has no cursor
 	}

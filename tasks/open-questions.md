@@ -88,3 +88,13 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - A history load error is printed dim at start and the path stays set, so the first failed append prints a second `history:` line.
 - The password filter also looks inside MySQL executable comments (`/*! … */`, `/*M! … */`), since the server runs them.
 - A compaction error at exit is dropped (the file stays usable).
+
+## T44: submit and present
+
+- **Results show after the whole input ran**, not per statement: a slow later statement holds back earlier output. Streaming through `Program.Send` is the upgrade.
+- **Spec deviation, `\o` truncation:** the spec says "truncated on the first write after `\o`". The REPL truncates when the path differs from the file it last truncated, so `\o f` again while `f` is the target (or after `\o` back to the terminal) appends. Tracking each `\o` call needs a hook from meta into the session.
+- **Every `\c` releases the terminal** (the hand-off that lets `Open` prompt for a password), even when no prompt is needed: a short flicker.
+- **`(N rows)` after a hand-off** prints only for the viewer; a pager command leaves its own text (with the grid's footer) behind.
+- **The y/N answer stays in scrollback** as `<question> [y/N] y|n`, so the record shows what was decided.
+- **`Connected to <summary>`** is `user@host/database`, or the database (path) when there is no host. T45's banner may reuse or change it.
+- **Not checked by hand yet:** the viewer and a pager command through `tea.Exec` inside the real REPL (spike 2 covered the mechanism; T46 wires the real program).

@@ -81,6 +81,7 @@ type harness struct {
 	m       model
 	run     *fakeRunner
 	printed []string
+	paged   []string // pager:text per hand-off
 	quit    bool
 	closes  int
 }
@@ -98,6 +99,8 @@ func newHarness(t *testing.T, s config.Settings, be Backend) *harness {
 	be.Close = func() error { h.closes++; return nil }
 	h.m = newModel(s, Deps{Theme: th}, be)
 	h.m.println = func(s string) tea.Cmd { h.printed = append(h.printed, s); return nil }
+	h.m.exec = func(run func() error, done func(error) tea.Msg) tea.Cmd { return func() tea.Msg { return done(run()) } }
+	h.m.page = func(pager, text string) error { h.paged = append(h.paged, pager+":"+text); return nil }
 	return h
 }
 

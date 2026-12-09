@@ -4,6 +4,7 @@ package repl
 
 import (
 	"context"
+	"errors"
 	"io"
 
 	tea "charm.land/bubbletea/v2"
@@ -115,8 +116,19 @@ type Deps struct {
 // Run runs the session until quit. exit is 0, 3 when the first Open fails (no terminal
 // state has changed then), or 1 when the terminal program fails.
 func Run(ctx context.Context, s config.Settings, d Deps) (exit int, err error) {
-	// shortcut: no in-session confirmer yet, so a destructive statement is refused; T44 adds it.
-	be, err := d.Open(ctx, s, nil)
+	var prog *tea.Program // set before any statement can call ask
+	done := make(chan struct{})
+	ask := func(q string) (bool, error) {
+		reply := make(chan bool, 1)
+		prog.Send(confirmMsg{q: q, reply: reply})
+		select {
+		case yes := <-reply:
+			return yes, nil
+		case <-done:
+			return false, errors.New("session ended")
+		}
+	}
+	be, err := d.Open(ctx, s, ask)
 	if err != nil {
 		return 3, err
 	}
@@ -128,12 +140,21 @@ func Run(ctx context.Context, s config.Settings, d Deps) (exit int, err error) {
 		opts = append(opts, tea.WithOutput(d.Out))
 	}
 	m := newModel(s, d, be)
+	m.open = func(ctx context.Context, s config.Settings) (Backend, error) { return d.Open(ctx, s, ask) }
 	var herr error
 	if m.hist, herr = loadHistory(d.HistoryPath); herr != nil {
 		m.queue = append(m.queue, d.Theme.Comment.Render("history: "+herr.Error()))
 	}
-	final, err := tea.NewProgram(m, opts...).Run()
-	if fm, ok := final.(model); (!ok || !fm.closed) && be.Close != nil {
+	prog = tea.NewProgram(m, opts...)
+	final, err := prog.Run()
+	close(done)
+	if fm, ok := final.(model); ok {
+		be = fm.be // \c may have swapped it
+		if fm.closed {
+			be.Close = nil
+		}
+	}
+	if be.Close != nil {
 		be.Close()
 	}
 	compactHistory(d.HistoryPath) // shortcut: a compaction error is dropped; the file is still usable

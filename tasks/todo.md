@@ -452,7 +452,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T42b
   - Files: `internal/repl/history.go`, `history_test.go`
 
-- [ ] **T44: Submit and present** (M)
+- [x] **T44: Submit and present** (M)
   - Description: split with the session `Env`, run each statement through `Runner`, stop at the first error; route results to the viewer, scrollback, the pager or the `\o` file (terminal hand-off); `Session.RenderOptions()`; inline `y/N` confirmation as the REPL's `Confirmer`; meta lines to `Backend.Meta` in a `tea.Cmd`; `MetaResult.Notice` dim and never in `\o`; `RunSQL` split with `Env{Dialect}` through `Runner`, never to `Meta`; `Quit`; `Reconnect` through `Deps.Open`.
   - Acceptance: Success 6 (only `y` sends; `read_only` refuses first and asks nothing), 7 (viewer, scrollback, `pager = off`, plain `\o` file), and fake-handler tests for `Notice`, `RunSQL` holding a meta line (refused with `ErrNotSQL`), and `Chain(saved, meta)` order.
   - Verification: `go test -race -cover ./internal/repl/...`
