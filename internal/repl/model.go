@@ -1,0 +1,359 @@
+package repl
+
+import (
+	"context"
+	"strings"
+	"unicode/utf8"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/sebcbi1/dbcli/internal/config"
+	"github.com/sebcbi1/dbcli/internal/output"
+	"github.com/sebcbi1/dbcli/internal/sqllex"
+	"github.com/sebcbi1/dbcli/internal/tui"
+)
+
+const popupRows = 8
+
+type (
+	// doneMsg ends a submitted input; it is built off the Update goroutine.
+	doneMsg struct {
+		out  []string
+		env  sqllex.Env
+		quit bool
+	}
+	printedMsg struct{}
+)
+
+type popup struct {
+	open bool
+	c    Completion
+	sel  int // -1: nothing selected
+}
+
+func (p popup) selected() bool { return p.open && p.sel >= 0 }
+
+type model struct {
+	ed       editor
+	pop      popup
+	be       Backend
+	sess     *Session
+	env      sqllex.Env
+	hl       Highlighter
+	theme    tui.Theme
+	prompt   string
+	width    int
+	height   int
+	busy     bool
+	cancel   context.CancelFunc
+	queue    []string // lines waiting for the one Println in flight
+	printing bool
+	quitting bool
+	closed   bool
+	println  func(string) tea.Cmd
+}
+
+func newModel(s config.Settings, d Deps, be Backend) model {
+	return model{
+		be: be,
+		sess: &Session{
+			Settings: s,
+			Output:   output.Options{NullText: s.NullString, AutoExpand: s.AutoExpand, RowLimit: s.RowLimit},
+			Timing:   s.Timing,
+			Pager:    s.Pager,
+			theme:    d.Theme,
+		},
+		env:     sqllex.Env{Dialect: sqllex.DialectFor(s.Driver)},
+		hl:      d.Highlighter,
+		theme:   d.Theme,
+		prompt:  "> ", // shortcut: fixed prompt until the template lands (T45)
+		println: func(s string) tea.Cmd { return tea.Println(s) },
+	}
+}
+
+func (m model) Init() tea.Cmd { return nil }
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	cmd := m.update(msg)
+	return m, cmd
+}
+
+func (m *model) update(msg tea.Msg) tea.Cmd {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width, m.height = msg.Width, msg.Height // sess gets them at submit: a handler may be reading it now
+	case tea.PasteMsg:
+		if !m.busy {
+			m.ed.insert(strings.ReplaceAll(strings.ReplaceAll(msg.Content, "\r\n", "\n"), "\r", "\n"))
+			m.pop.open = false
+		}
+	case tea.KeyPressMsg:
+		if !m.busy {
+			return m.key(msg)
+		}
+	case doneMsg:
+		m.busy, m.env = false, msg.env
+		m.quitting = m.quitting || msg.quit
+		return m.print(msg.out...)
+	case printedMsg:
+		m.printing = false
+		return m.pump()
+	}
+	return nil
+}
+
+func (m *model) key(k tea.KeyPressMsg) tea.Cmd {
+	key := k.String()
+	switch key {
+	case "enter":
+		if m.pop.selected() {
+			m.accept()
+			return nil
+		}
+		return m.enter()
+	case "alt+enter", "ctrl+j":
+		m.ed.insert("\n")
+	case "ctrl+l":
+		return tea.ClearScreen
+	case "ctrl+c":
+		if m.pop.open {
+			m.pop.open = false
+		} else {
+			m.ed.set("")
+		}
+	case "ctrl+d":
+		if m.ed.buf == "" {
+			return m.quit()
+		}
+		m.ed.edit(key)
+		m.complete(false)
+	case "esc":
+		m.pop.open = false
+	case "tab", "ctrl+n":
+		if m.pop.open {
+			m.move(1)
+		} else if key == "tab" {
+			m.complete(true)
+		}
+	case "shift+tab", "ctrl+p":
+		if m.pop.open {
+			m.move(-1)
+		}
+	case "up", "down":
+		dir := 1
+		if key == "up" {
+			dir = -1
+		}
+		if m.pop.open {
+			m.move(dir)
+		} else {
+			m.ed.vertical(dir) // shortcut: history on the first or last line lands in T43
+		}
+	default:
+		if known, changed := m.ed.edit(key); known {
+			if changed {
+				m.complete(false)
+			} else {
+				m.pop.open = false
+			}
+		} else if k.Text != "" && k.Mod&(tea.ModCtrl|tea.ModAlt) == 0 {
+			m.ed.insert(k.Text)
+			m.complete(false)
+		}
+	}
+	return nil
+}
+
+// complete asks the completer after an edit (smart_completion) or on Tab.
+func (m *model) complete(tab bool) {
+	if m.be.Completer == nil || (!tab && !m.sess.Settings.SmartCompletion) {
+		m.pop.open = false
+		return
+	}
+	if r, _ := utf8.DecodeLastRuneInString(m.ed.buf[:m.ed.pos]); !tab && !m.pop.open && !isWord(r) {
+		return // nothing typed yet that a popup could complete
+	}
+	c := m.be.Completer.Complete(m.ed.buf, m.ed.pos)
+	if c.Start < 0 || c.Start > m.ed.pos || len(c.Items) == 0 {
+		m.pop.open = false
+		return
+	}
+	m.pop = popup{open: true, c: c, sel: -1}
+	if tab && len(c.Items) == 1 {
+		m.pop.sel = 0
+		m.accept()
+	}
+}
+
+func (m *model) move(d int) {
+	n := len(m.pop.c.Items)
+	switch {
+	case m.pop.sel < 0 && d < 0: // Up or Shift+Tab with nothing selected
+		m.pop.sel = n - 1
+	default:
+		m.pop.sel = (m.pop.sel + d + n) % n
+	}
+}
+
+// accept replaces [Start, cursor) with the selected item's raw text.
+func (m *model) accept() {
+	m.ed.cut(m.pop.c.Start, m.ed.pos)
+	m.ed.insert(m.pop.c.Items[m.pop.sel].Text)
+	m.pop.open = false
+}
+
+// enter submits the buffer, adds a newline, or redraws (blank buffer).
+func (m *model) enter() tea.Cmd {
+	src := m.ed.buf
+	if strings.TrimSpace(src) == "" {
+		m.ed.set("")
+		return nil
+	}
+	if !isExit(src) && m.continues(src) {
+		m.ed.insert("\n")
+		return nil
+	}
+	return m.submit(src)
+}
+
+// continues applies the Enter rule: an open string, comment or block, or with
+// multi_line an unfinished statement, takes a newline.
+func (m *model) continues(src string) bool {
+	sp := sqllex.NewSplitter(strings.NewReader(src), m.env)
+	var last sqllex.Stmt
+	for {
+		st, err := sp.Next()
+		if err != nil {
+			break
+		}
+		last = st
+	}
+	return last.Open || (m.sess.Settings.MultiLine && !sqllex.Complete(src, m.env))
+}
+
+func isExit(src string) bool {
+	w := strings.ToLower(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(src), ";")))
+	return w == "exit" || w == "quit"
+}
+
+// print queues lines for scrollback. Only one Println is in flight, so output keeps its order.
+func (m *model) print(lines ...string) tea.Cmd {
+	for _, l := range lines {
+		if l = strings.TrimSuffix(l, "\n"); l != "" {
+			m.queue = append(m.queue, l)
+		}
+	}
+	return m.pump()
+}
+
+func (m *model) pump() tea.Cmd {
+	switch {
+	case m.printing:
+		return nil
+	case len(m.queue) > 0:
+		s := strings.Join(m.queue, "\n")
+		m.queue, m.printing = nil, true
+		return tea.Sequence(m.println(s), func() tea.Msg { return printedMsg{} })
+	case m.quitting && !m.closed:
+		m.closed = true
+		be := m.be
+		return func() tea.Msg {
+			if be.Close != nil {
+				be.Close()
+			}
+			return tea.QuitMsg{}
+		}
+	}
+	return nil
+}
+
+func (m *model) quit() tea.Cmd {
+	m.quitting = true
+	return m.pump()
+}
+
+// echo is the submitted buffer as it stood on screen, for scrollback.
+func (m *model) echo(src string) string {
+	cont := m.continuation()
+	return m.prompt + strings.ReplaceAll(tui.ShowControls(src), "\n", "\n"+cont)
+}
+
+// continuation is spaces to the prompt's width minus 3, then "-> ".
+func (m *model) continuation() string {
+	return strings.Repeat(" ", max(0, lipgloss.Width(m.prompt)-3)) + "-> "
+}
+
+func (m model) View() tea.View {
+	if m.busy || m.quitting {
+		return tea.NewView("") // the prompt is hidden while a statement runs; the final view has no cursor
+	}
+	plain := strings.Split(m.ed.buf, "\n")
+	display := tui.ShowControls(m.ed.buf)
+	if m.hl != nil {
+		display = m.hl.Highlight(m.ed.buf)
+	}
+	styled := strings.Split(display, "\n")
+
+	pw := lipgloss.Width(m.prompt)
+	row, col := m.ed.row(), m.ed.col()
+	off, avail := 0, 0
+	if m.width > 0 {
+		avail = max(1, m.width-pw-1)
+		off = max(0, col-avail)
+	}
+	rows := make([]string, len(plain))
+	cont := m.continuation()
+	for i, p := range plain {
+		s := tui.ShowControls(p) // a highlighter that drops a line must not leak raw bytes
+		if i < len(styled) {
+			s = styled[i]
+		}
+		s = expandTabs(p, s)
+		if avail > 0 {
+			s = ansi.Cut(s, off, off+avail+1)
+		}
+		pre := cont
+		if i == 0 {
+			pre = m.prompt
+		}
+		rows[i] = pre + s
+	}
+
+	pop := m.popupRows(pw)
+	top := 0
+	if m.height > 0 && len(rows)+len(pop) > m.height {
+		visible := max(1, m.height-len(pop))
+		top = max(0, row-visible+1)
+		rows = rows[top:min(len(rows), top+visible)]
+	}
+	v := tea.NewView(strings.Join(append(rows, pop...), "\n"))
+	v.Cursor = tea.NewCursor(pw+col-off, row-top)
+	return v
+}
+
+// popupRows draws at most 8 items below the input, labels padded by display width.
+func (m model) popupRows(indent int) []string {
+	if !m.pop.open {
+		return nil
+	}
+	items := m.pop.c.Items
+	first := max(0, m.pop.sel-popupRows+1)
+	items = items[first:min(len(items), first+popupRows)]
+	w := 0
+	for _, it := range items {
+		w = max(w, lipgloss.Width(output.EscapeText(it.Text)))
+	}
+	rows := make([]string, len(items))
+	pad := strings.Repeat(" ", indent)
+	for i, it := range items {
+		t := output.EscapeText(it.Text)
+		s := " " + t + strings.Repeat(" ", w-lipgloss.Width(t)) + "  " + m.theme.Comment.Render(output.EscapeText(it.Detail)) + " "
+		if first+i == m.pop.sel {
+			s = lipgloss.NewStyle().Reverse(true).Render(ansi.Strip(s))
+		}
+		rows[i] = pad + s
+	}
+	return rows
+}

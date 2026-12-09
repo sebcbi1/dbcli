@@ -438,7 +438,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T41, T37, T28
   - Files: `internal/repl/repl.go`, `repl_test.go`
 
-- [ ] **T42b: Editor model** (M)
+- [x] **T42b: Editor model** (M)
   - Description: the buffer, cursor and key table, the Enter rule (`sqllex.Complete`, `multi_line`), Alt+Enter and Ctrl+J, paste CRLF and CR to LF, display through the highlighter or `tui.ShowControls`, tabs drawn to a multiple of 4 columns, the completion popup (8 rows, nothing selected until Tab or Down, `output.EscapeText` on items), `exit`/`quit`/Ctrl+D. Model tests, no terminal.
   - Acceptance: `SPEC-repl.md` Success 1, 3 (fake completer: the chosen item replaces the right span), 4 (fake highlighter: stripped text equals `tui.ShowControls(buffer)`, cursor column right), 10 with a fake backend.
   - Verification: `go test -race -cover ./internal/repl/...`
@@ -467,7 +467,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Files: `internal/repl/prompt.go`, `txn.go`, `session_test.go`
 
 - [ ] **T46: `cmd/dbcli` interactive wiring** (M)
-  - Description: `Deps.Open` with `connection.Connect`, a `schema.Cache` and an `execute.Runner` in the `Backend`; the repl branch of the mode table; the startup error path (exit 3, terminal untouched).
+  - Description: `Deps.Open` with `connection.Connect`, a `schema.Cache` and an `execute.Runner` in the `Backend`; `Session.Output.Format` from `output_format` (the batch path's format map); the repl branch of the mode table; the startup error path (exit 3, terminal untouched).
   - Acceptance:
     - [ ] `SPEC-repl.md` Success 5 on PostgreSQL, MySQL and SQLite (integration): Ctrl+C returns the prompt within 2 s with the session intact. This also closes `SPEC-tui.md` Success 6.
     - [ ] A manual session on each platform in the CI matrix: multi-line edit, history after a restart, a result in the viewer.

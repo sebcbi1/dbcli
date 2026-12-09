@@ -69,3 +69,13 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **Platforms still open:** spikes 1-3 pass on Linux (results in `SPEC-repl.md`, "Spike results"). macOS, Windows Terminal and conhost are not run: no machine here. In particular, Alt+Enter and Ctrl+J vs Enter on conhost are unchecked. If either fails there, the Windows fallback (a newline key) needs your choice. T42-T46 went ahead on the Linux results.
 - **Flicker on a 60-line paste** was checked only as "one message, one frame"; nobody looked at it by eye.
 - **Implementation findings carried into T42/T43:** pad the popup by display width; window the editor to the terminal height; the final view has no cursor so quitting does not overwrite the last line.
+
+## T42b: editor model
+
+- **Spec deviation, cursor column:** `SPEC-repl.md` says "one rune, one column". Spike 1 showed double-width text needs its display width, so the column (and tab stops) use the display width of `tui.ShowControls(text)`. Tab stops count from the start of the buffer line, not from the prompt.
+- **Buffer is a string with a byte cursor** (not runes), so an invalid UTF-8 byte is submitted and stored unchanged, as the spec's control-character test wants.
+- **Tab with several items** opens the popup with nothing selected; the next Tab selects the first. Up or Shift+Tab with nothing selected picks the last item. Any cursor move closes the popup (its span would be stale).
+- **Ctrl+K at the end of a line** joins the next line (readline-like); the spec only says "delete to end of line".
+- **Vertical window:** a buffer taller than the terminal shows the rows that keep the cursor visible (no remembered scroll position).
+- **New direct dependency:** `github.com/charmbracelet/x/ansi` (already in go.sum through lipgloss) for `Cut`, `Strip` and `StringWidth`.
+- **Interim shortcuts until later tasks:** fixed `> ` prompt (T45), no history on Up/Down (T43), no in-session confirmer so destructive statements are refused (T44), keys ignored while a statement runs (Ctrl+C there is T45).

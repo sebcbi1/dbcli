@@ -6,6 +6,8 @@ import (
 	"context"
 	"io"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/sebcbi1/dbcli/internal/config"
 	"github.com/sebcbi1/dbcli/internal/execute"
 	"github.com/sebcbi1/dbcli/internal/output"
@@ -108,4 +110,29 @@ type Deps struct {
 	Version     string
 	In          io.Reader
 	Out         io.Writer
+}
+
+// Run runs the session until quit. exit is 0, 3 when the first Open fails (no terminal
+// state has changed then), or 1 when the terminal program fails.
+func Run(ctx context.Context, s config.Settings, d Deps) (exit int, err error) {
+	// shortcut: no in-session confirmer yet, so a destructive statement is refused; T44 adds it.
+	be, err := d.Open(ctx, s, nil)
+	if err != nil {
+		return 3, err
+	}
+	opts := []tea.ProgramOption{tea.WithContext(ctx)}
+	if d.In != nil {
+		opts = append(opts, tea.WithInput(d.In))
+	}
+	if d.Out != nil {
+		opts = append(opts, tea.WithOutput(d.Out))
+	}
+	final, err := tea.NewProgram(newModel(s, d, be), opts...).Run()
+	if fm, ok := final.(model); (!ok || !fm.closed) && be.Close != nil {
+		be.Close()
+	}
+	if err != nil {
+		return 1, err
+	}
+	return 0, nil
 }
