@@ -646,6 +646,8 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Description: walk the eight Success Criteria of `SPEC-skill.md`; coverage of `internal/skill` at least 85% with `-race`; Linux, macOS and Windows (path building with `os.UserHomeDir`, no mode assertions on Windows, `os.Rename` over a removed folder); `skills-ref validate` when installed; record T57's results; set the spec's agent table; add `skill setup` to the README list in T56 and the changelog.
   - Acceptance: each Success Criterion has a named passing test or a recorded manual check; the four-target `CGO_ENABLED=0` cross-build passes; the open questions of the spec stay answered as recommended.
   - Verification: `go test -race -cover ./... && go test -tags integration ./... && go test -tags cli ./cmd/dbcli/...` and the cross-build.
+  - Done: criteria mapped to tests and recorded in `SPEC-skill.md` (Verification record); `TestRulesPresent` added for Success 5; coverage 94.6% with `-race`; cross-build passes; `CHANGELOG.md` written.
+  - Open: T57's results and the agent table (manual); `skills-ref validate` (not installed); the README line (T56 writes the README); Windows and macOS runs (T56's CI matrix).
   - Dependencies: T57, T61, T64
   - Files: `SPEC-skill.md`, `SPEC.md`, `CHANGELOG.md`
 

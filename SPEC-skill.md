@@ -267,6 +267,23 @@ func Apply(ts []Target, version string) []error          // one error per target
 4. **`cmd/dbcli`**: `main` dispatches `skill` before `settings()`.
 5. **Done, commit 16dbcc97:** with no driver, profile or file, `dbcli -c "select 1"` exited 3 ("could not connect") against `SPEC-non-interactive.md`'s 2 for a usage error. It now exits 2 with a `cli` test, so the skill documents 2 for `no database driver`.
 
+## Verification record
+
+T65, 2026-12-09, on Linux. `go test -race -cover ./...` passes (with the `PG*` variables unset), as do `-tags cli`, `-tags integration` and the `CGO_ENABLED=0` cross-build for linux/amd64, darwin/amd64, darwin/arm64 and windows/amd64. Coverage of `internal/skill` is 94.6%.
+
+| Success | Checked by |
+|---|---|
+| 1 | `TestSkillSetup` (both folders, `references/`), `TestFrontMatter` (name, description, lengths). `skills-ref validate` is not installed here: **not run**. |
+| 2 | `TestSkillSetupFindsAgents`, `TestPlan`, `TestPlanSameFolderOnce` |
+| 3 | `TestApplyUpToDateTouchesNothing`, `TestApplyUpdates`, `TestApplyForeignFolder`, `TestApplyRefusesSymlinkAndFile`, `TestApplyRechecksSymlink`, `TestSkillSetupForeignFolder` |
+| 4 | `TestSkillShow`, `TestSkillLeavesConfigAlone`, `TestProfileNamedSkill` |
+| 5 | `TestRulesPresent`, `TestSkillExamplesRun` |
+| 6 | `TestSkillCLIListsFlags`, `TestSkillCLIListsEnvironment`, `TestSkillConfigListsKeys`, `TestSkillMetaCommandsListed`, `TestSkillMetaBatchClaims`, `TestSkillListsExitCodes`, `TestSkillTroubleshooting`; each fails when its line is removed from the file (tried) |
+| 7 | `TestSkillShow` and `TestSkillSetup` compare with `skill.Read(skill.Main)` |
+| 8 | 94.6% with `-race` |
+
+Not verified: Windows and macOS were only built and vetted, not run (the CI matrix of T56 runs them); the mode assertions skip on Windows and the symlink tests skip there. Spikes 1 and 2 (T57) are not done, so every agent in the table is **not tested**: no agent was started to see the skill listed, and whether opencode, Copilot or Goose list a skill twice is unknown. The decision "two identical copies" stands until T57 says otherwise.
+
 ## Sources
 
 Checked on 2026-12-09 by reading the pages; "not documented" means the page did not say.

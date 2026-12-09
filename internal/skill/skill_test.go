@@ -149,3 +149,23 @@ func TestNoSecrets(t *testing.T) {
 		}
 	}
 }
+
+// An agent that reads only SKILL.md must be told the eight rules (SPEC-skill.md, Success 5).
+func TestRulesPresent(t *testing.T) {
+	text := read(t, Main)
+	rules, _, _ := strings.Cut(text, "## Quick start")
+	for _, want := range []string{
+		"`-c",                  // the SQL comes from -c or a file
+		"--format json",        // machine-readable output
+		"--read-only",          // on every call
+		"Never pass `--yes`",   // leave --yes to the user
+		"Never put a password", // and passwords
+		`\dt`, `\d <table>`,    // look before writing
+		"`LIMIT`",   // bound the result
+		"exit code", // check the outcome
+	} {
+		if !strings.Contains(rules, want) {
+			t.Errorf("the rules section of SKILL.md lacks %q", want)
+		}
+	}
+}
