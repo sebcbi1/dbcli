@@ -130,7 +130,7 @@ Styling: `d.Output.Styles` is set by `cmd/dbcli` only when stdout is a terminal,
 
 ### Signals
 
-`cmd/dbcli` passes a context cancelled by SIGINT and SIGTERM (`signal.NotifyContext`). `execute.Run` turns a cancelled context into `Interrupt` (`SPEC-execute.md`), so the running statement is stopped on the server and `Run` returns `ErrInterrupted`, which maps to 130. `// shortcut: SIGTERM also gives 130, not 143.` SIGPIPE keeps Go's default (a closed stdout ends the process). The statement may run on until the server notices the dropped session.
+`cmd/dbcli` passes a context cancelled by SIGINT and SIGTERM (`signal.NotifyContext`). `execute.Run` turns a cancelled context into `Interrupt` (`SPEC-execute.md`), so the running statement is stopped on the server and `Run` returns `ErrInterrupted`, which maps to 130. `// shortcut: SIGTERM also gives 130, not 143.` SIGPIPE keeps Go's default (a closed stdout ends the process). The statement may run on until the server notices the dropped session. Stdin is read through a context-aware reader, so a SIGINT while the splitter waits on a slow pipe also ends the run with 130 (added 2026-12-09).
 
 ### Confirmation and `--yes` (wired in `cmd/dbcli`, stated here)
 
@@ -198,6 +198,7 @@ for {
   - `-c` wins over piped stdin.
   - A missing profile exits 2; an unreachable PostgreSQL port exits 3.
   - `SIGINT` to a long SQLite recursive CTE exits 130 within 2 s (skipped on Windows).
+  - `SIGINT` while stdin is a pipe that never writes exits 130 within 3 s (skipped on Windows).
   - `-o out.csv`: file mode 0600 on Unix, contents equal the stdout result, no styling.
   - Streaming: a generated 50 MB script of `insert`s runs with peak memory under 100 MB (recorded, not a hard gate).
 - Target: at least 85% statement coverage for `internal/noninteractive`.

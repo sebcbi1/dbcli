@@ -2,6 +2,7 @@ package noninteractive
 
 import (
 	"bytes"
+	"context"
 	"io"
 )
 
@@ -38,4 +39,42 @@ func (c *lineCounter) at(off int) int {
 	c.line += i
 	c.nl = c.nl[i:]
 	return c.line + 1
+}
+
+// ctxReader returns ctx's error when ctx ends while a Read waits on a slow pipe, so
+// Ctrl-C works between statements too. The blocked Read is left behind: the process is
+// about to exit, and it writes only to buf, which nobody reads after that.
+type ctxReader struct {
+	ctx context.Context
+	r   io.Reader
+	buf []byte
+	ch  chan readResult
+}
+
+type readResult struct {
+	n   int
+	err error
+}
+
+func (c *ctxReader) Read(p []byte) (int, error) {
+	if err := c.ctx.Err(); err != nil {
+		return 0, err
+	}
+	if cap(c.buf) < len(p) {
+		c.buf = make([]byte, len(p))
+	}
+	if c.ch == nil {
+		c.ch = make(chan readResult, 1)
+	}
+	buf := c.buf[:len(p)]
+	go func() {
+		n, err := c.r.Read(buf)
+		c.ch <- readResult{n, err}
+	}()
+	select {
+	case res := <-c.ch:
+		return copy(p, buf[:res.n]), res.err
+	case <-c.ctx.Done():
+		return 0, c.ctx.Err()
+	}
 }

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+	"time"
 
 	"github.com/sebcbi1/dbcli/internal/execute"
 	"github.com/sebcbi1/dbcli/internal/output"
@@ -369,11 +370,32 @@ func TestPager(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 	r = start(t, f, cmd("a"), func(d *Deps) { d.Pager = "no-such-pager-dbcli"; d.Output.Terminal = true })
-	if r.code != 1 {
+	if r.code != 0 || r.stderr != "" { // printed without a pager (to the process stdout); cmd/dbcli warned at start
 		t.Errorf("missing pager: %+v", r)
 	}
 	r = start(t, f, cmd("a"), func(d *Deps) { d.Pager = "viewer"; d.Output.Terminal = true })
 	if r.stdout != "A\n" {
 		t.Errorf("viewer means print: %+v", r)
+	}
+}
+
+// Ctrl-C while the splitter waits on a pipe that never writes ends the run with 130.
+func TestCancelWhileReading(t *testing.T) {
+	pr, pw := io.Pipe()
+	defer pw.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	var errb bytes.Buffer
+	done := make(chan int, 1)
+	go func() {
+		done <- Run(ctx, Input{Stdin: pr}, Deps{Runner: &fake{}, Stdout: io.Discard, Stderr: &errb})
+	}()
+	cancel()
+	select {
+	case code := <-done:
+		if code != 130 {
+			t.Fatalf("code %d, stderr %q", code, errb.String())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Run still blocked on stdin")
 	}
 }

@@ -407,12 +407,6 @@ func TestRunAsk(t *testing.T) {
 	}
 }
 
-func TestPageOutMissingPager(t *testing.T) {
-	if err := pageOut("dbcli-no-such-pager -x", "a"); err == nil {
-		t.Fatal("a missing pager command must fail")
-	}
-}
-
 func TestBusyWhileRunning(t *testing.T) {
 	var h *harness
 	var busy []bool

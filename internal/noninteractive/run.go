@@ -55,7 +55,7 @@ type Input struct {
 
 // Run returns the exit code: 0, 1, 3 or 130. It never calls os.Exit.
 func Run(ctx context.Context, in Input, d Deps) int {
-	src := in.Stdin
+	var src io.Reader = &ctxReader{ctx: ctx, r: in.Stdin}
 	if in.HasCommand {
 		src = strings.NewReader(in.Command)
 	}

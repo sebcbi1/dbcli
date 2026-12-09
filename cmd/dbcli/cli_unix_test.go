@@ -45,6 +45,37 @@ func TestSIGINT(t *testing.T) {
 	}
 }
 
+// SIGINT while dbcli waits on a stdin pipe that never writes exits 130 at once.
+func TestSIGINTWaitingForStdin(t *testing.T) {
+	config, _ := setup(t, "")
+	cmd := command(t, "", nil, "--config", config, ":memory:")
+	cmd.Stdin = nil
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	if _, err := io.WriteString(in, "select 1;\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(500 * time.Millisecond)
+	cmd.Process.Signal(syscall.SIGINT)
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		cmd.Process.Kill()
+		t.Fatal("no exit within 3 s of SIGINT")
+	}
+	if code := cmd.ProcessState.ExitCode(); code != 130 {
+		t.Errorf("exit code %d, want 130", code)
+	}
+}
+
 // TestStreaming pipes a 50 MB script and records the peak memory (not a gate).
 func TestStreaming(t *testing.T) {
 	config, db := setup(t, "")
