@@ -545,7 +545,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: T9, T24, T44
   - Files: `internal/saved/saved.go`, `args.go`, `substitute.go`, `validate.go`, tests
 
-- [ ] **T54: Saved queries with a real config file** (S)
+- [x] **T54: Saved queries with a real config file** (S)
   - Acceptance: Success 6 (`.bak` equals the pre-write file, one Notice says so, other tables unchanged) and 7 (a saved destructive statement asks first through a fake confirmer; a saved write under `read_only` never reaches the fake driver; `go list -f '{{.Imports}}' ./internal/saved` shows no `execute` or `safety`).
   - Verification: `go test -race ./internal/saved/...`
   - Dependencies: T53, T37

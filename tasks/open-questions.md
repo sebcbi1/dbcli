@@ -202,3 +202,10 @@ The checks pass (race, integration, vet, gofmt, cross-builds; go.mod still `go 1
 - **`HelpLines` are padded to 20 characters**, the width of meta's longest usage, `\c [database [user]]`. If meta's table grows a longer usage, the columns of `\?` drift apart.
 - **An unusable key** (for example `"my query"`, edited in by hand) cannot be spelled on the line, so `\nd "my query"` is a usage error. You have to fix it in the config file.
 - **The command tests use a fake store.** The real-file and safety-pipeline checks come in T54.
+
+## T54: saved queries with a real config file
+
+- **The read-only case makes the directory read-only, not only the file.** `WriteTable` writes a temp file and then renames it. On Unix, a rename succeeds over a read-only file when the directory is writable, so a read-only file alone does not stop the save. Should `WriteTable` refuse a file the user made read-only?
+- **The safety pipeline test uses real SQLite with `execute` and `safety`.** Test imports are not direct imports, so `TestImports` stays green. The read-only case asserts that the error is `safety.ErrReadOnly` and that the confirmer is never asked. That proves the guard refused the statement before it reached the driver.
+- **The default-file test sets `XDG_CONFIG_HOME`, `HOME` and `AppData`**, and skips when `DefaultPath` still points outside the temp directory.
+- **There is no build tag.** SQLite runs in process, as the T54 verification line (`go test -race ./internal/saved/...`) expects.
