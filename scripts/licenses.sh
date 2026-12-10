@@ -1,7 +1,7 @@
 #!/bin/sh
 # Prints the license text of every module compiled into dbcli, for
 # THIRD_PARTY_LICENSES.txt in a release archive (MIT and BSD need the notice
-# shipped with the binary). Run from the repository root after `go mod download`.
+# shipped with the binary; Apache-2.0 needs a NOTICE file passed on too). Run from the repository root after `go mod download`.
 set -eu
 go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' ./... | sort -uf |
 while read -r path version; do
@@ -14,4 +14,9 @@ while read -r path version; do
 	printf '================================================================\n%s %s\n================================================================\n\n' "$path" "$version"
 	cat "$dir/$file"
 	printf '\n'
+	for notice in $(ls "$dir" | grep -i '^notice' || true); do
+		printf -- '---- %s ----\n\n' "$notice"
+		cat "$dir/$notice"
+		printf '\n'
+	done
 done

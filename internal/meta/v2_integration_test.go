@@ -20,6 +20,7 @@ type v2server struct {
 	fresh   func(t *testing.T, admin config.Settings, db string) config.Settings
 	fixture []string
 	noKeys  bool // no foreign keys or indexes in this database
+	env     map[string]string
 }
 
 // recreate drops and creates db over admin with the given statements, then opens db.
@@ -50,8 +51,9 @@ func v2servers() map[string]v2server {
 			fixture: portable,
 		},
 		"yugabytedb": {
-			admin:   config.Settings{Driver: "yugabytedb", Host: "127.0.0.1", Port: 54333, User: "yugabyte", Database: "yugabyte"},
-			fresh:   recreate("DROP DATABASE IF EXISTS {db}", "CREATE DATABASE {db}"),
+			admin: config.Settings{Driver: "yugabytedb", Host: "127.0.0.1", Port: 54333, User: "yugabyte", Database: "yugabyte"},
+			// FORCE: a session of the previous run can outlive its client for a few seconds.
+			fresh:   recreate("DROP DATABASE IF EXISTS {db} WITH (FORCE)", "CREATE DATABASE {db}"),
 			fixture: portable,
 		},
 		"mssql": {
@@ -75,6 +77,34 @@ func v2servers() map[string]v2server {
 			},
 			noKeys: true,
 		},
+		"bigquery": {
+			// The emulator ignores the default dataset: the fixture qualifies its tables.
+			admin: config.Settings{Driver: "bigquery", Host: "dbcli-test", Database: "dbcli"},
+			env:   map[string]string{"BIGQUERY_EMULATOR_HOST": "127.0.0.1:9050"},
+			// Nor does it create or drop a dataset: the one it starts with is reused.
+			fresh: func(t *testing.T, admin config.Settings, _ string) config.Settings {
+				exec(t, connect(t, admin), "DROP VIEW IF EXISTS dbcli.v", "DROP TABLE IF EXISTS dbcli.parent",
+					"DROP TABLE IF EXISTS dbcli.child")
+				return admin
+			},
+			fixture: []string{
+				"CREATE TABLE dbcli.parent (id INT64 NOT NULL, name STRING DEFAULT 'x')",
+				"CREATE TABLE dbcli.child (id INT64, parent_id INT64)",
+				"CREATE VIEW dbcli.v AS SELECT id, name FROM dbcli.parent",
+			},
+			noKeys: true,
+		},
+		"cassandra": {
+			admin: config.Settings{Driver: "cassandra", Host: "127.0.0.1", Port: 9142, User: "cassandra", Password: "cassandra"},
+			fresh: recreate("DROP KEYSPACE IF EXISTS {db}",
+				"CREATE KEYSPACE {db} WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}"),
+			fixture: []string{
+				"CREATE TABLE parent (id int PRIMARY KEY, name text)",
+				"CREATE TABLE child (id int PRIMARY KEY, parent_id int)",
+				"CREATE MATERIALIZED VIEW v AS SELECT id, name FROM parent WHERE id IS NOT NULL AND name IS NOT NULL PRIMARY KEY (name, id)",
+			},
+			noKeys: true,
+		},
 	}
 }
 
@@ -82,6 +112,9 @@ func v2servers() map[string]v2server {
 func TestV2Drivers(t *testing.T) {
 	for name, srv := range v2servers() {
 		t.Run(name, func(t *testing.T) {
+			for k, v := range srv.env {
+				t.Setenv(k, v)
+			}
 			st := srv.fresh(t, srv.admin, "dbcli_meta")
 			c := connect(t, st)
 			exec(t, c, srv.fixture...)
@@ -109,7 +142,7 @@ func TestV2Drivers(t *testing.T) {
 			if out, _ := line(t, h, s, `\d v`); !strings.Contains(out, "name,") {
 				t.Errorf(`\d v: %q`, out)
 			}
-			if out, _ := line(t, h, s, `\l`); !strings.Contains(out, "dbcli_meta") {
+			if out, _ := line(t, h, s, `\l`); !strings.Contains(out, st.Database) {
 				t.Errorf(`\l: %q`, out)
 			}
 			t.Log(line(t, h, s, `\d child`))

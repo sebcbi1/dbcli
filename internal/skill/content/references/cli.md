@@ -32,7 +32,7 @@ Every flag works with one or two dashes: `--format json` and `-format json` are 
 | `--profile <name>` | | connection profile |
 | `--preview-themes` | | print every colour theme with a sample query and result table, and exit; for people choosing a `theme`, not for agents; no config, no connection, always coloured unless `NO_COLOR` is set |
 | `--list-profiles` | | print the profile names of the config file, one per line, and exit; no connection, no passwords |
-| `--driver <name>` | | `postgres`, `mysql` or `sqlite` |
+| `--driver <name>` | | `postgres`, `mysql`, `sqlite`, `cockroachdb`, `yugabytedb`, `redshift`, `tidb`, `mssql`, `clickhouse`, `cassandra`, `bigquery`, `snowflake` or `vertica` |
 | `--host <host>` | `-h` | server host (`-h` is host, not help; `--help` prints the usage) |
 | `--port <n>` | `-p` | server port |
 | `--user <name>` | `-u` | user name |
@@ -49,11 +49,11 @@ One argument, after or between the flags:
 | Form | Meaning |
 |---|---|
 | `shop` | the profile `[profile.shop]` of the config file |
-| `postgres://me@localhost:5432/app` | a URL; the scheme picks the driver (`postgres`, `postgresql`, `mysql`, `mariadb`, `sqlite`) |
+| `postgres://me@localhost:5432/app` | a URL; the scheme picks the driver: a driver name, or `postgresql`, `mariadb`, `cockroach`, `crdb`, `yugabyte`, `sqlserver` |
 | `shop.db` | a SQLite file; `:memory:` and names ending in `.db`, `.db3`, `.sqlite` or `.sqlite3` count, unless a profile has that name |
 | `sqlite:relative.db`, `sqlite:///abs/path.db` | SQLite with an explicit scheme |
 
-URL query parameters `sslmode`, `sslrootcert`, `sslcert` and `sslkey` set the TLS keys; any other parameter is an error. Put no password in a URL you show or log.
+URL query parameters `sslmode`, `sslrootcert`, `sslcert` and `sslkey` set the TLS keys, `warehouse` and `role` the Snowflake keys; any other parameter is an error. Put no password in a URL you show or log.
 
 ```sh run
 dbcli shop.db --read-only --format json -c 'select count(*) as n from orders'

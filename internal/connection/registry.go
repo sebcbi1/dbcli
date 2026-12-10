@@ -56,6 +56,10 @@ type ValueConverter interface {
 	ConvertValue(typeName string, v any) any
 }
 
+// NoPassword is implemented by a driver that never uses a password (BigQuery's credentials
+// come from the environment): an auth error is reported without asking for one.
+type NoPassword interface{ NoPassword() }
+
 // ValueHints tells output how to render a column by its DatabaseTypeName.
 type ValueHints interface {
 	IsBinary(typeName string) bool

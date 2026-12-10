@@ -26,11 +26,15 @@ import (
 	"github.com/sebcbi1/dbcli/internal/sqllex"
 	"github.com/sebcbi1/dbcli/internal/tui"
 
+	_ "github.com/sebcbi1/dbcli/internal/driver/bigquery"
+	_ "github.com/sebcbi1/dbcli/internal/driver/cassandra"
 	_ "github.com/sebcbi1/dbcli/internal/driver/clickhouse"
 	_ "github.com/sebcbi1/dbcli/internal/driver/mssql"
 	_ "github.com/sebcbi1/dbcli/internal/driver/mysql"
 	_ "github.com/sebcbi1/dbcli/internal/driver/postgres"
+	_ "github.com/sebcbi1/dbcli/internal/driver/snowflake"
 	_ "github.com/sebcbi1/dbcli/internal/driver/sqlite"
+	_ "github.com/sebcbi1/dbcli/internal/driver/vertica"
 )
 
 const (

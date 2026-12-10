@@ -27,6 +27,10 @@ type Section struct {
 	Password *string `toml:"password"`
 	Database *string `toml:"database"`
 
+	Account   *string `toml:"account"`   // Snowflake account identifier
+	Warehouse *string `toml:"warehouse"` // Snowflake
+	Role      *string `toml:"role"`      // Snowflake
+
 	SSLMode *string `toml:"ssl_mode"`
 	SSLCA   *string `toml:"ssl_ca"`
 	SSLCert *string `toml:"ssl_cert"`

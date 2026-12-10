@@ -1,49 +1,140 @@
 # Third-party modules
 
-Modules compiled into `dbcli`, from `go list -deps ./...` (test-only modules excluded). All are used unmodified. Each release archive holds `THIRD_PARTY_LICENSES.txt`, the full license text of every module below, collected from the module cache at build time.
+Modules compiled into `dbcli`, from `go list -deps ./...` on each release OS (test-only modules excluded). All are used unmodified. Each release archive holds `THIRD_PARTY_LICENSES.txt`, the full license text of every module below and its NOTICE file when it has one (Apache-2.0), collected from the module cache at build time.
 
 | Module | Version | License |
 |---|---|---|
 | charm.land/bubbles/v2 | v2.2.2 | MIT |
-| charm.land/bubbletea/v2 | v2.2.0 | MIT |
+| charm.land/bubbletea/v2 | v2.3.0 | MIT |
 | charm.land/lipgloss/v2 | v2.1.1 | MIT |
+| cloud.google.com/go/auth/oauth2adapt | v0.3.1 | Apache-2.0 |
+| cloud.google.com/go/auth | v0.24.4 | Apache-2.0 |
+| cloud.google.com/go/bigquery | v1.86.4 | Apache-2.0 |
+| cloud.google.com/go/compute/metadata | v0.10.0 | Apache-2.0 |
+| cloud.google.com/go/iam | v1.15.1 | Apache-2.0 |
+| cloud.google.com/go | v0.123.0 | Apache-2.0 |
 | filippo.io/edwards25519 | v1.2.0 | BSD-3-Clause |
+| github.com/99designs/keyring | v1.2.2 | MIT |
 | github.com/alecthomas/chroma/v2 | v2.27.0 | MIT |
+| github.com/andybalholm/brotli | v1.3.0 | MIT |
+| github.com/apache/arrow-go/v18 | v18.9.0 | Apache-2.0 |
+| github.com/apache/cassandra-gocql-driver/v2 | v2.2.0 | Apache-2.0 |
 | github.com/atotto/clipboard | v0.1.4 | BSD-3-Clause |
+| github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream | v1.7.14 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/config | v1.32.31 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/credentials | v1.19.30 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/feature/ec2/imds | v1.18.31 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager | v0.3.5 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/internal/configsources | v1.4.31 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 | v2.7.31 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/internal/v4a | v1.4.32 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding | v1.13.13 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/internal/checksum | v1.9.24 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/internal/presigned-url | v1.13.31 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/internal/s3shared | v1.19.32 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/s3 | v1.106.0 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/signin | v1.5.0 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/ssooidc | v1.38.0 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/sso | v1.33.0 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/sts | v1.45.0 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2 | v1.43.0 | Apache-2.0 |
+| github.com/aws/smithy-go | v1.27.4 | Apache-2.0 |
+| github.com/Azure/azure-sdk-for-go/sdk/azcore | v1.23.1 | MIT |
+| github.com/Azure/azure-sdk-for-go/sdk/internal | v1.12.0 | MIT |
+| github.com/Azure/azure-sdk-for-go/sdk/storage/azblob | v1.0.0 | MIT |
+| github.com/bits-and-blooms/bitset | v1.30.0 | BSD-3-Clause |
 | github.com/BurntSushi/toml | v1.6.0 | MIT |
+| github.com/cespare/xxhash/v2 | v2.3.0 | MIT |
 | github.com/charmbracelet/colorprofile | v0.4.3 | MIT |
-| github.com/charmbracelet/ultraviolet | v0.0.0-20261008173134-6b8d4baf91b4 | MIT |
+| github.com/charmbracelet/ultraviolet | v0.0.0-20261204153200-39a299002c94 | MIT |
 | github.com/charmbracelet/x/ansi | v0.12.0 | MIT |
 | github.com/charmbracelet/x/termios | v0.1.1 | MIT |
 | github.com/charmbracelet/x/term | v0.2.2 | MIT |
 | github.com/charmbracelet/x/windows | v0.2.2 | MIT |
+| github.com/ClickHouse/ch-go | v0.76.0 | Apache-2.0 |
+| github.com/ClickHouse/clickhouse-go/v2 | v2.52.0 | Apache-2.0 |
 | github.com/clipperhouse/displaywidth | v0.11.0 | MIT |
 | github.com/clipperhouse/uax29/v2 | v2.7.0 | MIT |
-| github.com/dlclark/regexp2/v2 | v2.2.1 | MIT |
+| github.com/danieljoos/wincred | v1.2.2 | MIT |
+| github.com/dlclark/regexp2/v2 | v2.14.0 | MIT |
 | github.com/dustin/go-humanize | v1.1.0 | MIT |
+| github.com/dvsekhvalnov/jose2go | v1.7.0 | MIT |
+| github.com/elastic/go-sysinfo | v1.8.1 | Apache-2.0 |
+| github.com/elastic/go-windows | v1.0.0 | Apache-2.0 |
+| github.com/felixge/httpsnoop | v1.1.0 | MIT |
+| github.com/gabriel-vasile/mimetype | v1.4.7 | MIT |
+| github.com/goccy/go-json | v0.12.0 | MIT |
+| github.com/go-faster/city | v1.0.1 | MIT |
+| github.com/go-faster/errors | v0.8.0 | BSD-3-Clause |
+| github.com/golang-jwt/jwt/v5 | v5.3.1 | MIT |
+| github.com/golang-sql/civil | v0.0.0-20220223132316-b832511892a9 | Apache-2.0 |
+| github.com/golang-sql/sqlexp | v0.1.0 | BSD-3-Clause |
+| github.com/go-logr/logr | v1.4.4 | Apache-2.0 |
+| github.com/go-logr/stdr | v1.2.2 | Apache-2.0 |
+| github.com/googleapis/enterprise-certificate-proxy | v0.3.25 | Apache-2.0 |
+| github.com/googleapis/gax-go/v2 | v2.27.0 | BSD-3-Clause |
+| github.com/google/flatbuffers | v25.12.19+incompatible | Apache-2.0 |
+| github.com/google/s2a-go | v0.1.11 | Apache-2.0 |
 | github.com/google/uuid | v1.6.0 | BSD-3-Clause |
 | github.com/go-sql-driver/mysql | v1.11.0 | **MPL-2.0**: file-level copyleft. Used unmodified, which MPL-2.0 permits in a differently licensed work; if its files are ever changed, those files must stay MPL-2.0 and their source must be offered. |
 | github.com/jackc/pgpassfile | v1.0.0 | MIT |
 | github.com/jackc/pgservicefile | v0.0.0-20240606120523-5a60cdf6a761 | MIT |
 | github.com/jackc/pgx/v5 | v5.13.0 | MIT |
-| github.com/jackc/puddle/v2 | v2.2.3 | MIT |
+| github.com/jackc/puddle/v2 | v2.2.4 | MIT |
+| github.com/joeshaw/multierror | v0.0.0-20140124173710-69b34d4ec901 | MIT |
+| github.com/klauspost/compress | v1.20.5 | BSD-3-Clause, Apache-2.0, MIT |
+| github.com/klauspost/cpuid/v2 | v2.4.2 | MIT |
 | github.com/lucasb-eyer/go-colorful | v1.4.1 | MIT |
-| github.com/mattn/go-runewidth | v0.0.31 | MIT |
+| github.com/mattn/go-isatty | v0.0.24 | MIT |
+| github.com/mattn/go-runewidth | v0.0.32 | MIT |
+| github.com/microsoft/go-mssqldb | v1.12.0 | BSD-3-Clause |
+| github.com/mtibben/percent | v0.2.1 | MIT |
 | github.com/muesli/cancelreader | v0.2.2 | MIT |
+| github.com/ncruces/go-strftime | v1.2.0 | MIT |
+| github.com/paulmach/orb | v0.14.0 | MIT |
+| github.com/pierrec/lz4/v4 | v4.1.35 | BSD-3-Clause |
+| github.com/pkg/browser | v0.0.0-20240102092130-5ac0b6a4141c | BSD-2-Clause |
+| github.com/pkg/errors | v0.8.1 | BSD-2-Clause |
+| github.com/prometheus/procfs | v0.0.0-20190425082905-87a4384529e0 | Apache-2.0 |
 | github.com/remyoudompheng/bigfft | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause |
 | github.com/rivo/uniseg | v0.4.8-0.20261110175422-3a370411ca06 | MIT |
-| github.com/xo/terminfo | v1.0.0 | MIT |
-| golang.org/x/crypto | v0.60.0 | BSD-3-Clause |
+| github.com/segmentio/asm | v1.2.1 | MIT |
+| github.com/shopspring/decimal | v1.6.0 | MIT |
+| github.com/snowflakedb/gosnowflake/v2 | v2.4.0 | Apache-2.0 |
+| github.com/vertica/vertica-sql-go | v1.4.0 | Apache-2.0 |
+| github.com/xo/terminfo | v1.3.1 | MIT |
+| github.com/zeebo/xxh3 | v1.1.0 | BSD-2-Clause |
+| golang.org/x/crypto | v0.61.0 | BSD-3-Clause |
+| golang.org/x/exp | v0.0.0-20260112195511-716be5621a96 | BSD-3-Clause |
+| golang.org/x/net | v0.64.0 | BSD-3-Clause |
+| golang.org/x/oauth2 | v0.38.0 | BSD-3-Clause |
 | golang.org/x/sync | v0.25.0 | BSD-3-Clause |
-| golang.org/x/sys | v0.50.0 | BSD-3-Clause |
-| golang.org/x/text | v0.44.0 | BSD-3-Clause |
-| modernc.org/libc | v1.80.1 | BSD-3-Clause |
+| golang.org/x/sys | v0.51.0 | BSD-3-Clause |
+| golang.org/x/term | v0.49.0 | BSD-3-Clause |
+| golang.org/x/text | v0.45.0 | BSD-3-Clause |
+| golang.org/x/time | v0.16.0 | BSD-3-Clause |
+| google.golang.org/api | v0.317.0 | BSD-3-Clause |
+| google.golang.org/genproto/googleapis/api | v0.0.0-20261118221215-c8830f628b3f | Apache-2.0 |
+| google.golang.org/genproto/googleapis/rpc | v0.0.0-20261118221215-c8830f628b3f | Apache-2.0 |
+| google.golang.org/genproto | v0.0.0-20261012220534-4341edf3f941 | Apache-2.0 |
+| google.golang.org/grpc | v1.85.0 | Apache-2.0 |
+| google.golang.org/protobuf | v1.36.12 | BSD-3-Clause |
+| go.opentelemetry.io/auto/sdk | v1.2.2 | Apache-2.0 |
+| go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc | v0.72.0 | Apache-2.0 |
+| go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp | v0.72.0 | Apache-2.0 |
+| go.opentelemetry.io/otel/log | v1.48.0 | Apache-2.0 |
+| go.opentelemetry.io/otel/metric | v1.48.0 | Apache-2.0 |
+| go.opentelemetry.io/otel/trace | v1.48.0 | Apache-2.0 |
+| go.opentelemetry.io/otel | v1.48.0 | Apache-2.0 |
+| gopkg.in/inf.v0 | v0.9.1 | BSD-3-Clause |
+| howett.net/plist | v0.0.0-20181124034731-591f970eefbb | BSD-3-Clause |
+| modernc.org/libc | v1.83.1 | BSD-3-Clause |
 | modernc.org/mathutil | v1.7.1 | BSD-3-Clause |
-| modernc.org/memory | v1.12.1 | BSD-3-Clause |
+| modernc.org/memory | v1.13.1 | BSD-3-Clause |
 | modernc.org/sqlite | v1.64.0 | BSD-3-Clause |
 
 Regenerate the list when `go.mod` changes:
 
 ```
-go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' ./... | sort -u
+for os in linux darwin windows freebsd; do GOOS=$os go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' ./...; done | sort -uf
 ```

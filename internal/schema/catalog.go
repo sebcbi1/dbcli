@@ -89,3 +89,22 @@ func (r *Relation) foreignKey(name, refSchema, refTable, col, ref string) {
 	fk.Columns = append(fk.Columns, col)
 	fk.RefColumns = append(fk.RefColumns, ref)
 }
+
+// driverConn calls fn with the driver's own connection, for an adapter driver whose catalog
+// facts (Cassandra's keyspace, BigQuery's datasets) have no query. q is the pinned session
+// or the pool; anything else (a test double) gives false.
+func driverConn(ctx context.Context, q queryer, fn func(dc any) error) (bool, error) {
+	c, ok := q.(*sql.Conn)
+	if db, isDB := q.(*sql.DB); isDB {
+		var err error
+		if c, err = db.Conn(ctx); err != nil {
+			return true, err
+		}
+		defer c.Close()
+		ok = true
+	}
+	if !ok {
+		return false, nil
+	}
+	return true, c.Raw(func(dc any) error { return fn(dc) })
+}

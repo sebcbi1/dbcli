@@ -1,6 +1,7 @@
 package connection
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -78,6 +79,8 @@ func Connect(ctx context.Context, s config.Settings, prompt Prompter) (_ *Conn, 
 	where := s.Database
 	if d.Network() {
 		where = net.JoinHostPort(s.Host, strconv.Itoa(s.Port))
+	} else if h := cmp.Or(s.Account, s.Host); h != "" { // Snowflake, BigQuery
+		where = strings.TrimSuffix(h+"/"+s.Database, "/")
 	}
 	defer func() {
 		if err != nil {
@@ -109,7 +112,8 @@ func Connect(ctx context.Context, s config.Settings, prompt Prompter) (_ *Conn, 
 	}
 
 	c.DB, err = open(ctx, d, t)
-	if err != nil && d.IsAuthError(err) && s.Password == "" && prompt != nil {
+	_, noPassword := d.(NoPassword)
+	if err != nil && d.IsAuthError(err) && s.Password == "" && prompt != nil && !noPassword {
 		pw, perr := prompt(fmt.Sprintf("Password for %s: ", who(s, where)), true)
 		if perr != nil {
 			return nil, fmt.Errorf("password prompt: %w", perr)

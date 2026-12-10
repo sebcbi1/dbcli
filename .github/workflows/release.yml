@@ -24,7 +24,6 @@ jobs:
         run: |
           if [ "${GITHUB_REF_TYPE}" = tag ]; then version=${GITHUB_REF_NAME}; else version=dev-${GITHUB_SHA::7}; fi
           go mod download
-          sh scripts/licenses.sh > THIRD_PARTY_LICENSES.txt
           mkdir dist
           for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64 freebsd/amd64 freebsd/arm64; do
             os=${t%/*} arch=${t#*/} exe=dbcli
@@ -32,7 +31,9 @@ jobs:
             name=dbcli_${version}_${os}_${arch}
             mkdir "$name"
             GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=${version}" -o "$name/$exe" ./cmd/dbcli
-            cp LICENSE THIRD_PARTY_LICENSES.txt "$name/"
+            cp LICENSE "$name/"
+            # Each OS compiles in other modules (keyring on macOS, wincred on Windows).
+            GOOS=$os GOARCH=$arch sh scripts/licenses.sh > "$name/THIRD_PARTY_LICENSES.txt"
             zip -qr "dist/$name.zip" "$name"
           done
           (cd dist && sha256sum * > checksums.txt)

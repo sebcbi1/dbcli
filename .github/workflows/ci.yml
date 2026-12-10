@@ -70,11 +70,13 @@ jobs:
       - name: Start the v2 test databases
         run: |
           docker compose -f testdata/compose-v2.yml up -d --wait
-          # TiDB has no healthcheck (no shell in its image): wait for its port.
-          for i in $(seq 60); do (echo > /dev/tcp/127.0.0.1/40099) 2>/dev/null && break; sleep 1; done
+          # TiDB (no shell in its image) and the BigQuery emulator have no healthcheck: wait for their ports.
+          for port in 40099 9050; do
+            for i in $(seq 60); do (echo > /dev/tcp/127.0.0.1/$port) 2>/dev/null && break; sleep 1; done
+          done
       # The v2 tag also builds the v1 integration tests, whose servers are not running here:
       # run the v2 packages whole and only the v2 tests of the shared ones.
-      - run: go test -tags integration,v2 ./internal/driver/mssql/ ./internal/driver/clickhouse/
+      - run: go test -tags integration,v2 ./internal/driver/mssql/ ./internal/driver/clickhouse/ ./internal/driver/cassandra/ ./internal/driver/bigquery/
       - run: go test -tags integration,v2 -run 'TestV2|TestWire|TestTiDB' ./internal/meta/ ./internal/driver/postgres/ ./internal/driver/mysql/
       - name: Server logs on failure
         if: failure()

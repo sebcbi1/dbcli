@@ -23,12 +23,15 @@ Precedence, highest first: flags, the positional argument, `DBCLI_*`, the profil
 | Key | Default | Meaning |
 |---|---|---|
 | `url` | | the command-line URL or file form (`postgres://me@localhost/db`, `sqlite:x.db`); the keys below override its parts; may hold a password |
-| `driver` | | `postgres`, `mysql` or `sqlite` |
-| `host` | | server host |
+| `driver` | | `postgres`, `mysql`, `sqlite`, `cockroachdb`, `yugabytedb`, `redshift`, `tidb`, `mssql`, `clickhouse`, `cassandra`, `bigquery`, `snowflake` or `vertica` |
+| `host` | | server host; BigQuery: the project (default: the one of the Google credentials); Snowflake: the account when `account` is unset |
 | `port` | driver default | server port |
 | `user` | | user name |
 | `password` | | optional; left out, the connection asks only on a terminal |
-| `database` | | database name, or the SQLite file |
+| `database` | | database name, or the SQLite file; Cassandra: the keyspace; BigQuery: the dataset; Snowflake: `db` or `db/schema` |
+| `account` | | Snowflake account identifier (`orgname-account`) |
+| `warehouse` | | Snowflake warehouse |
+| `role` | | Snowflake role |
 | `ssl_mode` | unset (no verification) | `disable`, `allow`, `prefer`, `require`, `verify-ca` or `verify-full` |
 | `ssl_ca` | | CA certificate file |
 | `ssl_cert` | | client certificate file |
@@ -41,7 +44,7 @@ Precedence, highest first: flags, the positional argument, `DBCLI_*`, the profil
 | `create` | false | SQLite: create a missing database file (also `--create`) |
 | `connect_timeout` | 10 | seconds, a positive integer |
 
-`ssl_cert`, `ssl_key` and `connect_timeout` have no flag and no environment variable. An unknown host key over SSH needs `ssh <ssh_host>` run once by the user; dbcli does not trust it blindly in a script.
+`ssl_cert`, `ssl_key`, `connect_timeout`, `account`, `warehouse` and `role` have no flag and no environment variable. BigQuery ignores `user` and `password` and logs in with the Google application default credentials (`gcloud auth application-default login`). An unknown host key over SSH needs `ssh <ssh_host>` run once by the user; dbcli does not trust it blindly in a script.
 
 ## Behaviour keys (`[main]`, and a profile may override them)
 

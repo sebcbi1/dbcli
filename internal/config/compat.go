@@ -42,7 +42,8 @@ var schemes = map[string]string{
 	"cockroachdb": "cockroachdb", "cockroach": "cockroachdb", "crdb": "cockroachdb",
 	"yugabytedb": "yugabytedb", "yugabyte": "yugabytedb", "redshift": "redshift",
 	"mssql": "mssql", "sqlserver": "mssql",
-	"clickhouse": "clickhouse",
+	"cassandra": "cassandra", "clickhouse": "clickhouse",
+	"bigquery": "bigquery", "snowflake": "snowflake", "vertica": "vertica",
 }
 
 var sqliteSuffixes = []string{".db", ".db3", ".sqlite", ".sqlite3"}
@@ -114,7 +115,8 @@ func parseURL(arg string) (Section, bool, error) {
 		s.Database = &db
 	}
 	// An unknown parameter is an error: a silently ignored typo could drop TLS.
-	fields := map[string]**string{"sslmode": &s.SSLMode, "sslrootcert": &s.SSLCA, "sslcert": &s.SSLCert, "sslkey": &s.SSLKey}
+	fields := map[string]**string{"sslmode": &s.SSLMode, "sslrootcert": &s.SSLCA, "sslcert": &s.SSLCert, "sslkey": &s.SSLKey,
+		"warehouse": &s.Warehouse, "role": &s.Role}
 	q, err := url.ParseQuery(u.RawQuery)
 	if err != nil {
 		return s, false, errors.New("the connection URL's query string is not valid")
@@ -122,7 +124,7 @@ func parseURL(arg string) (Section, bool, error) {
 	for k, v := range q {
 		f, ok := fields[k]
 		if !ok {
-			return s, false, fmt.Errorf("unknown URL parameter %q (known: sslmode, sslrootcert, sslcert, sslkey)", k)
+			return s, false, fmt.Errorf("unknown URL parameter %q (known: sslmode, sslrootcert, sslcert, sslkey, warehouse, role)", k)
 		}
 		if len(v) > 1 {
 			return s, false, fmt.Errorf("URL parameter %q is given twice", k)

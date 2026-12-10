@@ -40,7 +40,7 @@
 #
 # [profile.local]
 # url = "postgres://me@localhost:5432/app"   # same forms as the command-line argument; the keys below override its parts
-# driver = "postgres"           # postgres | mysql | sqlite
+# driver = "postgres"           # postgres | mysql | sqlite | mssql | clickhouse | cassandra | snowflake | bigquery | ... (dbcli --help lists them)
 # host = "localhost"
 # port = 5432
 # user = "me"
@@ -62,6 +62,21 @@
 # ssh_port = 22
 # ssh_user = "me"
 # ssh_key = "~/.ssh/id_ed25519"
+#
+# Snowflake (the host comes from the account):
+# [profile.warehouse]
+# driver = "snowflake"
+# account = "myorg-myaccount"
+# user = "me"
+# database = "SALES/PUBLIC"      # database, or database/schema
+# warehouse = "COMPUTE_WH"
+# role = "ANALYST"
+#
+# BigQuery (credentials: gcloud auth application-default login, or GOOGLE_APPLICATION_CREDENTIALS):
+# [profile.bq]
+# driver = "bigquery"
+# host = "my-project"            # the project
+# database = "my_dataset"        # default dataset, optional
 #
 # SQLite:
 # [profile.notes]

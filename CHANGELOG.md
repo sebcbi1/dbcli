@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New drivers: SQL Server (`mssql`, `sqlserver://`), ClickHouse, Cassandra (CQL), BigQuery, Snowflake and Vertica; CockroachDB, YugabyteDB and Redshift through the PostgreSQL driver, TiDB through the MySQL one. Snowflake, Vertica and Redshift are not tested against a server.
+- New config keys for Snowflake: `account`, `warehouse`, `role` (also `?warehouse=` and `?role=` in a URL). BigQuery takes the project as `host` and the dataset as `database`, and logs in with the Google application default credentials.
+- Built with Go 1.27.5; every dependency updated.
+- Stripped binaries grow from about 18 MB to 57-62 MB, most of it the BigQuery client (about 22 MB) and Snowflake (about 7 MB).
+
 ## v1 (2026-12-10)
 
 ### Release notes

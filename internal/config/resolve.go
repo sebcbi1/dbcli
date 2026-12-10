@@ -11,6 +11,7 @@ import (
 // Settings is the resolved configuration every other module reads.
 type Settings struct {
 	Driver, Host, User, Password, Database string
+	Account, Warehouse, Role               string // Snowflake
 	Port                                   int
 	SSLMode, SSLCA, SSLCert, SSLKey        string
 	SSHHost, SSHUser, SSHKey               string
