@@ -23,7 +23,7 @@ services:
       retries: 60
   tidb:
     image: pingcap/tidb:latest
-    ports: ["127.0.0.1:40099:4000"] # no shell in the image for a healthcheck: tests retry the first connect
+    ports: ["127.0.0.1:40099:4000"] # no shell in the image for a healthcheck: CI waits for the port
   mssql:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
