@@ -15,7 +15,7 @@ In (v1):
 | Command | Aliases | Arguments | What it does | Batch |
 |---|---|---|---|---|
 | `\dt` | | `[pattern]` | list tables | Y |
-| `\d` | | `[name\|pattern]` | no name: list tables, views, materialized views and foreign tables. With a name: describe that relation. With a pattern (`*`, `?`): describe each match | Y |
+| `\d` | | `[name\|pattern]` | no name: every object kind of the family (amendment, below). With a name: describe that object | Y |
 | `\l` | `\list` | none | list databases | Y |
 | `\c` | `\connect` | `[database [user]]` | reconnect, optionally to another database and user | N |
 | `\q` | `\quit` | none | end the session or the batch run | Y |
@@ -26,8 +26,11 @@ In (v1):
 | `\limit` | | `[N]` | `row_limit` for this session, 0 = unlimited | N |
 | `\format` | | `[name]` | output format for this session | N |
 | `\refresh` | | none | reload the schema now | N |
+| `\dX` | | `[pattern]` | list one object kind, for `X` in `D E F T b dp dn dt dv dx df di m s u` (see the amendment for the words each means) | Y |
+| `\dX+` | | `[pattern]` | the same listing with the extra columns (owner, size, description) | Y |
+| `\d+` | | `[name]` | no name: the same rows with extra columns. With a name: the description and the DDL of that object (amendment, below) | Y |
 
-Out of scope (each is a later addition, not a v1 gap): `\dv`, `\di` (views and indexes are in `\d`, `\d <name>`), `\df` (schema does not load functions), `\dn` (no schema list; `\dt` with `schema.*` covers it), `\du` (schema does not load roles or privileges), `\i file` (needs a file reader and the splitter; `repl` owns running text), `\e` (editor), `\copy`, `\d+` and `\dt+` (no extra columns; they are unknown commands, so nothing silently differs from psql), `\pset` (only `null` was a candidate and `null_string` in the config already covers it), `\g` and `\G` (the splitter handles them, `SPEC-sqllex.md`), `\password` (`SPEC-repl.md` keeps it out of history, but no spec defines the command; it needs a prompt and a per-driver `ALTER USER`, so it is a separate small spec), `\u`/`use` (mycli's `USE` is plain SQL here), named-query commands (`saved-queries`; its names must not reuse the ones above).
+Out of scope (each is a later addition, not a v1 gap): `\i file` (needs a file reader and the splitter; `repl` owns running text), `\e` (editor), `\copy`, function bodies (`\sf`, psql's source view), `\pset` (only `null` was a candidate and `null_string` in the config already covers it), `\g` and `\G` (the splitter handles them, `SPEC-sqllex.md`), `\password` (`SPEC-repl.md` keeps it out of history, but no spec defines the command; it needs a prompt and a per-driver `ALTER USER`, so it is a separate small spec), `\u`/`use` (mycli's `USE` is plain SQL here), named-query commands (`saved-queries`; its names must not reuse the ones above).
 
 ## Tech Stack
 
@@ -143,7 +146,7 @@ func RenderTable(w io.Writer, t Table, o Options) (Info, error)
 `Run` receives the whole line (`Stmt.Text`, already without a terminator that `sqllex` took, `DELIMITER` lines never arrive).
 
 1. Trim spaces. Remove **one** trailing `;` and the spaces before it. `// shortcut: a \o path that really ends in ';' cannot be written; quote-free parsing, upgrade if it happens`.
-2. The **command word** is everything from `\` up to the first space, tab or end. Matching is **case-sensitive** and exact against names and aliases. `\d+`, `\dT`, `\d"x"`, `\X` and saved's `\n`, `\ns`, `\ns!`, `\nd` do not match, so `handled = false` (and the caller prints `unknown command`). Arguments are parsed **only after** the word matched, so `\foo "x` is `unknown command`, not a quote error. (Case-sensitive keeps `\D` and `\L` free for later.) A line that is only `\` is unknown.
+2. The **command word** is everything from `\` up to the first space, tab or end. Matching is **case-sensitive** and exact against names and aliases. `\dZ`, `\d"x"`, `\X` and saved's `\n`, `\ns`, `\ns!`, `\nd` do not match, so `handled = false` (and the caller prints `unknown command`). Arguments are parsed **only after** the word matched, so `\foo "x` is `unknown command`, not a quote error. (Case-sensitive keeps `\D` and `\L` free for later.) A line that is only `\` is unknown.
 3. **Arguments** are the rest, split on runs of spaces and tabs, with quoting:
    - `"..."` and `` `...` `` quote one token; inside, the same quote doubled is one literal quote (`"a""b"` is `a"b`). `'...'` quotes too, with `''` for a quote. No backslash escapes, so `\o C:\out\f.txt` works.
    - An unterminated quote is an error with the usage line.
@@ -230,6 +233,60 @@ SQLite: one argument is the file path (`Settings.Database`); a second argument i
 - **`completion`:** `Commands()` feeds `completion.MetaCommand`. `\c <db>` completes nothing in v1 (`SPEC-completion.md`; no `Snapshot.Databases`).
 - **`execute` / `safety`:** untouched. No command here sends SQL on the user's session, so read-only and the destructive guard never apply; every catalog read is `schema`'s pool read.
 
+## Amendment: the `\d` family (2026-12-10)
+
+Requested by the user with pgcli's list: `\d` and `\d+` for every object kind (`\dD \dE \dF \dT \db \ddp \df \di \dm \dn \dp \ds \dt \du \dv \dx`). Each `\dX` lists one kind; `\dX+` adds the extra columns. The 2026-12-09 decisions that put `\df`, `\dn` and `\du` later and kept `\d+` out are superseded.
+
+**Words.** `\dT`, `\dTS`, `\dT+`, `\dTS+` (types; `S` includes system types), `\ddp` (default privileges). `\dp` has no `+` form. Any other `\dX` letter is unknown.
+
+**Which source.** The plain `\d`, `\dt`, `\dv` and `\dm` keep the snapshot as today, so criteria 4 and 5 still hold and they work on all three drivers. Every other kind, and every `+` form, is an on-demand query in `internal/schema` (new file `objects_postgres.go`), run on the pool (`Conn.DB`) the way `ListDatabases` runs. It is bounded by the 10 s refresh bound and cancelled by `ctx`, is not cached, and shows committed state with no notice. It works inside a transaction.
+
+**Wiring.** `Deps` gains two closures: `Objects func(ctx context.Context, kind string, pattern string, plus bool) (schema.Listing, error)` and `Definition func(ctx context.Context, name string) (string, error)`. `cmd/dbcli` sets them from `schema`. `schema.Listing` is `{Columns []string; Rows [][]string}`. Meta formats the listing through the usual output path and adds no SQL. Non-PostgreSQL drivers return `schema.ErrUnsupported`, which meta prints as `not available for driver <name>`.
+
+**Table (PostgreSQL).** Plain columns, then what `+` adds. Pattern rules are `\dt`'s, matched on the name, with `LIKE ... ESCAPE` as a bind value.
+
+| Command | Lists | Plain columns | `+` also adds | Catalog |
+|---|---|---|---|---|
+| `\dD` | domains | schema, name, base type, default, check | owner, description | `pg_type` (`typtype = 'd'`), `pg_constraint` for checks |
+| `\dE` | foreign tables | schema, name, server | owner, size, description | `pg_class` (`relkind = 'f'`), `pg_foreign_server` |
+| `\dF` | text search configurations | schema, name, parser | owner, description | `pg_ts_config`, `pg_ts_parser` |
+| `\dT` | user types: enum, composite, range, base, domain; no array types or table row types | schema, name, kind | owner, description | `pg_type` |
+| `\db` | tablespaces | name, owner | size, description | `pg_tablespace`, `pg_tablespace_size` |
+| `\ddp` | default privileges | owner role, schema, object type, access privileges | (none) | `pg_default_acl` |
+| `\df` | routines | schema, name, result type, argument types, kind (function, procedure, aggregate, window) | owner, language, volatility, description | `pg_proc` with `pg_get_function_result` and `pg_get_function_arguments` |
+| `\di` | indexes | schema, name, table, kind | owner, size, description | `pg_index`, `pg_class` |
+| `\dm` (plain: snapshot) | materialized views | schema, name | owner, size, description | `pg_class` (`relkind = 'm'`) |
+| `\dn` | schemas | name | owner, description | `pg_namespace`; no `pg_toast*`, `pg_temp*` or `information_schema` |
+| `\dp` | access rights of tables, views, sequences, functions, schemas | schema, name, type, access privileges | (no `+` form) | `relacl`, `proacl`, `nspacl` as the server prints them |
+| `\ds` | sequences | schema, name | owner, size, description | `pg_class` (`relkind = 'S'`) |
+| `\dt` (plain: snapshot) | tables | schema, name | owner, size, description | `pg_class` (`relkind` `r`, `p`) |
+| `\du` | roles | name, attributes, member of | description | `pg_roles`, `pg_auth_members`; `rolpassword` is never selected |
+| `\dv` (plain: snapshot) | views | schema, name | owner, description | `pg_class` (`relkind = 'v'`) |
+| `\dx` | extensions | name, version, schema, description | `+` lists member objects: one row each, with extension, object type and name | `pg_extension`, `pg_depend` (`deptype = 'e'`) |
+
+`+` adds owner, size (`pg_total_relation_size` for relations, `pg_tablespace_size` for tablespaces) and description, where the object has them. Size is shown in psql's human-readable form.
+
+**`\d` with no name** lists every schema object kind the driver supports, with a `Type` column: tables, views, materialized views and foreign tables (from the snapshot, as now), and on PostgreSQL also sequences, routines, domains, types, text search configurations and extensions. Schemas, roles, tablespaces and privileges are not listed by `\d`; each has its own `\dX`. `\d+` with no name lists the same rows with the extra columns (owner, size, description). It prints no DDL: DDL is per object, through `\d+ <name>`. This is a reading of the user's request, see open question 1.
+
+**`\d <name>`** describes one object as now: for a relation the columns, indexes, foreign keys and referencing tables; for another kind its `\dX` columns. A pattern is an error for `\d+` (`\d+ takes one object; use \d+ with no name to list`). Not found: `Did not find any object named "<name>".`. **`\d+ <name>`** prints the same description, then a `DDL` section with the object's definition. Sources: on PostgreSQL, views and materialized views `pg_get_viewdef`, functions `pg_get_functiondef`, indexes `pg_get_indexdef`, constraints `pg_get_constraintdef`; tables, sequences, domains, types and extensions are assembled by dbcli from the catalog and labelled `-- built by dbcli from the catalog: ...` (CHECK constraints, comments, storage and partitioning are not shown for tables). On MySQL/MariaDB, `SHOW CREATE TABLE`, `VIEW`, `PROCEDURE`, `FUNCTION`, `TRIGGER` or `EVENT`, exact; the name is the snapshot's own, quoted with backticks (inner backticks doubled), never the user's text, as recorded in `SPEC-schema.md`. On SQLite, `sqlite_master.sql`, exact, the name as a bind value. In `table`, `fancy_grid` and `vertical` the DDL is printed as text after the description; in `csv` and `json` it is one row with the column `ddl`.
+
+**Other drivers.** On MySQL/MariaDB and SQLite, `\d` (no name), `\dt`, `\dv` and `\dm` work as now, and `\d <name>` and `\d+ <name>` work for the kinds those servers have. Every other `\dX`, and every `+` listing, prints `not available for driver <name>`.
+
+**Columns and secrets.** Each query lists its columns explicitly. Nothing selects `rolpassword`, `pg_authid` or the MySQL authentication columns. Output passes through `output.EscapeText` in every format.
+
+**Read-only.** Every query is a `SELECT` or `SHOW`, so the commands work with `read_only` and in batch mode. All of them are batch commands.
+
+**Decisions (amendment)**
+
+- **Snapshot kinds stay on the snapshot** (`\d`, `\dt`, `\dv`, `\dm`). The rest are on demand, one round trip each, like `\l`.
+- **PostgreSQL first for the new kinds and every `+`.** Other drivers print `not available for driver <name>` until their driver spec adds a row.
+- **`\dp` has no `+`**, as in psql.
+- **`\dx+` lists member objects** from `pg_depend`, one row per member.
+- **`\du` is PostgreSQL only.** MySQL roles need privileges on `mysql.user` that a normal user lacks.
+- **No function bodies in v1** (`\sf` is out).
+
+**Tests (amendment).** Unit, with a fake `Objects` and `Definition`: each command's columns, the `+` columns, pattern escaping (`a_b`, `100%`, `a\b` match only themselves), `\d+ <name>` with a pattern as an error, `not available` for MySQL and SQLite, a hostile name escaped in every format, and a check that no query text contains a password column. Integration (`go test -tags integration ./internal/meta/ ./internal/schema/`, server `testdata/compose.yml`, the PostgreSQL service the existing `TestDrivers` uses): the test creates and drops a schema `dbcli_t` with a table and a comment, a sequence, a function, a domain, an enum and a default privilege, and a role `dbcli_test_reader`. The role is cluster-wide, so the test drops it on exit even after a failure; the test user is a superuser in that image. `\db` is checked against `pg_default` and `pg_global`, which always exist. `\dE` and `\dx+` are checked with `file_fdw` if the image has it, otherwise only for the empty result. A `\ds` after `CREATE SEQUENCE` inside an open transaction does not list it until `COMMIT`.
+
 ## Commands
 
 ```
@@ -247,6 +304,7 @@ internal/meta/table.go       the command table, Command, Commands(), usage text,
 internal/meta/args.go        line cleanup, command word, argument and name parsing
 internal/meta/names.go       name resolution, case rules, \dt pattern matching
 internal/meta/list.go        \dt, \d (list and describe), \l, \refresh, snapshot fetch with the bounded, cancellable Refresh
+internal/meta/objects.go     the \dX table: rows, columns and the + columns, formatting only; no SQL (amendment below)
 internal/meta/session.go     \x, \timing, \o, \limit, \format
 internal/meta/conn.go        \c, \q
 internal/meta/dialect.go     the one switch on Deps.Driver
@@ -281,7 +339,7 @@ A handler returns `(repl.MetaResult, error)`. Usage errors use one helper, `usag
 
 Target: at least 85% statement coverage of `internal/meta` from unit tests (no server); the integration tests do not count toward it.
 
-- **Parsing, table-driven** (`args_test.go`): `\dt`, `\dt;`, `\dt ;`, `  \dt  pa*  `, `\DT` (unknown), `\d+` (unknown), `\d"x"` (unknown), `\` (unknown), `\c "my db" bob`, `\c 'a''b'`, `\c "a""b"`, an unterminated quote, `\o C:\out\f.txt` (backslashes kept), `\d a.b`, `\d "a.b"`, `\d a."b.c"`, `\d a.b.c` (error), a 100-rune argument in an error (cut at 40).
+- **Parsing, table-driven** (`args_test.go`): `\dt`, `\dt;`, `\dt ;`, `  \dt  pa*  `, `\DT` (unknown), `\dZ` (unknown), `\d"x"` (unknown), `\d+` and `\dTS+` (known), `\` (unknown), `\c "my db" bob`, `\c 'a''b'`, `\c "a""b"`, an unterminated quote, `\o C:\out\f.txt` (backslashes kept), `\d a.b`, `\d "a.b"`, `\d a."b.c"`, `\d a.b.c` (error), a 100-rune argument in an error (cut at 40).
 - **Dispatch:** every row of the command table: a known command with a bad count returns `handled = true` with an error containing the usage; an unknown word returns `handled = false` and no error, and its arguments are not parsed (`\foo "x`); `\n`, `\ns x`, `\ns! x`, `\nd x` are `handled = false`; aliases route to the same command; no handler panics with a nil `Cache`, nil `Databases` or nil `Session.Output` fields.
 - **Names and patterns:** PostgreSQL folds unquoted to lower case and keeps quoted; MySQL and SQLite match exactly, else the single case-insensitive match, else the ambiguity error; `*` and `?`; `*.*`; PostgreSQL's default `\dt` honours `SearchPath`; MySQL with an empty snapshot gives the empty table and the `no database selected` notice.
 - **Describe**, with a fake `Schema` built from `schema.NewSnapshot` (`SPEC-schema.md`): the fixture from `SPEC-schema.md` (`parent`, `child`, view `v`) gives golden text for `\d child` and `\d parent` (with `Referenced by`), `\d v`, in `table`, `fancy_grid`, `vertical`, and `csv` (columns only) and `json`. Missing relation message. A column default of `''` and a name with a space and a quote.
@@ -320,6 +378,13 @@ Target: at least 85% statement coverage of `internal/meta` from unit tests (no s
 9. `\?` lists every command and alias in the table, from the table.
 10. An unknown command (and saved's `\n` family) is `handled = false` in `Run` and in `Batch`; a known one with bad arguments is an error with usage.
 11. Statement coverage of `internal/meta` is at least 85%.
+12. On PostgreSQL every `\dX` in the amendment's table lists the fixture object, and its `+` form adds the listed columns. `\d` with no name lists the object kinds of the amendment, and `\d+` with no name adds the extra columns to the same rows.
+13. `\d+ <name>` on PostgreSQL prints the description and then the `DDL` section: `pg_get_viewdef` text for a view, `pg_get_functiondef` for a function, `pg_get_indexdef` for an index, and the built `CREATE TABLE` with its indexes for a table, with the comment line the amendment gives.
+14. On MySQL/MariaDB and SQLite, `\d`, `\dt`, `\dv` and `\dm` work as before, `\d+ <name>` prints the server's own `CREATE` statement, and every other `\dX` and every `+` listing prints `not available for driver <name>`.
+15. Patterns and names containing `%`, `_` or `\` match only themselves.
+16. No query in `internal/schema` selects a password column, and no output contains one.
+17. Inside an open transaction the on-demand commands work and show committed state with no notice; the snapshot kinds keep criteria 4 and 5.
+18. Every `\dX` and `\dX+` appears in `\?` and in completion, from the command table.
 
 ## Spikes
 
@@ -328,6 +393,7 @@ None block this module. Checked: `SPEC-config.md` defines `Settings` with `Drive
 ## Decisions
 
 - **In-memory rendering (b)** over catalog SQL (a) and a fake driver (c), for one source of truth with completion, no second SQL set, and no session use (details above). The cost is one small entry point in `output`.
+  The amendment of 2026-12-10 keeps this for snapshot facts. Its on-demand facts are queried in `internal/schema`, as `ListDatabases` is, and meta only formats them.
 - **Refresh on every `\dt` and `\d` outside a transaction, synchronous, with a 10 s bound, a ctx-cancellable wait and a stale fallback**, because `Snapshot` cannot say whether it is current and the test of any listing command is "I just created it". The price is one catalog load per command; `SPEC-schema.md` targets 2 s for 1,000 tables.
 - **Snapshot data only.** `\d` therefore has less than psql (see the shortcuts). Adding a fact is a `schema` change first.
 - **`\dt` is tables only; `\d` with no name lists every kind.** This keeps `\dv` and `\di` out of v1 without hiding views.
@@ -355,4 +421,11 @@ Approved by the user in the merge review; each editor applied its own file.
 
 ## Open Questions
 
-None. All were answered with the recommended option on 2026-12-09: `\dt` and `\d` refresh on every call; `\dv`, `\di`, `\df`, `\dn`, `\du` later; `\o` to a file only; `\d` in csv or json prints columns only; `\password` is a later spec.
+None from 2026-12-09, answered with the recommended option: `\dt` and `\d` refresh on every call; `\o` to a file only; `\d` in csv or json prints columns only; `\password` is a later spec. (`\dv` and `\di` stay later; `\df`, `\dn` and `\du` were later and are now in scope, see the amendment.)
+
+**Open, from the 2026-12-10 amendment:**
+
+1. **Resolved 2026-12-10: `\d+ <name>` prints DDL** (the user's request). Still to confirm: `\d` with no name lists every object kind of the family (the amendment's reading), and `\d+` with no name adds extra columns without DDL.
+2. **Exact DDL for PostgreSQL tables.** Only `pg_dump` gives it, and dbcli does not depend on it. The built `CREATE TABLE` is approximate and labelled as such.
+3. **`\dp` column privileges and policies** are not shown in v1.
+4. **Other pgcli letters**: `\dFd`, `\dFp`, `\dFt` (text search parts) and the `S` variants other than `\dT` are out of v1.

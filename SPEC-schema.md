@@ -11,7 +11,7 @@ Success looks like: after `Connect` and the first prompt, completion for table a
 ## Scope
 
 - **In:** relations and their columns, indexes and foreign keys, for PostgreSQL, MySQL/MariaDB and SQLite; the scope that decides how an unqualified name resolves (search path, or current database); the list of databases for `\l`.
-- **Out:** functions, sequences, triggers, comments, privileges, statistics, row counts. Session temporary tables are also out (see Decisions).
+- **Out:** functions, sequences, triggers, comments, privileges, statistics, row counts. `SPEC-meta-commands.md` (amendment, 2026-12-10) adds sequences, routines, roles, schemas and definitions as on-demand reads that are not in the snapshot; this spec does not change the snapshot. Session temporary tables are also out (see Decisions).
 - **Two reads of the user's state, both bounded:**
   - Bulk loads use `Conn.DB` only. They never touch the user's transaction, and they see committed data only.
   - One scope read on `Conn.Session` at the start of each load, to learn the session's current database or search path. It is one small query, runs synchronously at a prompt while no statement is running, and is limited to 2 s by a timer that calls `Conn.Interrupt`, never a context deadline. It is the only use of `Session` in this package. It amends the connection rule that schema never uses `Session` (Open Question 3).
@@ -166,6 +166,10 @@ An unknown driver name gives `ErrUnsupported`, reported once by `NewCache`. `Kic
 - **MySQL/MariaDB:** the session's current database is the scope, and it filters the load. `DATABASE()` NULL gives an empty snapshot with no error and no load query. `USE shop` takes effect at the next prompt after `execute` invalidates. Other databases appear only through `ListDatabases`. `\c` makes a new `Conn`, so it gets a new `Cache`.
 - **SQLite:** `main` only. Attached databases belong to the session, and the pool cannot see them.
 
+### On-demand objects (amendment, 2026-12-10)
+
+Listings that are not relations (sequences, routines, roles, schemas, domains, types, extensions, privileges, tablespaces) and the definition of one relation are read on demand, not cached. Each is one exported function in this package, called by `cmd/dbcli` through `Deps` closures in `internal/meta` (`SPEC-meta-commands.md`, amendment). An optional interface, `objectCatalog`, is implemented by the PostgreSQL catalog only; a driver without it gets `ErrUnsupported`, so the other catalog files need no stubs. The functions take the pool (`Conn.DB`) and return `Listing{Columns, Rows}` or the definition text. The same bounds as `ListDatabases` apply: a fixed query per command, a bind value for each pattern with `LIKE ... ESCAPE`, the 10 s refresh bound and `ctx`.
+
 ## Commands
 
 ```
@@ -183,6 +187,7 @@ internal/schema/catalog.go             catalog interface, registry by driver nam
 internal/schema/catalog_postgres.go    PostgreSQL catalog SQL
 internal/schema/catalog_mysql.go       MySQL / MariaDB catalog SQL
 internal/schema/catalog_sqlite.go      SQLite catalog SQL (table-valued pragma functions)
+internal/schema/objects_postgres.go    on-demand listings and definitions for `\dX`, `\d+ <name>` (amendment 2026-12-10, not in the snapshot)
 internal/schema/testdata/              fixture.sql per driver, golden snapshot per driver
 ```
 
@@ -211,8 +216,8 @@ func (k *Cache) Snapshot() *Snapshot { return k.snap.Load() }
 
 ## Boundaries
 
-- **Always:** load through `Conn.DB`, one query per fact; read `Session` only for the scope read at the start of a load; bound that read with `Conn.Interrupt`, never a context deadline; use fixed SQL with bind values; keep the last good snapshot on failure; keep `Snapshot` non-blocking.
-- **Ask first:** new catalog facts that need new SQL (routines, sequences, triggers); loading databases other than the current one; using `Session` for anything besides the scope read; a config key for the cache (for example to turn it off); moving catalog SQL into driver packages.
+- **Always:** load through `Conn.DB`, one query per fact; read `Session` only for the scope read at the start of a load; bound that read with `Conn.Interrupt`, never a context deadline; use fixed SQL with bind values. Exception (amendment 2026-12-10): MySQL/MariaDB `SHOW CREATE TABLE` and `SHOW CREATE VIEW` take the snapshot's own name, quoted with backticks (inner backticks doubled), never the user's text, because `SHOW` takes no bind value; keep the last good snapshot on failure; keep `Snapshot` non-blocking.
+- **Ask first:** new catalog facts that need new SQL (routines, sequences, triggers). The 2026-12-10 amendment asks for them, and the request is approval only once the user has approved that amendment; loading databases other than the current one; using `Session` for anything besides the scope read; a config key for the cache (for example to turn it off); moving catalog SQL into driver packages.
 - **Never:** send user text to a catalog query; hold a `DB` connection beyond one load; read `Session` while a user statement is running; cancel a statement's context to stop the scope read; reload while the session is inside a transaction (the caller's job, see `repl`).
 
 ## Success Criteria

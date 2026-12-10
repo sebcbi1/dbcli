@@ -65,7 +65,7 @@ This file holds the approved **capability map** and the **project-wide** spec. E
 | repl | `SPEC-repl.md` | approved (open questions answered with the recommended options) |
 | completion | `SPEC-completion.md` | approved (open questions answered with the recommended options) |
 | highlighting | `SPEC-highlighting.md` | approved (open questions answered with the recommended options) |
-| meta-commands | `SPEC-meta-commands.md` | approved (open questions answered with the recommended options) |
+| meta-commands | `SPEC-meta-commands.md` | approved 2026-12-09; amended 2026-12-10 for the pgcli `\dX` and `\dX+` family and `\d+ <name>` (awaiting approval of the amendment) |
 | saved-queries | `SPEC-saved-queries.md` | approved (open questions answered with the recommended options) |
 | skill | `SPEC-skill.md` | approved (2026-12-09) |
 | driver-wire | `SPEC-driver-wire.md` | written after the code (2026-12-10); approved in conversation |

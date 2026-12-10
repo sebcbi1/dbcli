@@ -759,3 +759,17 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
   - Acceptance: stripped linux/amd64 size delta measured and recorded in `SPEC.md` and `SPEC-driver-oracle.md` (success criterion 5: under 5 MB); full test suite and `integration-v2` pass.
   - Dependencies: T96. Verification: `go build -ldflags='-s -w'` size comparison; CI green.
   - Status: measured +14.0 MB (61.2 to 75.2 MB), so criterion 5 is not met; recorded in both specs. Awaiting the user's decision (accept, or put Oracle behind a build tag). CI not run (not pushed).
+
+### Checkpoint 16: the pgcli `\dX` family and `\d+` (after the Oracle driver)
+- [ ] **T98: on-demand listings, PostgreSQL: infrastructure and `\ds`, `\df`, `\du`, `\dn`, `\di`, `\dp`** (M)
+  - Description: `Listing` and the `Objects` and `Definition` closures in `internal/meta` and `cmd/dbcli`; `objectCatalog` in `internal/schema/objects_postgres.go`; the six listings of the amendment's table, plain forms only; `not available for driver <name>` on the other drivers.
+  - Acceptance: unit tests with fake closures and integration tests on `testdata/compose.yml` pass; amendment criteria 12 (plain forms), 15, 16, 17 and 18 hold for these six.
+  - Dependencies: approval of the amendment in `SPEC-meta-commands.md`. Verification: `go test ./internal/meta/ ./internal/schema/` and `go test -tags integration ./internal/meta/ ./internal/schema/`.
+- [ ] **T99: remaining listings, PostgreSQL: `\dD`, `\dE`, `\dF`, `\dT`, `\db`, `\ddp`, `\dx`** (M)
+  - Description: the rest of the table, plain forms, with the words `\dTS`, `\dT+`, `\dTS+`; `\dx+` lists member objects.
+  - Acceptance: as T98 for these seven; the fixture covers a domain, an enum and a default privilege; `\db` against `pg_default` and `pg_global`.
+  - Dependencies: T98. Verification: as T98.
+- [ ] **T100: `+` forms, `\d` over all kinds, and `\d+ <name>` DDL** (M)
+  - Description: the `+` columns for every `\dX`; `\d` with no name over every object kind of the amendment, and `\d+` with no name adding the extra columns; `\d <name>` for every kind; `\d+ <name>` DDL: exact for views, functions, indexes, constraints, SQLite and MySQL/MariaDB, built and labelled for tables, sequences, domains, types and extensions.
+  - Acceptance: amendment criteria 12 (`+` part), 13 and 14 hold; goldens for each driver.
+  - Dependencies: T98, T99, the answer to open question 1. Verification: as T98.
