@@ -695,3 +695,31 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
 ### Checkpoint 14: v1 done
 - [x] All seven `SPEC.md` v1 criteria pass on Linux and macOS (checked by hand); Windows and FreeBSD are covered by CI and user reports.
 - [x] Review with the user before tagging v1 (2026-12-10).
+
+---
+
+## Phase 14: v2 drivers (asked 2026-12-10; specs written after the code)
+
+Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cassandra and BigQuery (with database/sql adapters), Snowflake (keys `account`, `warehouse`, `role`), Vertica as untested; no build tags; v2 servers in CI; v2 commits pushed to main.
+
+- [x] **T71: sqllex MSSQL dialect and strict read-only check** (S) — commit `d9f2316`. `SPEC-sqllex.md` amended.
+- [x] **T72: CockroachDB, YugabyteDB, Redshift, TiDB** (M) — commit `0e69cbb`. `SPEC-driver-wire.md`. Redshift untested.
+- [x] **T73: SQL Server** (M) — commit `8bfe5b0`. `SPEC-driver-mssql.md`; `connection.ValueConverter`.
+- [x] **T74: ClickHouse** (M) — commit `b5e4b75`. `SPEC-driver-clickhouse.md`.
+- [x] **T75: v2 servers in CI** (S) — commit `050f168` (job `integration-v2`), extended with Cassandra and the BigQuery emulator in `9e14261`.
+- [x] **T76: Cassandra** (M) — commit `9e14261`. `SPEC-driver-cassandra.md`; database/sql adapter over one gocql session.
+- [x] **T77: BigQuery** (M) — commit `9e14261`. `SPEC-driver-bigquery.md`; `connection.NoPassword`; emulator tests.
+- [x] **T78: Snowflake** (M) — commit `9e14261`. `SPEC-driver-snowflake.md`; config keys `account`, `warehouse`, `role`; `sfenv` stops writes to `~/.cache`. Unit tests only.
+- [x] **T79: Vertica** (S) — commit `9e14261`. `SPEC-driver-vertica.md`. Unit tests only.
+- [x] **T80: Go 1.27.5 and latest dependencies; licences per release OS** (S) — commit `9e14261`. `THIRD_PARTY.md` (128 modules, four OSes), `release.yml` collects licences per OS.
+- [x] **T81: specs in sync with v2** (S) — the seven `SPEC-driver-*.md` above, "Amended for v2" lines in six module specs, `SPEC.md` map, tables and v2 criteria.
+- [ ] **T82: v1 integration suite after the dependency upgrade** (S)
+  - Acceptance: `go test -count=1 -timeout 15m -tags integration ./internal/meta/ ./internal/driver/postgres/ ./internal/driver/mysql/ ./internal/connection/` passes against `testdata/compose.yml` (blocked for the tester agent by its guard hook on 2026-12-10).
+- [ ] **T83: push the v2 commits to main** (XS) — after T82 passes and CI is green.
+- [ ] **T84: check Snowflake, Vertica and Redshift against real servers** (M) — needs the user's accounts; until then they stay "untested" in the README and specs.
+- [ ] **T85: decide on binary size** (S) — 56-62 MB stripped (v1: about 18 MB); BigQuery about 22 MB, Snowflake about 7 MB. Options: keep; build tags for BigQuery and Snowflake (reverses the "no build tags" answer). User's call.
+- [ ] **T86: Oracle and DuckDB** — not started; `SPEC.md` lists them as v2 (not started).
+
+### Checkpoint 17: v2 drivers
+- [ ] T82 passes, CI `integration-v2` green, T83 pushed.
+- [ ] Review with the user: T84 and T85.

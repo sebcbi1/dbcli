@@ -245,6 +245,7 @@ None. The SQLite identifier-quoting spike is gone: the table-valued pragma funct
 - `ListDatabases` is not cached and uses the pool. `\l` is rare, and a stale list would be worse than one query. On SQLite it lists `main` only.
 - Amended for `SPEC-meta-commands.md` and `SPEC-completion.md`: `NewSnapshot(searchPath, rels)` is the single constructor, used by the loader (applied once) and by tests of completion, meta and schema. There is no `Snapshot.Databases`: `\l` stays a live `ListDatabases` query and completion of `\c <db>` offers nothing in v1 (shortcut recorded in `SPEC-completion.md`). `Refresh` called by meta is synchronous with a cancellable wait (see `Refresh`).
 - A snapshot records `Loaded`, so `\refresh` output and any staleness hint can say how old it is.
+- Amended for v2 (2026-12-10): one catalog file per v2 driver (`catalog_mssql.go`, `catalog_clickhouse.go`, `catalog_cassandra.go`, `catalog_bigquery.go`, `catalog_snowflake.go`, `catalog_vertica.go`); the wire-compatible names reuse their family's catalog. Helper `driverConn(ctx, q, fn)` reads the driver's own connection through `sql.Conn.Raw` for drivers whose scope has no SQL query (Cassandra's keyspace, BigQuery's dataset and dataset list); for the scope it runs on `Session`, as the scope read already does, so the "only the scope read on `Session`" rule holds. Snowflake and Vertica catalogs are not tested against a server.
 
 ## Open Questions
 

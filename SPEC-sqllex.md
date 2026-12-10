@@ -288,6 +288,7 @@ Small functions over one scanner state. No package-level mutable state. The keyw
 - The `Env` value is passed explicitly, so `DELIMITER` state survives across REPL inputs.
 - Amended for the completion, highlighting and saved-queries specs: `\` is always its own `Op`; a PostgreSQL dollar-quote body is one `String` token; `$digits` is a `Param`; `IsKeyword` is exported; `Context` gains `PrefixStart` and `PrefixQuote`; `StmtEnd` covers text after the cursor; an unterminated quoted identifier at the cursor is a quoted prefix in `ContextAt` while `Tokenize` keeps its `Error` token.
 - `Destructive` is decided by `safety` from tokens, not from `Verb` and `HasWhere` alone (amended at the request of `SPEC-safety.md`).
+- Amended for v2 (2026-12-10): `DialectFor` maps `cockroachdb`, `yugabytedb`, `redshift` to `Postgres`, `tidb` to `MySQL`, and `mssql`/`sqlserver` to a new `MSSQL` dialect (`[bracketed]` names, `@params`, `@@globals`). For `Generic` and `MSSQL`, which have no grammar here, the read-only check is strict: a write word anywhere (not as a function call, not inside a qualified name such as `system.tables`) makes a write, because T-SQL runs `SELECT 1 DELETE FROM t` as two statements and `BEGIN` can open a block or a CQL batch; `EXEC(...)` always counts; a `readonly` setting (ClickHouse) counts as lifting read-only; `EXISTS` is a read verb. `Generic` also reads `$$ ... $$` strings (Snowflake, CQL).
 
 ## Open Questions
 

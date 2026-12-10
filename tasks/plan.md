@@ -153,7 +153,7 @@ Answered earlier: the prompter (`cmd/dbcli` passes `tui.Prompter`), dependency a
 
 ## Not planned (later than v1)
 
-- **Driver modules:** the v2 drivers (`driver-mssql`, `driver-oracle`, `driver-clickhouse`, `driver-duckdb`).
+- **Driver modules:** `driver-oracle` and `driver-duckdb`. The other v2 drivers were built on 2026-12-10 (`tasks/todo.md` Phase 14).
 - **Meta-commands:** `\dv`, `\di`, `\df`, `\dn`, `\du` and `\password`, and `\o` append or pipe (`SPEC-meta-commands.md`).
 - **Completion:** `\c <db>` (no cached database list), and CTE, derived-table, function and type completion (`SPEC-completion.md`).
 - **REPL:** automatic reconnect (`SPEC-repl.md`).

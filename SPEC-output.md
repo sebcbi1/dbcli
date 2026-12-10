@@ -237,6 +237,7 @@ No package-level state, no `os.Stdout` inside the formatters, every function tak
 - `ValueHints` is optional so a v2 driver can omit it.
 - CSV NULL and empty string are not distinguished.
 - Amended for `SPEC-meta-commands.md` (applied): `Table` and `RenderTable` over one shared row source, so catalog lists use every format without a `*sql.Rows`. Amended for the escaper decision: `EscapeText` is exported (the table-cell rule), and JSON escapes DEL and C1 as `\u00XX` always.
+- Amended for v2 (2026-12-10): `render` calls the driver's optional `connection.ValueConverter` on each scanned value before formatting (see `SPEC-connection.md`).
 
 ## Open Questions
 

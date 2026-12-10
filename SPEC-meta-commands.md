@@ -341,6 +341,7 @@ None block this module. Checked: `SPEC-config.md` defines `Settings` with `Drive
 - **Names printed outside tables go through `output.EscapeText`.**
 - Amended for `SPEC-output.md`: `Table`, `RenderTable`, `EscapeText` (applied). Amended for `SPEC-schema.md`: `NewSnapshot`, no `Snapshot.Databases`, `\l` live (applied). Amended for `SPEC-repl.md`: `MetaResult.Notice`, `Session.RenderOptions()`, `Session.InTxn`, handler text presented like `Rows`, `Handler.Run` inside a `tea.Cmd`. Amended for `SPEC-non-interactive.md`: the `Meta` signature and the saved-then-meta composition.
 - **No automatic anything:** `\c` does not guess a profile or host; nothing reconnects on its own.
+- Amended for v2 (2026-12-10): `dialectOf` maps `cockroachdb`, `yugabytedb`, `redshift` like `postgres`, `tidb` like `mysql`, and `mssql` to `pathOnly` (lists show the default schema). Other v2 drivers use the default dialect. `\#` on SQL Server uses `IS_SRVROLEMEMBER('sysadmin')`. `TestV2Drivers` (`internal/meta/v2_integration_test.go`, `-tags integration,v2`) runs `\dt`, `\d`, `\l` on every v2 server.
 
 ## Required amendments to other specs
 

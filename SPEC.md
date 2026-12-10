@@ -16,8 +16,8 @@ This file holds the approved **capability map** and the **project-wide** spec. E
 |---|---|---|---|
 | config | One TOML file, named profiles, boundary settings; precedence flags > env > file | — | v1 |
 | connection | Driver registry, DSN building, connect/ping, TLS, SSH tunnel, password resolution | config | v1 |
-| driver-postgres | PostgreSQL 14+ (PG-wire clones such as CockroachDB and Redshift: best effort, untested) | connection | v1 |
-| driver-mysql | MySQL 8.0+ / MariaDB 10.11+ (TiDB, Percona: best effort) | connection | v1 |
+| driver-postgres | PostgreSQL 14+ | connection | v1 |
+| driver-mysql | MySQL 8.0+ / MariaDB 10.11+ (Percona: best effort) | connection | v1 |
 | driver-sqlite | SQLite (pure Go, no cgo) | connection | v1 |
 | output | Fancy grid, table, CSV, JSON, vertical formats, pager, export to file | connection | v1 |
 | sqllex | Statement splitting, classification, tokens for safety, completion, highlighting; no database access | — | v1 |
@@ -32,12 +32,17 @@ This file holds the approved **capability map** and the **project-wide** spec. E
 | meta-commands | `\dt`, `\d <table>`, and the rest of the backslash set | schema, output, config, repl | v1 |
 | saved-queries | Named queries and favorites | config, sqllex, output, repl | v1 |
 | skill | `dbcli skill setup`: installs an Agent Skills folder (how to use dbcli non-interactively, JSON output, safety, config) for Claude Code, Codex, opencode, pi and other agents | — | v1 |
-| driver-mssql | SQL Server | connection | v2 |
-| driver-oracle | Oracle | connection | v2 |
-| driver-clickhouse | ClickHouse | connection | v2 |
-| driver-duckdb | DuckDB; needs cgo, so it sits behind a build tag and the default binary stays pure Go | connection | v2 |
+| driver-wire | CockroachDB, YugabyteDB, Redshift (untested) through driver-postgres; TiDB through driver-mysql; own names, ports and cancel paths | connection, driver-postgres, driver-mysql | v2 (built) |
+| driver-mssql | SQL Server and Azure SQL (go-mssqldb) | connection | v2 (built) |
+| driver-clickhouse | ClickHouse, native protocol (clickhouse-go) | connection | v2 (built) |
+| driver-cassandra | Cassandra / CQL (gocql, database/sql adapter) | connection | v2 (built) |
+| driver-bigquery | BigQuery (official client, database/sql adapter, Google credentials) | connection | v2 (built) |
+| driver-snowflake | Snowflake (gosnowflake); untested, no local server | connection, config | v2 (built) |
+| driver-vertica | Vertica (vertica-sql-go); untested, no local server | connection | v2 (built) |
+| driver-oracle | Oracle | connection | v2 (not started) |
+| driver-duckdb | DuckDB; needs cgo, so it sits behind a build tag and the default binary stays pure Go | connection | v2 (not started) |
 
-**Build order:** config → connection → (driver-postgres, driver-mysql, driver-sqlite) → output → sqllex → tui → (schema, safety) → execute → (non-interactive, repl) → (completion, highlighting, meta-commands, saved-queries, skill) → v2 drivers (driver-mssql, driver-oracle, driver-clickhouse, driver-duckdb).
+**Build order:** config → connection → (driver-postgres, driver-mysql, driver-sqlite) → output → sqllex → tui → (schema, safety) → execute → (non-interactive, repl) → (completion, highlighting, meta-commands, saved-queries, skill) → v2 drivers (driver-wire, driver-mssql, driver-clickhouse, driver-cassandra, driver-bigquery, driver-snowflake, driver-vertica built; driver-oracle, driver-duckdb not started).
 
 **Out of scope:** non-SQL stores (MongoDB, Redis), migrations, a TUI/GUI, a plugin system, importing existing pgcli/mycli/litecli config files.
 
@@ -63,12 +68,21 @@ This file holds the approved **capability map** and the **project-wide** spec. E
 | meta-commands | `SPEC-meta-commands.md` | approved (open questions answered with the recommended options) |
 | saved-queries | `SPEC-saved-queries.md` | approved (open questions answered with the recommended options) |
 | skill | `SPEC-skill.md` | approved (2026-12-09) |
-| v2 modules | `SPEC-<module-id>.md` | not written |
+| driver-wire | `SPEC-driver-wire.md` | written after the code (2026-12-10); approved in conversation |
+| driver-mssql | `SPEC-driver-mssql.md` | written after the code (2026-12-10); approved in conversation |
+| driver-clickhouse | `SPEC-driver-clickhouse.md` | written after the code (2026-12-10); approved in conversation |
+| driver-cassandra | `SPEC-driver-cassandra.md` | written after the code (2026-12-10); approved in conversation |
+| driver-bigquery | `SPEC-driver-bigquery.md` | written after the code (2026-12-10); approved in conversation |
+| driver-snowflake | `SPEC-driver-snowflake.md` | written after the code (2026-12-10); approved in conversation (keys `account`, `warehouse`, `role`) |
+| driver-vertica | `SPEC-driver-vertica.md` | written after the code (2026-12-10); approved in conversation as untested |
+| driver-oracle, driver-duckdb | `SPEC-<module-id>.md` | not written |
+
+The v2 drivers amend `SPEC-config.md`, `SPEC-connection.md`, `SPEC-schema.md`, `SPEC-sqllex.md`, `SPEC-output.md` and `SPEC-meta-commands.md` (each has an "Amended for v2" line).
 
 ## Tech Stack
 
 - Go (latest stable; pinned in `go.mod`), `database/sql` as the common interface.
-- Pure-Go drivers wherever one exists. Candidates, each to be verified in its module spec: pgx (PostgreSQL), go-sql-driver/mysql, modernc.org/sqlite, go-mssqldb, go-ora, clickhouse-go, go-duckdb (cgo).
+- Pure-Go drivers wherever one exists: pgx (PostgreSQL), go-sql-driver/mysql, modernc.org/sqlite (v1); go-mssqldb, clickhouse-go, gocql, cloud.google.com/go/bigquery, gosnowflake, vertica-sql-go (v2). Candidates still to verify: go-ora, go-duckdb (cgo).
 - Flag parsing: stdlib `flag` unless a module spec shows it is not enough.
 - TOML parser and line-editor library: chosen in `SPEC-config.md` and `SPEC-repl.md` after checking maintenance status and Windows support.
 - Every dependency beyond the above is an "ask first".
@@ -80,6 +94,7 @@ Build:        go build -o bin/dbcli ./cmd/dbcli
 Test:         go test ./...
 Test (CI):    go test -race -cover ./...
 Integration:  go test -tags integration ./...      # needs: docker compose -f testdata/compose.yml up -d
+Integration v2: go test -tags integration,v2 ./internal/driver/{mssql,clickhouse,cassandra,bigquery}/ && go test -tags integration,v2 -run 'TestV2|TestWire|TestTiDB' ./internal/meta/ ./internal/driver/postgres/ ./internal/driver/mysql/   # needs: docker compose -f testdata/compose-v2.yml up -d
 Vet:          go vet ./...
 Format check: gofmt -l .
 Cross-build:  CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o bin/dbcli.exe ./cmd/dbcli
@@ -93,7 +108,7 @@ Run:          go run ./cmd/dbcli [flags] [profile|dsn]
 cmd/dbcli/          → main package, flag parsing, wiring
 internal/config/    → TOML loading, profiles, precedence
 internal/connection/→ driver registry, DSN, TLS, SSH tunnel
-internal/driver/    → one package per database: postgres, mysql, sqlite, (v2) mssql, oracle, clickhouse, duckdb
+internal/driver/    → one package per database: postgres (+ cockroachdb, yugabytedb, redshift), mysql (+ tidb), sqlite, (v2) mssql, clickhouse, cassandra, bigquery, snowflake (+ sfenv), vertica
 internal/output/    → result formatters, pager, export
 internal/safety/    → read-only and write guards
 internal/schema/    → introspection, cached schema
@@ -128,7 +143,7 @@ Naming: package names are the module id without the hyphen prefix. Test files si
 ## Testing Strategy
 
 - **Unit tests** (`go test ./...`): every module, table-driven, no network. Config precedence, DSN building, safety statement classification, completion contexts and output formatters are the main targets.
-- **Integration tests** (`-tags integration`): each driver against a real server (PostgreSQL and MySQL via `testdata/compose.yml`; SQLite needs nothing).
+- **Integration tests** (`-tags integration`): each driver against a real server (PostgreSQL and MySQL via `testdata/compose.yml`; SQLite needs nothing). v2 servers (CockroachDB, YugabyteDB, TiDB, SQL Server, ClickHouse, Cassandra, the BigQuery emulator) are in `testdata/compose-v2.yml` and their tests need `-tags integration,v2`; CI job `integration-v2`. Snowflake, Vertica and Redshift have no local server: unit tests only.
 - **CLI tests:** run the built binary for `-c` and stdin modes and check output and exit codes.
 - **CI matrix:** Linux, macOS and Windows with `go test -race` where cgo is available.
 - Coverage target per module is set in that module's spec.
@@ -174,6 +189,15 @@ Naming: package names are the module id without the hyphen prefix. Test files si
 | 6 | `meta` tests and `TestDrivers` in `internal/meta/integration_test.go` (`\dt`, `\d`, `\l`, `\c`, `\q` on PostgreSQL, MySQL/MariaDB, SQLite) | unit: all three; servers: Linux |
 | 7 | `TestLoadLoosePermissionWarning`, `TestLoadURLKey` (skips the warning on Windows, as specified) | Linux, macOS in CI |
 
+## Success Criteria (v2, drivers built so far)
+
+1. The default binary still builds with `CGO_ENABLED=0` for the eight targets. Measured 2026-12-10: 56-62 MB stripped (v1: 17.5-19.1 MB); BigQuery adds about 22 MB, Snowflake about 7 MB.
+2. Each v2 driver with a local server connects, reports a bad password as an auth error (exit 3), and keeps the session after Ctrl+C (`integration-v2` CI job).
+3. `\dt`, `\d` and `\l` work on every v2 server (`TestV2Drivers`).
+4. With `read_only`, writes are refused on every v2 driver: server-side where the database has a switch (CockroachDB, YugabyteDB, ClickHouse), by the strict statement guard elsewhere.
+5. No dbcli run writes into the home folder except the config template and history (the skill CLI tests).
+6. Snowflake, Vertica and Redshift are listed as untested until a user checks them against a server.
+
 ## Open Questions
 
 - TOML library and line-editor library (decided in the config and repl specs).
@@ -192,5 +216,6 @@ Naming: package names are the module id without the hyphen prefix. Test files si
 - Destructive statements: with no terminal they are refused unless `--yes`, which confirms them for the run and never lifts read-only. `read_only` is one-way across config layers (`SPEC-safety.md`).
 - Go module path: `github.com/sebcbi1/dbcli`.
 - Approved dependencies so far: BurntSushi/toml (config), `golang.org/x/crypto/ssh` and `golang.org/x/term` (connection), `github.com/jackc/pgx/v5` (driver-postgres), `github.com/go-sql-driver/mysql` (driver-mysql), `modernc.org/sqlite` (driver-sqlite), `charm.land/bubbletea/v2`, `charm.land/bubbles/v2`, `charm.land/lipgloss/v2`, and `github.com/alecthomas/chroma/v2` with `github.com/dlclark/regexp2` (tui). All MIT. `go-runewidth` is not used.
+- v2 dependencies approved in conversation (2026-12-10): `github.com/microsoft/go-mssqldb` (BSD-3-Clause), `github.com/ClickHouse/clickhouse-go/v2`, `github.com/apache/cassandra-gocql-driver/v2`, `cloud.google.com/go/bigquery`, `github.com/snowflakedb/gosnowflake/v2`, `github.com/vertica/vertica-sql-go` (all Apache-2.0, with their transitive modules in `THIRD_PARTY.md`). No build tags: every driver is in the default binary. Go 1.27.5 and every dependency at its latest version.
 - `repl` depends on `execute`, `tui` and `sqllex` as modules and also imports `config`, `output` and `safety` for their types.
 - Connection: SSH host keys use trust on first use in interactive mode; passwords are tried first and prompted on auth failure; user statements run on a pinned session while schema work uses a separate pool.

@@ -98,6 +98,7 @@ type Settings struct {
 	Timing                                 bool
 	Pager, OutputFormat, Theme, NullString string
 	HistoryFile, Prompt                    string
+	Account, Warehouse, Role               string // Snowflake (v2)
 	RowLimit, MaxCellWidth                 int
 }
 ```
@@ -146,7 +147,7 @@ Read as a **fallback only**, and only for the matching driver, so an ambient `PG
 - dbcli itself does not read `~/.pgpass`, `~/.my.cnf` or other client config files. The PostgreSQL driver's library (pgx) does read `~/.pgpass`, `PGSERVICE`, `PGOPTIONS` and `PGTZ` on its own, and that is accepted (see `SPEC-driver-postgres.md`).
 - The variable list above must be checked against the PostgreSQL and MySQL docs during the spike.
 
-**Positional argument:** (`skill` as the first argument is the subcommand `dbcli skill ...` of `SPEC-skill.md`, handled before any config is read; a profile named `skill` is selected with `--profile skill`.) A name matching `[profile.<name>]` selects that profile; a value containing `://` is parsed as a URL (`postgres://user:pa%40ss@host:5432/db`) into the same fields, with the scheme choosing the driver. Query parameters `sslmode`, `sslrootcert`, `sslcert` and `sslkey` (libpq names, for every scheme) fill `ssl_mode`, `ssl_ca`, `ssl_cert` and `ssl_key`; any other parameter, or one given twice, is an error that names the parameter and never echoes the URL. An argument that is `:memory:` or ends in `.db`, `.db3`, `.sqlite` or `.sqlite3` (case-insensitive) selects driver `sqlite` with that path as the database, unless a profile has that name (a profile wins). Also accepted: `sqlite:relative.db` and `sqlite:///absolute/path.db`; `sqlite://name` (a host) is an error. `Resolve` stays free of `os` calls, so there is no "does the file exist" check; a file without those extensions uses `--driver sqlite --database <path>`. Anything else is an error that lists the known profiles. A profile's `url` key accepts the same forms (see "The url key" below).
+**Positional argument:** (`skill` as the first argument is the subcommand `dbcli skill ...` of `SPEC-skill.md`, handled before any config is read; a profile named `skill` is selected with `--profile skill`.) A name matching `[profile.<name>]` selects that profile; a value containing `://` is parsed as a URL (`postgres://user:pa%40ss@host:5432/db`) into the same fields, with the scheme choosing the driver. Query parameters `sslmode`, `sslrootcert`, `sslcert` and `sslkey` (libpq names, for every scheme) fill `ssl_mode`, `ssl_ca`, `ssl_cert` and `ssl_key`, and `warehouse` and `role` (v2) fill those keys; any other parameter, or one given twice, is an error that names the parameter and never echoes the URL. An argument that is `:memory:` or ends in `.db`, `.db3`, `.sqlite` or `.sqlite3` (case-insensitive) selects driver `sqlite` with that path as the database, unless a profile has that name (a profile wins). Also accepted: `sqlite:relative.db` and `sqlite:///absolute/path.db`; `sqlite://name` (a host) is an error. `Resolve` stays free of `os` calls, so there is no "does the file exist" check; a file without those extensions uses `--driver sqlite --database <path>`. Anything else is an error that lists the known profiles. A profile's `url` key accepts the same forms (see "The url key" below).
 
 ## The url key
 
@@ -252,6 +253,7 @@ Only `main` calls `os.Getenv` and `os.Args`; `config` never does.
 - `read_only` is one-way across layers: any `true` wins, at the request of `SPEC-safety.md`. This replaces the plain precedence for this one key.
 
 - Key `prompt` and the `Settings` field list added for `SPEC-repl.md` and `SPEC-meta-commands.md`. `ReadTable` and `WriteTable` signatures added for `SPEC-saved-queries.md`. `row_limit` is interactive only (`SPEC-non-interactive.md`).
+- Amended for v2 (2026-12-10): keys `account`, `warehouse` and `role` (strings, profile or `[main]`, no flag or env var; `Settings.Account`, `Warehouse`, `Role`) for `SPEC-driver-snowflake.md`; URL parameters `warehouse` and `role`. URL schemes and driver names for the v2 drivers: `cockroachdb`/`cockroach`/`crdb`, `yugabytedb`/`yugabyte`, `redshift`, `tidb` (`SPEC-driver-wire.md`), `mssql`/`sqlserver`, `clickhouse`, `cassandra`, `bigquery`, `snowflake`, `vertica`. The template's driver comment lists them and has commented `[profile.warehouse]` (Snowflake) and `[profile.bq]` (BigQuery: `host` is the project, `database` the dataset) examples.
 
 ## Open Questions
 
