@@ -6,7 +6,15 @@ A command line client for PostgreSQL, MySQL/MariaDB and SQLite, with a terminal 
 
 ## Install
 
-Download an archive for your system from [Releases](https://github.com/sebcbi1/dbcli/releases): Linux, macOS, Windows and FreeBSD, each for amd64 and arm64. Unpack it and put `dbcli` (`dbcli.exe` on Windows) on your `PATH`. `checksums.txt` holds the SHA-256 of every archive. The binaries are not signed: on macOS, run `xattr -d com.apple.quarantine dbcli` once if Gatekeeper blocks it.
+Download the `.zip` for your system from [Releases](https://github.com/sebcbi1/dbcli/releases): Linux, macOS, Windows and FreeBSD, each for amd64 and arm64. Unpack it and put `dbcli` (`dbcli.exe` on Windows) on your `PATH`. `checksums.txt` holds the SHA-256 of every archive.
+
+**macOS:** the release binaries are not signed with an Apple Developer ID and not notarized, so Gatekeeper shows "Apple could not verify 'dbcli' is free of malware". The message does not mean a malware scan found anything; Apple has simply not checked this file. To run it, check the archive against `checksums.txt` (`shasum -a 256 -c checksums.txt`), then remove the quarantine flag that the browser added once:
+
+```sh
+xattr -d com.apple.quarantine dbcli
+```
+
+Building it yourself with `go install` (below) produces a binary that Gatekeeper does not block.
 
 With Go 1.26 or newer (no cgo needed):
 
