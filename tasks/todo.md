@@ -740,7 +740,7 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
 - [ ] **T91: cancel keeps the session** (M) — query cancel done (`TestCancelKeepsSession`, no `SessionDriver`); the `DBMS_SESSION.SLEEP` part is not met (returns when the server call ends) and awaits the user's decision on success criterion 2.
   - Acceptance: `SessionDriver` implemented per the T88 answer; integration test `TestCancelKeepsSession` passes: a cancelled `DBMS_SESSION.SLEEP` returns within 2 s and the next statement works. If the only option needs `ALTER SYSTEM`, stop and ask (spec Boundaries).
   - Dependencies: T88, T89, T90. Verification: `go test -tags integration,v2 -run TestCancelKeepsSession ./internal/driver/oracle/`.
-- [ ] **T92: value conversion and ValueHints** (S)
+- [x] **T92: value conversion and ValueHints** (S)
   - Acceptance: `NUMBER` keeps exact text when it exceeds float64; `DATE` and `TIMESTAMP` (with and without time zone) as `time.Time`; `RAW`, `LONG RAW`, `BLOB` binary; `CLOB`, `NCLOB` text; `IsBinary` true for RAW, LONG RAW, BLOB, BFILE.
   - Dependencies: T90. Verification: unit tests for each type; integration `TestValues` passes.
 - [x] **T93: sqllex and meta dialect for Oracle** (M)

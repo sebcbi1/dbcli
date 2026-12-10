@@ -4,6 +4,7 @@ package oracle
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -78,5 +79,51 @@ func TestCancelKeepsSession(t *testing.T) {
 	}
 	if after := sid(); after != before {
 		t.Fatalf("session %s became %s", before, after)
+	}
+}
+
+// TestValues: the Go types the library returns. Only binary types may arrive as []byte,
+// as IsBinary relies on it (the library gives no type names).
+func TestValues(t *testing.T) {
+	c := connect(t, server)
+	rows, err := c.Session.QueryContext(context.Background(), `SELECT 12345678901234567890123456789012345678 big, 1.5 n,
+		TO_BINARY_FLOAT(1.5) bf, TO_BINARY_DOUBLE(2.5) bd, DATE '2024-01-02' d, TIMESTAMP '2024-01-02 03:04:05.123456' ts,
+		HEXTORAW('0102') r, TO_BLOB(HEXTORAW('0A0B')) b, TO_CLOB('clob') cl, 'vc' vc, N'nvé' nvc, CAST('ab' AS CHAR(3)) ch,
+		CAST(NULL AS VARCHAR2(1)) nul FROM dual`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	cols, _ := rows.Columns()
+	if !rows.Next() {
+		t.Fatal(rows.Err())
+	}
+	vals := make([]any, len(cols))
+	ptrs := make([]any, len(cols))
+	for i := range vals {
+		ptrs[i] = &vals[i]
+	}
+	if err := rows.Scan(ptrs...); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for i, col := range cols {
+		got[col] = fmt.Sprintf("%T %v", vals[i], vals[i])
+	}
+	want := map[string]string{
+		"BIG": "string 12345678901234567890123456789012345678", "N": "string 1.5",
+		"BF": "float32 1.5", "BD": "float64 2.5",
+		"R": "[]uint8 [1 2]", "B": "[]uint8 [10 11]",
+		"CL": "string clob", "VC": "string vc", "NVC": "string nvé", "CH": "string ab ", "NUL": "<nil> <nil>",
+	}
+	for col, w := range want {
+		if got[col] != w {
+			t.Errorf("%s: %s, want %s", col, got[col], w)
+		}
+	}
+	for _, col := range []string{"D", "TS"} {
+		if !strings.HasPrefix(got[col], "time.Time 2024-01-02") {
+			t.Errorf("%s: %s", col, got[col])
+		}
 	}
 }
