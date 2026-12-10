@@ -66,6 +66,8 @@ func scan(s string, d Dialect) (Kind, int) {
 		return Comment, len(s)
 	case strings.HasPrefix(s, "/*"):
 		return blockComment(s, d)
+	case d == Oracle && qQuoteAt(s) > 0:
+		return qQuoted(s, qQuoteAt(s))
 	case c == '\'':
 		return quoted(s, '\'', d == MySQL, String)
 	case (c == 'e' || c == 'E') && d == Postgres && len(s) > 1 && s[1] == '\'':
@@ -115,6 +117,34 @@ func scan(s string, d Dialect) (Kind, int) {
 	}
 	_, n := utf8.DecodeRuneInString(s)
 	return Op, n
+}
+
+// qQuoteAt returns the offset of the quote of an Oracle q'X...X' or Nq'X...X' string at s, or 0.
+func qQuoteAt(s string) int {
+	i := 1
+	if c := s[0]; c == 'n' || c == 'N' {
+		i = 2
+	}
+	if len(s) > i && (s[i-1] == 'q' || s[i-1] == 'Q') && s[i] == '\'' {
+		return i
+	}
+	return 0
+}
+
+// qQuoted scans an Oracle alternative-quoting string whose quote is at i: q'[...]', q'!...!'.
+func qQuoted(s string, i int) (Kind, int) {
+	if len(s) < i+2 {
+		return Error, len(s)
+	}
+	open := s[i+1]
+	end := open
+	if j := strings.IndexByte("[{(<", open); j >= 0 {
+		end = "]})>"[j]
+	}
+	if k := strings.Index(s[i+2:], string(end)+"'"); k >= 0 {
+		return String, i + 2 + k + 2
+	}
+	return Error, len(s)
 }
 
 func spaceLen(s string) int {

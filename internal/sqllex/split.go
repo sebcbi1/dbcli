@@ -82,7 +82,7 @@ type stmt struct {
 	depth      int
 	open       bool
 	block      bool
-	words      [4]string // the first nw words, upper case
+	words      [5]string // the first nw words, upper case
 	nw         int
 	prev       string
 }
@@ -94,6 +94,7 @@ func (s *Splitter) Next() (Stmt, error) {
 	term := s.env.terminator()
 	d := s.env.Dialect
 	j := 0
+	bol := s.base+s.off == 0 // at the start of a line: an Oracle "/" line ends a statement there
 	for {
 		for !s.eof && len(s.rest(j)) < lookahead {
 			s.fill()
@@ -110,7 +111,18 @@ func (s *Splitter) Next() (Stmt, error) {
 			open := st.open || st.depth > 0
 			return s.emit(st, j, 0, Stmt{Unterminated: !open, Open: open}), nil
 		}
-		if st.depth == 0 && strings.HasPrefix(rest, term) {
+		if d == Oracle && bol && rest[0] == '/' {
+			if n := s.slashLine(j); n > 0 {
+				if st.start < 0 { // a "/" with nothing before it
+					s.off += j + n
+					j = 0
+					continue
+				}
+				return s.emit(st, j, n, Stmt{}), nil
+			}
+			rest = s.rest(j)
+		}
+		if st.depth == 0 && !(d == Oracle && st.block) && strings.HasPrefix(rest, term) {
 			if st.start < 0 { // an empty statement
 				s.off += j + len(term)
 				j = 0
@@ -131,6 +143,7 @@ func (s *Splitter) Next() (Stmt, error) {
 			s.fill() // the token, or what scan peeked at after it, may go on past what has been read
 			continue
 		}
+		bol = k == Space && strings.IndexByte(rest[:n], '\n') >= 0
 		switch k {
 		case Space:
 		case Comment:
@@ -173,6 +186,15 @@ func (s *Splitter) emit(st stmt, j, n int, out Stmt) Stmt {
 	out.next = out.term + n
 	s.off += j + n
 	return out
+}
+
+// slashLine returns the length of the line at j if it holds only "/" (and spaces), else 0.
+func (s *Splitter) slashLine(j int) int {
+	n := s.line(j)
+	if strings.TrimRight(s.rest(j)[1:n], " \t\r") == "" {
+		return n
+	}
+	return 0
 }
 
 // line returns the length of the line at j, without its line break.
@@ -227,7 +249,7 @@ func (st *stmt) word(raw string, d Dialect) {
 		st.nw++
 		st.block = st.block || blockStart(st.words[:st.nw], d)
 	}
-	if st.block {
+	if st.block && d != Oracle { // an Oracle block ends at its "/" line, whatever its nesting
 		switch {
 		case w == "CASE", d == SQLite && w == "BEGIN", d == Postgres && w == "ATOMIC" && st.prev == "BEGIN":
 			st.depth++
@@ -250,10 +272,22 @@ func blockStart(w []string, d Dialect) bool {
 		}
 		return false
 	}
+	if d == Oracle && at(0, "BEGIN", "DECLARE") {
+		return true
+	}
 	if !at(0, "CREATE") {
 		return false
 	}
 	switch d {
+	case Oracle: // CREATE [OR REPLACE] [[NON]EDITIONABLE] FUNCTION ...
+		i := 1
+		if at(1, "OR") && at(2, "REPLACE") {
+			i = 3
+		}
+		if at(i, "EDITIONABLE", "NONEDITIONABLE") {
+			i++
+		}
+		return at(i, "FUNCTION", "PROCEDURE", "PACKAGE", "TRIGGER", "TYPE", "LIBRARY")
 	case SQLite:
 		return at(1, "TRIGGER") || at(1, "TEMP", "TEMPORARY") && at(2, "TRIGGER")
 	case Postgres:

@@ -129,6 +129,8 @@ func Classify(stmt string, d Dialect) Info {
 		info.Class = pragma(toks)
 	case readVerbs[v]:
 		info.Class = Read
+	case d == Oracle && v == "BEGIN": // a PL/SQL block: Oracle has no BEGIN transaction
+		info.Class = Write
 	case txnVerbs[v], sessionVerbs[v]:
 		info.Class = Txn
 		if sessionVerbs[v] {
@@ -140,7 +142,7 @@ func Classify(stmt string, d Dialect) Info {
 	default:
 		info.Class = Write
 	}
-	if (d == Generic || d == MSSQL) && info.Class != Write && hidesWrite(toks) {
+	if (d == Generic || d == MSSQL || d == Oracle) && info.Class != Write && hidesWrite(toks) {
 		info.Class = Write
 	}
 	return info

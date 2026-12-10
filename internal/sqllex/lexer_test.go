@@ -8,7 +8,7 @@ import (
 
 func TestDialectFor(t *testing.T) {
 	for name, want := range map[string]Dialect{"postgres": Postgres, "postgresql": Postgres, "mysql": MySQL,
-		"mariadb": MySQL, "sqlite": SQLite, "SQLite3": SQLite, "oracle": Generic, "": Generic,
+		"mariadb": MySQL, "sqlite": SQLite, "SQLite3": SQLite, "oracle": Oracle, "": Generic,
 		"cockroachdb": Postgres, "tidb": MySQL, "mssql": MSSQL, "clickhouse": Generic} {
 		if got := DialectFor(name); got != want {
 			t.Errorf("DialectFor(%q) = %v, want %v", name, got, want)

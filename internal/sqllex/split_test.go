@@ -59,6 +59,7 @@ func shows(sts []Stmt) []string {
 
 func TestSplit(t *testing.T) {
 	pg, my, lite, gen := Env{Dialect: Postgres}, Env{Dialect: MySQL}, Env{Dialect: SQLite}, Env{}
+	ora := Env{Dialect: Oracle}
 	cases := []struct {
 		src  string
 		envs []Env
@@ -88,6 +89,18 @@ func TestSplit(t *testing.T) {
 		{"CREATE PROCEDURE p() BEGIN ATOMIC SELECT 1; END;", []Env{pg}, []string{`"CREATE PROCEDURE p() BEGIN ATOMIC SELECT 1; END"`}},
 		{"CREATE FUNCTION f() BEGIN SELECT 1; END;", []Env{pg}, []string{`"CREATE FUNCTION f() BEGIN SELECT 1"`, `"END"`}},
 		{"/*!40014 SET FOREIGN_KEY_CHECKS=0 */;", []Env{my}, []string{`"/*!40014 SET FOREIGN_KEY_CHECKS=0 */"`}},
+		// Oracle: a PL/SQL block ends only at a line holding "/" (SQL*Plus); the block keeps its last ";".
+		{"SELECT 1 FROM dual; SELECT 2 FROM dual", []Env{ora}, []string{`"SELECT 1 FROM dual"`, `"SELECT 2 FROM dual" unterminated`}},
+		{"BEGIN x; END;\n/\nSELECT 1 FROM dual;", []Env{ora}, []string{`"BEGIN x; END;"`, `"SELECT 1 FROM dual"`}},
+		{"declare n number; begin n := 1; end;\n/", []Env{ora}, []string{`"declare n number; begin n := 1; end;"`}},
+		{"CREATE OR REPLACE PROCEDURE p AS BEGIN NULL; END;\n  /  \n", []Env{ora}, []string{`"CREATE OR REPLACE PROCEDURE p AS BEGIN NULL; END;"`}},
+		{"CREATE PACKAGE p AS PROCEDURE x; END p;\n/", []Env{ora}, []string{`"CREATE PACKAGE p AS PROCEDURE x; END p;"`}},
+		{"BEGIN x; END;", []Env{ora}, []string{`"BEGIN x; END;" unterminated`}},
+		{"SELECT 1 FROM dual\n/\n/\n", []Env{ora}, []string{`"SELECT 1 FROM dual"`}},
+		{"SELECT 4\n/ 2 FROM dual;", []Env{ora}, []string{`"SELECT 4\n/ 2 FROM dual"`}},
+		{"SELECT q'[a;b]', Nq'{c'd}' FROM dual; SELECT 1 FROM dual", []Env{ora}, []string{`"SELECT q'[a;b]', Nq'{c'd}' FROM dual"`, `"SELECT 1 FROM dual" unterminated`}},
+		{"SELECT q'!x", []Env{ora}, []string{`"SELECT q'!x" open`}},
+		{"CREATE TABLE t (a int); SELECT 1 FROM dual;", []Env{ora}, []string{`"CREATE TABLE t (a int)"`, `"SELECT 1 FROM dual"`}},
 	}
 	for _, c := range cases {
 		for _, env := range c.envs {

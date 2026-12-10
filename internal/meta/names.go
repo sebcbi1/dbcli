@@ -42,7 +42,7 @@ func (d dialect) filter(snap *schema.Snapshot, parts []part, keep func(*schema.R
 		for i, p := range parts {
 			name := p.name
 			if d.fold && !p.quoted {
-				name = strings.ToLower(name)
+				name = d.folded(name)
 			}
 			re[i+2-len(parts)] = glob(name, ci && !p.quoted)
 		}
@@ -66,7 +66,7 @@ func (d dialect) resolve(snap *schema.Snapshot, raw string, parts []part) (*sche
 	for i, p := range parts {
 		names[i] = p.name
 		if d.fold && !p.quoted {
-			names[i] = strings.ToLower(p.name)
+			names[i] = d.folded(p.name)
 		}
 	}
 	if r, ok := snap.Lookup(names...); ok {

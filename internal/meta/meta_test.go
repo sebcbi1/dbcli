@@ -243,7 +243,7 @@ func TestResolve(t *testing.T) {
 	snap := schema.NewSnapshot([]string{"main"}, []*schema.Relation{
 		{Schema: "main", Name: "Users"}, {Schema: "main", Name: "TT"}, {Schema: "main", Name: "Tt"}, {Schema: "aux", Name: "users"},
 	})
-	pg, my := dialectOf("postgres"), dialectOf("sqlite")
+	pg, my, ora := dialectOf("postgres"), dialectOf("sqlite"), dialectOf("oracle")
 	for _, c := range []struct {
 		d    dialect
 		raw  string
@@ -259,6 +259,9 @@ func TestResolve(t *testing.T) {
 		{pg, "Users", `Did not find any relation named "Users".`},
 		{pg, `"Users"`, "main.Users"},
 		{pg, "a.b.c", "a name has at most two parts, schema.name"},
+		{ora, "tt", "main.TT"}, // Oracle folds unquoted names to upper case
+		{ora, `"Tt"`, "main.Tt"},
+		{ora, "users", `Did not find any relation named "users".`},
 	} {
 		parts, err := parseName(c.raw)
 		var r *schema.Relation

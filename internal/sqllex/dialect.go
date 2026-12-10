@@ -11,7 +11,8 @@ const (
 	Postgres
 	MySQL
 	SQLite
-	MSSQL // T-SQL: [bracketed] names, @params, statements without a separator
+	MSSQL  // T-SQL: [bracketed] names, @params, statements without a separator
+	Oracle // q'[...]' strings; a PL/SQL block ends at a line holding "/"
 )
 
 // DialectFor maps a connection driver name to a dialect. Unknown names give Generic.
@@ -25,6 +26,8 @@ func DialectFor(driverName string) Dialect {
 		return SQLite
 	case "mssql", "sqlserver":
 		return MSSQL
+	case "oracle":
+		return Oracle
 	}
 	return Generic
 }

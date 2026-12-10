@@ -84,6 +84,11 @@ func TestClassify(t *testing.T) {
 		{"EXISTS TABLE t", Generic, want{Read, "EXISTS", false}},
 		{"SELECT [update], [delete] FROM t WHERE @p = 1", MSSQL, want{Read, "SELECT", true}},
 		{"BEGIN TRAN", MSSQL, want{Txn, "BEGIN", false}},
+		{"SELECT * FROM v$version WHERE banner LIKE 'O%'", Oracle, want{Read, "SELECT", true}},
+		{"SELECT q'[DELETE FROM t]' FROM dual", Oracle, want{Read, "SELECT", false}},
+		{"COMMIT", Oracle, want{Txn, "COMMIT", false}},
+		{"BEGIN DBMS_SESSION.SLEEP(1); END;", Oracle, want{Write, "BEGIN", false}},
+		{"DECLARE n NUMBER; BEGIN NULL; END;", Oracle, want{Write, "DECLARE", false}},
 		{"SELECT 1 DELETE FROM t", pg, want{Read, "SELECT", false}}, // PostgreSQL refuses this itself
 	}
 	// Every read-only override form is a Write.
@@ -106,6 +111,7 @@ func TestClassify(t *testing.T) {
 		{"SHOW x UPDATE y", Generic}, {"SYSTEM FLUSH LOGS", Generic},
 		{"SELECT a FROM s.t DELETE FROM t", Generic}, {"SELECT a FROM s.t DELETE FROM t", MSSQL},
 		{"SELECT * FROM sys.objects DROP TABLE t", Generic}, {"SELECT * FROM sys.objects DROP TABLE t", MSSQL}, {"USE db DROP TABLE t", MSSQL},
+		{"BEGIN pkg.run; END;", Oracle}, {"SELECT 1 FROM dual DELETE FROM t", Oracle}, {"CALL p()", Oracle},
 	} {
 		if got := Classify(s.stmt, s.d); got.Class != Write {
 			t.Errorf("override %q: class %d, want Write", s.stmt, got.Class)
