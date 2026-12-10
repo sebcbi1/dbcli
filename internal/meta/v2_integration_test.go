@@ -65,6 +65,16 @@ func v2servers() map[string]v2server {
 			fresh:   recreate("DROP DATABASE IF EXISTS {db}", "CREATE DATABASE {db}"),
 			fixture: portable,
 		},
+		"clickhouse": {
+			admin: config.Settings{Driver: "clickhouse", Host: "127.0.0.1", Port: 9099, User: "dbcli", Password: "dbcli-test-pw"},
+			fresh: recreate("DROP DATABASE IF EXISTS {db}", "CREATE DATABASE {db}"),
+			fixture: []string{
+				"CREATE TABLE parent (id Int32, name String DEFAULT 'x') ENGINE = MergeTree ORDER BY id",
+				"CREATE TABLE child (id Int32, parent_id Nullable(Int32)) ENGINE = MergeTree ORDER BY id",
+				"CREATE VIEW v AS SELECT id, name FROM parent",
+			},
+			noKeys: true,
+		},
 	}
 }
 

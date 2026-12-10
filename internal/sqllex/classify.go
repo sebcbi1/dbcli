@@ -24,7 +24,7 @@ type Info struct {
 }
 
 var (
-	readVerbs    = set("SELECT", "VALUES", "TABLE", "SHOW", "DESCRIBE", "DESC", "EXPLAIN", "PRAGMA", "WITH")
+	readVerbs    = set("SELECT", "VALUES", "TABLE", "SHOW", "DESCRIBE", "DESC", "EXPLAIN", "PRAGMA", "WITH", "EXISTS")
 	txnVerbs     = set("BEGIN", "START", "COMMIT", "ROLLBACK", "SAVEPOINT", "RELEASE", "END")
 	sessionVerbs = set("SET", "RESET", "USE", "DISCARD")
 	withVerbs    = set("SELECT", "INSERT", "UPDATE", "DELETE", "MERGE", "VALUES", "TABLE")
@@ -154,11 +154,13 @@ var writeWords = set("INSERT", "UPDATE", "DELETE", "MERGE", "UPSERT", "REPLACE",
 	"UNDROP", "KILL", "BACKUP", "RESTORE", "DBCC", "BULK", "LOAD", "OPTIMIZE", "ATTACH", "DETACH",
 	"SYSTEM", "BATCH", "APPLY", "DECLARE", "WRITETEXT", "UPDATETEXT", "RECONFIGURE", "SHUTDOWN", "EXPORT")
 
-// hidesWrite: a write word, unless it is a function name (followed by "("). EXEC('...') runs SQL.
+// hidesWrite: a write word, unless it is a function name (followed by "(") or part of
+// a qualified name (system.tables). EXEC('...') runs SQL.
 func hidesWrite(toks []sig) bool {
 	for i, t := range toks {
 		call := i+1 < len(toks) && toks[i+1].Text == "("
-		if writeWords[t.word] && (!call || t.word == "EXEC" || t.word == "EXECUTE") {
+		qualified := i+1 < len(toks) && toks[i+1].Text == "." || i > 0 && toks[i-1].Text == "."
+		if writeWords[t.word] && !qualified && (!call || t.word == "EXEC" || t.word == "EXECUTE") {
 			return true
 		}
 	}

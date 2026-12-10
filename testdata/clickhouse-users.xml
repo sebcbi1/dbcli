@@ -1,0 +1,12 @@
+<!-- A user with SELECT on dbcli only (no system.processes grant), for the interrupt test. Test-only password. -->
+<clickhouse>
+  <users>
+    <limited>
+      <password>limited-test-pw</password>
+      <networks><ip>::/0</ip></networks>
+      <profile>default</profile>
+      <quota>default</quota>
+      <grants><query>GRANT SELECT ON dbcli.*</query></grants>
+    </limited>
+  </users>
+</clickhouse>

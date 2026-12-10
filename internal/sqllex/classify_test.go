@@ -79,6 +79,9 @@ func TestClassify(t *testing.T) {
 		{"/*!40014 SELECT 1 */", pg, want{Empty, "", false}},
 		// A write word as a function name stays a read; a quoted name is not a word.
 		{"SELECT replace(a, 'x', 'y') FROM t", Generic, want{Read, "SELECT", false}},
+		{"SELECT name FROM system.tables WHERE t.update = 1", Generic, want{Read, "SELECT", true}},
+		{"DESCRIBE TABLE system.one", Generic, want{Read, "DESCRIBE", false}},
+		{"EXISTS TABLE t", Generic, want{Read, "EXISTS", false}},
 		{"SELECT [update], [delete] FROM t WHERE @p = 1", MSSQL, want{Read, "SELECT", true}},
 		{"BEGIN TRAN", MSSQL, want{Txn, "BEGIN", false}},
 		{"SELECT 1 DELETE FROM t", pg, want{Read, "SELECT", false}}, // PostgreSQL refuses this itself
@@ -100,7 +103,9 @@ func TestClassify(t *testing.T) {
 		{"SELECT 1 DELETE FROM t", MSSQL}, {"BEGIN TRAN INSERT INTO t VALUES (1) COMMIT", MSSQL},
 		{"EXEC('DELETE FROM t')", MSSQL}, {"SELECT 1; EXECUTE sp_x", MSSQL}, {"WITH x AS (SELECT 1) SELECT 1 DROP TABLE t", MSSQL},
 		{"BEGIN BATCH INSERT INTO t (a) VALUES (1) APPLY BATCH", Generic}, {"BEGIN UPDATE t SET a = 1 END", Generic},
-		{"SHOW x UPDATE y", Generic}, {"USE db DROP TABLE t", MSSQL},
+		{"SHOW x UPDATE y", Generic}, {"SYSTEM FLUSH LOGS", Generic},
+		{"SELECT a FROM s.t DELETE FROM t", Generic}, {"SELECT a FROM s.t DELETE FROM t", MSSQL},
+		{"SELECT * FROM sys.objects DROP TABLE t", Generic}, {"SELECT * FROM sys.objects DROP TABLE t", MSSQL}, {"USE db DROP TABLE t", MSSQL},
 	} {
 		if got := Classify(s.stmt, s.d); got.Class != Write {
 			t.Errorf("override %q: class %d, want Write", s.stmt, got.Class)

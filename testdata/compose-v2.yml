@@ -42,6 +42,7 @@ services:
       CLICKHOUSE_PASSWORD: dbcli-test-pw
       CLICKHOUSE_DB: dbcli
     ports: ["127.0.0.1:9099:9000"]
+    volumes: ["./clickhouse-users.xml:/etc/clickhouse-server/users.d/limited.xml:ro"]
     healthcheck:
       test: ["CMD-SHELL", "clickhouse-client --user dbcli --password dbcli-test-pw -q 'select 1'"]
       interval: 2s
