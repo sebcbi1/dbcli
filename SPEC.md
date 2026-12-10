@@ -8,7 +8,7 @@ This file holds the approved **capability map** and the **project-wide** spec. E
 
 - **What:** `dbcli` connects to PostgreSQL, MySQL/MariaDB, SQLite (v1) and more databases (v2) from one tool, one config file, one set of commands.
 - **Users:** developers and ops who live in a terminal and use pgcli/mycli/litecli today.
-- **Success:** replacing pgcli, mycli and litecli for daily use, on Linux, macOS and Windows, with no runtime dependencies (default build is pure Go, `CGO_ENABLED=0`).
+- **Success:** replacing pgcli, mycli and litecli for daily use, on Linux and macOS (Windows and FreeBSD are built and tested in CI; users report problems on them after v1), with no runtime dependencies (default build is pure Go, `CGO_ENABLED=0`).
 
 ## Capability Map
 

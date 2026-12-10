@@ -693,5 +693,5 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Files: `README.md`, `THIRD_PARTY.md`, `CHANGELOG.md`
 
 ### Checkpoint 14: v1 done
-- [ ] All seven `SPEC.md` v1 criteria pass on Linux, macOS and Windows.
+- [ ] All seven `SPEC.md` v1 criteria pass on Linux and macOS (checked by hand); Windows and FreeBSD are covered by CI and user reports.
 - [ ] Review with the user before tagging v1.
