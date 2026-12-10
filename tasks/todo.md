@@ -737,7 +737,7 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
 - [x] **T90: driver-oracle connect, DSN and auth error** (M) — test first (RED).
   - Acceptance: `internal/driver/oracle` registers `oracle`, scheme `oracle`, port 1521, `Network() == true`; `dsn()` never prints the password; `IsAuthError` true for ORA-01017 and ORA-28000; blank imports in `cmd/dbcli/batch.go` and `internal/meta/integration_test.go`.
   - Dependencies: T88. Verification: unit tests pass; `go test ./internal/driver/oracle/`.
-- [ ] **T91: cancel keeps the session** (M)
+- [ ] **T91: cancel keeps the session** (M) — query cancel done (`TestCancelKeepsSession`, no `SessionDriver`); the `DBMS_SESSION.SLEEP` part is not met (returns when the server call ends) and awaits the user's decision on success criterion 2.
   - Acceptance: `SessionDriver` implemented per the T88 answer; integration test `TestCancelKeepsSession` passes: a cancelled `DBMS_SESSION.SLEEP` returns within 2 s and the next statement works. If the only option needs `ALTER SYSTEM`, stop and ask (spec Boundaries).
   - Dependencies: T88, T89, T90. Verification: `go test -tags integration,v2 -run TestCancelKeepsSession ./internal/driver/oracle/`.
 - [ ] **T92: value conversion and ValueHints** (S)
