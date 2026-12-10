@@ -100,6 +100,7 @@ Modules compiled into `dbcli`, from `go list -deps ./...` on each release OS (te
 | github.com/rivo/uniseg | v0.4.8-0.20261110175422-3a370411ca06 | MIT |
 | github.com/segmentio/asm | v1.2.1 | MIT |
 | github.com/shopspring/decimal | v1.6.0 | MIT |
+| github.com/sijms/go-ora/v3 | v3.0.1 | MIT |
 | github.com/snowflakedb/gosnowflake/v2 | v2.4.0 | Apache-2.0 |
 | github.com/vertica/vertica-sql-go | v1.4.0 | Apache-2.0 |
 | github.com/xo/terminfo | v1.3.1 | MIT |

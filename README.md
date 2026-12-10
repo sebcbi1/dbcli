@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/sebcbi1/dbcli/actions/workflows/ci.yml/badge.svg)](https://github.com/sebcbi1/dbcli/actions/workflows/ci.yml)
 
-A command line client for PostgreSQL, MySQL/MariaDB and SQLite (and, since v2, SQL Server, ClickHouse, Cassandra, BigQuery, Snowflake, Vertica, CockroachDB, YugabyteDB, Redshift and TiDB), with a terminal UI for people and a plain, scriptable mode for programs and AI agents.
+A command line client for PostgreSQL, MySQL/MariaDB and SQLite (and, since v2, SQL Server, Oracle, ClickHouse, Cassandra, BigQuery, Snowflake, Vertica, CockroachDB, YugabyteDB, Redshift and TiDB), with a terminal UI for people and a plain, scriptable mode for programs and AI agents.
 
 ## Install
 
@@ -30,7 +30,7 @@ One argument names the database. It can be a profile, a URL or a SQLite file:
 
 ```sh
 dbcli prod                                   # a profile from the config file
-dbcli postgres://me@localhost:5432/app       # a URL (postgres, mysql, sqlserver, clickhouse, ...)
+dbcli postgres://me@localhost:5432/app       # a URL (postgres, mysql, sqlserver, oracle, clickhouse, ...)
 dbcli shop.db                                # a SQLite file (add --create for a new one)
 dbcli --driver mysql --host 127.0.0.1 --port 3306 --user me --database app
 ```

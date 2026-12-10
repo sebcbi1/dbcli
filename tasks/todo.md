@@ -752,7 +752,7 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
 - [x] **T95: read-only and TLS behaviour** (M) — read-only: statement guard, unit rows in `internal/safety` and checked with the binary; TLS: dialer unit tests (`ServerName` kept, wrong name refused); no TCPS listener in the test image, so not run against a server.
   - Acceptance: integration `TestReadOnly` refuses a write before it reaches the server; TLS mapping (`ssl_mode`, `ssl_ca`, and `ssl_cert`/`ssl_key` if the spike supports PEM) matches the spec, or the spec and error message say the option is unsupported.
   - Dependencies: T89, T91. Verification: integration tests pass; the password never appears in output.
-- [ ] **T96: docs, licences and skill references** (S)
+- [x] **T96: docs, licences and skill references** (S)
   - Acceptance: `CHANGELOG.md` Unreleased entry; `README.md` driver list; `internal/skill/content/references/cli.md` and `config.md` mention `oracle` and the service name (the tests in `cmd/dbcli/skill_test.go` pass); `SPEC.md` map row shows driver-oracle as built; `THIRD_PARTY.md` regenerated per OS (go-ora is MIT).
   - Dependencies: T90–T95. Verification: `go test ./cmd/dbcli/... ./internal/skill/...` and `go test -tags cli ./cmd/dbcli/...`.
 - [ ] **T97: binary size and checkpoint** (XS)

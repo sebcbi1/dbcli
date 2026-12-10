@@ -32,7 +32,7 @@ Every flag works with one or two dashes: `--format json` and `-format json` are 
 | `--profile <name>` | | connection profile |
 | `--preview-themes` | | print every colour theme with a sample query and result table, and exit; for people choosing a `theme`, not for agents; no config, no connection, always coloured unless `NO_COLOR` is set |
 | `--list-profiles` | | print the profile names of the config file, one per line, and exit; no connection, no passwords |
-| `--driver <name>` | | `postgres`, `mysql`, `sqlite`, `cockroachdb`, `yugabytedb`, `redshift`, `tidb`, `mssql`, `clickhouse`, `cassandra`, `bigquery`, `snowflake` or `vertica` |
+| `--driver <name>` | | `postgres`, `mysql`, `sqlite`, `cockroachdb`, `yugabytedb`, `redshift`, `tidb`, `mssql`, `clickhouse`, `cassandra`, `bigquery`, `snowflake`, `vertica` or `oracle` |
 | `--host <host>` | `-h` | server host (`-h` is host, not help; `--help` prints the usage) |
 | `--port <n>` | `-p` | server port |
 | `--user <name>` | `-u` | user name |

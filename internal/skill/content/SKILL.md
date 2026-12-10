@@ -2,7 +2,7 @@
 name: dbcli
 description: >-
   Run SQL and inspect the schema of PostgreSQL, MySQL/MariaDB, SQLite, SQL
-  Server, ClickHouse, Cassandra, BigQuery, Snowflake and Vertica databases
+  Server, ClickHouse, Cassandra, BigQuery, Snowflake, Vertica and Oracle databases
   from the shell with the dbcli command. Use when the user asks to
   query, explore or export data from a database, to list tables or columns, to
   check what a query returns, or mentions dbcli, a database profile or a

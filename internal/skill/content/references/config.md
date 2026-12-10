@@ -23,12 +23,12 @@ Precedence, highest first: flags, the positional argument, `DBCLI_*`, the profil
 | Key | Default | Meaning |
 |---|---|---|
 | `url` | | the command-line URL or file form (`postgres://me@localhost/db`, `sqlite:x.db`); the keys below override its parts; may hold a password |
-| `driver` | | `postgres`, `mysql`, `sqlite`, `cockroachdb`, `yugabytedb`, `redshift`, `tidb`, `mssql`, `clickhouse`, `cassandra`, `bigquery`, `snowflake` or `vertica` |
+| `driver` | | `postgres`, `mysql`, `sqlite`, `cockroachdb`, `yugabytedb`, `redshift`, `tidb`, `mssql`, `clickhouse`, `cassandra`, `bigquery`, `snowflake`, `vertica` or `oracle` |
 | `host` | | server host; BigQuery: the project (default: the one of the Google credentials); Snowflake: the account when `account` is unset |
 | `port` | driver default | server port |
 | `user` | | user name |
 | `password` | | optional; left out, the connection asks only on a terminal |
-| `database` | | database name, or the SQLite file; Cassandra: the keyspace; BigQuery: the dataset; Snowflake: `db` or `db/schema` |
+| `database` | | database name, or the SQLite file; Cassandra: the keyspace; BigQuery: the dataset; Snowflake: `db` or `db/schema`; Oracle: the service name (required), e.g. `FREEPDB1` |
 | `account` | | Snowflake account identifier (`orgname-account`) |
 | `warehouse` | | Snowflake warehouse |
 | `role` | | Snowflake role |
