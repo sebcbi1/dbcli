@@ -2,12 +2,14 @@
 
 ## Unreleased
 
-### Release notes (v1 candidate)
+## v1 (2026-12-10)
+
+### Release notes
 
 - Builds: Linux, macOS, Windows and FreeBSD, each for amd64 and arm64, with `CGO_ENABLED=0`. Stripped binary sizes (2026-12-09, `-trimpath -ldflags "-s -w"`): linux/amd64 18.8 MB, linux/arm64 17.8 MB, darwin/amd64 19.0 MB, darwin/arm64 18.1 MB, windows/amd64 19.1 MB, windows/arm64 17.8 MB, freebsd/amd64 18.5 MB, freebsd/arm64 17.5 MB.
 - Statement splitter benchmark (`BenchmarkSplit`, 10 MB of mixed PostgreSQL statements, AMD Ryzen 7 8745H, Go 1.27): 97 ms from a reader (108 MB/s, 75 MB allocated), 91 ms from a string (115 MB/s, 53 MB allocated).
 - Each target has its own `.zip` (`dbcli_<version>_<os>_<arch>.zip`) holding the executable, `LICENSE` and `THIRD_PARTY_LICENSES.txt` (the license text of every compiled-in module). `checksums.txt` lists the SHA-256 of each archive.
-- Tested in CI on Linux (amd64 and arm64), macOS and Windows; the database-server integration tests run on Linux only. FreeBSD and darwin/amd64 are built, not run.
+- Tested in CI on Linux (amd64 and arm64), macOS (arm64 and amd64) and Windows (amd64 and arm64); the database-server integration tests run on Linux only. Checked by hand on Linux and macOS. The macOS zips are not signed or notarized: Gatekeeper needs `xattr -d com.apple.quarantine dbcli` once (see README). FreeBSD and darwin/amd64 are built, not run.
 
 ### Added
 
