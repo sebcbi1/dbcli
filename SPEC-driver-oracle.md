@@ -52,7 +52,7 @@ Success looks like: `dbcli oracle://app@dbhost:1521/ORCLPDB1` connects with the 
 2. A cancelled `DBMS_SESSION.SLEEP` returns within 2 s and the session still answers. **Spike: met for a query (0.7 s), not met for PL/SQL** (returns when the server call ends; session kept). Awaiting the user's decision on the criterion.
 3. A wrong password exits 3 with the library's message, and the password appears nowhere in the output.
 4. With `read_only`, a write is refused before it reaches the server (or server-side, if the spike finds a switch).
-5. The stripped linux/amd64 binary grows by less than 5 MB from the library (measured, recorded in `SPEC.md`). **Not met**: measured 2026-12-10 (`-trimpath -ldflags "-s -w"`, `CGO_ENABLED=0`), 61.2 MB without the driver, 75.2 MB with it: +14.0 MB. Of that, `.rodata` grows 12.7 MB: the character set tables in the library's `converters/string_conversion_new.go` (11 MB of source), linked whatever the server's character set. Awaiting the user's decision on the criterion.
+5. The stripped linux/amd64 binary grows by less than 5 MB from the library (measured, recorded in `SPEC.md`). **Not met**: measured 2026-12-10 (`-trimpath -ldflags "-s -w"`, `CGO_ENABLED=0`), 61.2 MB without the driver, 75.2 MB with it: +14.0 MB. Of that, `.rodata` grows 12.7 MB: the character set tables in the library's `converters/string_conversion_new.go`: 1.6 million `int` literals in one function, 8 bytes each (13 MB), linked whatever the server's character set. Awaiting the user's decision on the criterion.
 
 ## Decisions
 
