@@ -26,6 +26,7 @@ import (
 	"github.com/sebcbi1/dbcli/internal/sqllex"
 	"github.com/sebcbi1/dbcli/internal/tui"
 
+	_ "github.com/sebcbi1/dbcli/internal/driver/mssql"
 	_ "github.com/sebcbi1/dbcli/internal/driver/mysql"
 	_ "github.com/sebcbi1/dbcli/internal/driver/postgres"
 	_ "github.com/sebcbi1/dbcli/internal/driver/sqlite"

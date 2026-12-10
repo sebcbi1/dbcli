@@ -41,6 +41,7 @@ var schemes = map[string]string{
 	"postgres": "postgres", "postgresql": "postgres", "mysql": "mysql", "mariadb": "mysql", "tidb": "tidb",
 	"cockroachdb": "cockroachdb", "cockroach": "cockroachdb", "crdb": "cockroachdb",
 	"yugabytedb": "yugabytedb", "yugabyte": "yugabytedb", "redshift": "redshift",
+	"mssql": "mssql", "sqlserver": "mssql",
 }
 
 var sqliteSuffixes = []string{".db", ".db3", ".sqlite", ".sqlite3"}

@@ -14,6 +14,8 @@ func dialectOf(driver string) dialect {
 		return dialect{fold: true, pathOnly: true}
 	case "mysql", "tidb":
 		return dialect{needsDB: true}
+	case "mssql":
+		return dialect{pathOnly: true}
 	case "sqlite":
 		return dialect{file: true}
 	}

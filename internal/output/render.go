@@ -93,6 +93,7 @@ func Render(w io.Writer, rows *sql.Rows, o Options) (info Info, err error) {
 	for i, ct := range cts {
 		src.cols[i] = column{ct.Name(), ct.DatabaseTypeName()}
 	}
+	conv, _ := o.Hints.(connection.ValueConverter)
 	src.next = func() ([]any, error) {
 		if o.RowLimit > 0 && info.Rows == o.RowLimit {
 			if rows.Next() {
@@ -117,6 +118,11 @@ func Render(w io.Writer, rows *sql.Rows, o Options) (info Info, err error) {
 		}
 		if err := rows.Scan(ptrs...); err != nil {
 			return nil, err
+		}
+		for i, v := range row {
+			if conv != nil && v != nil {
+				row[i] = conv.ConvertValue(src.cols[i].typ, v)
+			}
 		}
 		info.Rows++
 		return row, nil

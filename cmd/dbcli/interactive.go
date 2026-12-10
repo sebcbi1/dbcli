@@ -97,13 +97,16 @@ func openBackend(prompt connection.Prompter, cfgPath string) func(context.Contex
 }
 
 // isSuperuser asks the server once at connect, for the \# prompt escape. PostgreSQL: is_superuser.
-// MySQL and MariaDB: a global grant (ON *.*) of ALL PRIVILEGES or SUPER in SHOW GRANTS.
+// SQL Server: the sysadmin role. MySQL and MariaDB: a global grant (ON *.*) of ALL PRIVILEGES or SUPER in SHOW GRANTS.
 // shortcut: privileges that come through a role are not seen, and SQLite is never one; upgrade if asked.
 func isSuperuser(ctx context.Context, c *connection.Conn) bool {
 	switch c.Driver.Name() {
 	case "postgres", "cockroachdb", "yugabytedb", "redshift":
 		var v string
 		return c.Session.QueryRowContext(ctx, "select current_setting('is_superuser')").Scan(&v) == nil && v == "on"
+	case "mssql":
+		var v int
+		return c.Session.QueryRowContext(ctx, "SELECT IS_SRVROLEMEMBER('sysadmin')").Scan(&v) == nil && v == 1
 	case "mysql", "tidb":
 		rows, err := c.Session.QueryContext(ctx, "SHOW GRANTS")
 		if err != nil {

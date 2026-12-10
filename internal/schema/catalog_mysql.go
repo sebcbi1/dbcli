@@ -107,12 +107,7 @@ func (mysqlCatalog) relations(ctx context.Context, q queryer, scope []string) ([
 			if r == nil {
 				return nil
 			}
-			if n := len(r.ForeignKeys); n == 0 || r.ForeignKeys[n-1].Name != name {
-				r.ForeignKeys = append(r.ForeignKeys, ForeignKey{Name: name, RefSchema: refSchema, RefTable: refTable})
-			}
-			fk := &r.ForeignKeys[len(r.ForeignKeys)-1]
-			fk.Columns = append(fk.Columns, col)
-			fk.RefColumns = append(fk.RefColumns, ref)
+			r.foreignKey(name, refSchema, refTable, col, ref)
 			return nil
 		})
 	if err != nil {

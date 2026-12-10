@@ -78,3 +78,14 @@ func (r *Relation) index(name, col string, unique, primary bool) {
 	}
 	r.Indexes = append(r.Indexes, Index{Name: name, Columns: []string{col}, Unique: unique, Primary: primary})
 }
+
+// foreignKey appends the column pair to the relation's key name, creating it on its first
+// pair; rows arrive ordered by key, then column position.
+func (r *Relation) foreignKey(name, refSchema, refTable, col, ref string) {
+	if n := len(r.ForeignKeys); n == 0 || r.ForeignKeys[n-1].Name != name {
+		r.ForeignKeys = append(r.ForeignKeys, ForeignKey{Name: name, RefSchema: refSchema, RefTable: refTable})
+	}
+	fk := &r.ForeignKeys[len(r.ForeignKeys)-1]
+	fk.Columns = append(fk.Columns, col)
+	fk.RefColumns = append(fk.RefColumns, ref)
+}

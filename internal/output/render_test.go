@@ -401,3 +401,24 @@ func TestEllipsisUsesNullStyle(t *testing.T) {
 		}
 	}
 }
+
+// upperHints converts every GUID value, as a driver's ValueConverter does.
+type upperHints struct{ pgHints }
+
+func (upperHints) ConvertValue(typ string, v any) any {
+	if b, ok := v.([]byte); ok && typ == "GUID" {
+		return strings.ToUpper(string(b))
+	}
+	return v
+}
+
+func TestValueConverter(t *testing.T) {
+	d := &fakeData{cols: []string{"g", "t"}, types: []string{"GUID", "TEXT"}, rows: [][]sqldriver.Value{{[]byte("ab"), []byte("ab")}, {nil, nil}}}
+	var buf bytes.Buffer
+	if _, err := Render(&buf, query(t, d), Options{Format: FormatCSV, Hints: upperHints{}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := buf.String(); got != "g,t\nAB,ab\n,\n" {
+		t.Fatalf("got %q", got)
+	}
+}

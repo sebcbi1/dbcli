@@ -49,6 +49,13 @@ type ConnLostReporter interface {
 	IsConnLost(err error) bool
 }
 
+// ValueConverter is implemented by a driver that also implements ValueHints and scans
+// values output cannot show (a library's own types, a GUID as raw bytes): ConvertValue
+// returns a string, []byte, number, bool or time.Time. v is never nil.
+type ValueConverter interface {
+	ConvertValue(typeName string, v any) any
+}
+
 // ValueHints tells output how to render a column by its DatabaseTypeName.
 type ValueHints interface {
 	IsBinary(typeName string) bool
