@@ -69,6 +69,7 @@ jobs:
           go-version-file: go.mod
       - name: Start the v2 test databases
         run: |
+          df -h / # the Oracle image unpacks to about 5 GB
           docker compose -f testdata/compose-v2.yml up -d --wait
           # TiDB (no shell in its image) and the BigQuery emulator have no healthcheck: wait for their ports.
           for port in 40099 9050; do
@@ -76,7 +77,7 @@ jobs:
           done
       # The v2 tag also builds the v1 integration tests, whose servers are not running here:
       # run the v2 packages whole and only the v2 tests of the shared ones.
-      - run: go test -tags integration,v2 ./internal/driver/mssql/ ./internal/driver/clickhouse/ ./internal/driver/cassandra/ ./internal/driver/bigquery/
+      - run: go test -tags integration,v2 ./internal/driver/mssql/ ./internal/driver/clickhouse/ ./internal/driver/cassandra/ ./internal/driver/bigquery/ ./internal/driver/oracle/
       - run: go test -tags integration,v2 -run 'TestV2|TestWire|TestTiDB' ./internal/meta/ ./internal/driver/postgres/ ./internal/driver/mysql/
       - name: Server logs on failure
         if: failure()

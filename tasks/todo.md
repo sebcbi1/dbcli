@@ -731,7 +731,7 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
 - [x] **T88: spike go-ora v3 against a real Oracle** (S) — needs approval of the dependency. Scratch program outside the repo; no committed code.
   - Acceptance: answers recorded in `SPEC-driver-oracle.md` for cancel (session survives `DBMS_SESSION.SLEEP` interrupt), ORA-01017 and ORA-28000 codes, read-only (session switch or not), TLS with a PEM CA and client cert, `ALL_TABLES` / `ALL_TAB_COLUMNS` access for a normal user, empty service name, and the stripped binary size delta.
   - Dependencies: T87 approval. Verification: spike log shows each answer; spec open questions 2–5 resolved or marked open.
-- [ ] **T89: Oracle test server in compose and CI** (S) — needs approval (CI change, ask-first).
+- [x] **T89: Oracle test server in compose and CI** (S) — needs approval (CI change, ask-first).
   - Acceptance: `testdata/compose-v2.yml` has an `oracle` service (`gvenzl/oracle-free`, healthcheck, free host port); the `integration-v2` job waits for it; a documented test user and password, not real credentials.
   - Dependencies: T88. Verification: `docker compose ... up -d oracle` becomes healthy locally; the CI job file parses (yaml.v3 check).
 - [ ] **T90: driver-oracle connect, DSN and auth error** (M) — test first (RED).
