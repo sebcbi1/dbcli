@@ -21,22 +21,23 @@ Success looks like: `dbcli oracle://app@dbhost:1521/ORCLPDB1` connects with the 
 ## Design
 
 - Name `oracle`; scheme `oracle` (`oracle://user:pass@host:port/service`); default port 1521; `Network() == true` (TLS and SSH tunnel apply).
-- `database` is the **service name** (the part after the `/`), not a schema or SID. Whether an empty service name is accepted is a spike question.
-- `host`, `port`, `user`, `password` map to the connection; the library's `BuildUrl` / `ParseConfig` builds the connection without the password in a string we print. Build the config with `go_ora.ParseConfig` or the connector, not a logged URL.
-- TLS: `ssl_mode` `require`, `verify-ca`, `verify-full` → `SSL=true`; with a CA (`ssl_ca`), `SSL VERIFY=true` and the CA is loaded through the library's wallet or config option (spike: which one accepts a PEM file). `ssl_cert`/`ssl_key` (client certificate) map to the TCPS auth path if the spike shows the library takes PEM (otherwise: wallet only, and `ssl_cert`/`ssl_key` are rejected with a clear error).
-- Auth error: `ORA-01017` (invalid username/password, logon denied) and `ORA-28000` (account locked). Both exit 3.
-- Read-only: candidate server-side check is `SET TRANSACTION READ ONLY`, which applies to one transaction, so it does not fit autocommit per-statement use. **Open:** if the spike finds no session-level switch, read-only relies on the statement guard (Generic dialect, strict check, with `BEGIN ... END;` PL/SQL counted as a write).
-- Cancel: a context cancel must not drop the session. **Open:** how the library stops an in-flight call must be tested with `DBMS_SESSION.SLEEP` or `DBMS_LOCK.SLEEP`; the README does not say. If the session dies on cancel, the driver is a `SessionDriver` that gets the session's `SID,SERIAL#` and interrupts through `ALTER SYSTEM CANCEL SQL` (needs privilege) or closes only that session; the spike decides which, and the privilege needed is recorded.
-- Values: `NUMBER` (exact decimal text when it exceeds float64), `DATE` and `TIMESTAMP [WITH [LOCAL] TIME ZONE]` as `time.Time`, `RAW`, `LONG RAW`, `BLOB` binary (`ValueHints.IsBinary`), `CLOB`/`NCLOB` as text. LOB prefetch is the default (`LOB FETCH=pre`).
-- `ValueHints`: `IsBinary` true for `RAW`, `LONG RAW`, `BLOB`, `BFILE`; `IsFloat32` false.
+- `database` is the **service name** (the part after the `/`), not a schema or SID. It is required: the library rejects an empty one ("empty SID and service name"), so dbcli does too, before connecting.
+- `host`, `port`, `user`, `password` map to the connection. The library's connector takes only a URL string, so the password sits in that in-memory string (built with `BuildUrl`, which escapes it) and is never printed: the URL is checked first with `ParseConfig` on a copy without the password, so a parse error cannot quote it.
+- `FAST LOGIN=false`: with the library's default fast login, Oracle 23ai answers a wrong password with a bare "message code error: received code 4 and expected code is 1"; without it, both 21c and 23ai return `ORA-01017` (spike).
+- TLS (TCPS): dbcli's own `tls.Config` (`ssl_ca`, `ssl_cert`, `ssl_key`, PEM, already loaded by `internal/connection`) is used through the library's dialer hook: dbcli dials TCP and starts TLS itself, and the library's `SSL` option stays off. The library's own TLS path overwrites `ServerName` with the dialled address, which breaks `verify-full` through an SSH tunnel. `require`, `verify-ca`, `verify-full` use TLS; unset, `disable`, `allow`, `prefer` are plain TCP (Oracle has no in-band upgrade). Wallets are out of scope. Not yet tested against a TCPS listener.
+- Auth error: `ORA-01017` (invalid username/password, logon denied) and `ORA-28000` (account locked), both checked on 21c and 23ai. Both exit 3.
+- Read-only: the library refuses `BeginTx` with `ReadOnly` ("readonly transaction is not supported") and `SET TRANSACTION READ ONLY` lasts one transaction, so read-only relies on the statement guard (`Oracle` dialect, strict check, `BEGIN ... END;` and `DECLARE` blocks counted as writes).
+- Cancel: the library stops an in-flight call itself when the statement's context is cancelled (a break marker), and the session survives (same SID, next statement works; no `SessionDriver`, no privilege). A query (`count(*)` over a cross join) returned 0.7 s after the cancel. A PL/SQL call (`DBMS_SESSION.SLEEP(15)`) returned only when the server call ended, with `ENABLE_OOB` on or off: see success criterion 2.
+- Values (spike, 21c and 23ai): `NUMBER` arrives as exact decimal text; `BINARY_FLOAT` as `float32`, `BINARY_DOUBLE` as `float64`; `DATE`, `TIMESTAMP` and `TIMESTAMP WITH TIME ZONE` as `time.Time` (the zone kept); `TIMESTAMP WITH LOCAL TIME ZONE` in UTC; `RAW`, `BLOB` as `[]byte`; `CLOB`, `NCLOB`, `VARCHAR2`, `NVARCHAR2`, `CHAR` (padded), `ROWID` as `string`; `BOOLEAN` (23ai only) as `bool`. `INTERVAL DAY TO SECOND` arrives as a `time.Time` in year 1, which is wrong and cannot be told from a `DATE` (known limit: use `TO_CHAR`). LOB prefetch is the default.
+- `ValueHints`: the library returns an empty `DatabaseTypeName` for every column (v3.0.1; filled on its unreleased master), so hints cannot go by type name. Only binary types arrive as `[]byte`, so `IsBinary` is true for any column; `IsFloat32` is false (`BINARY_FLOAT` is already a `float32`).
 - Catalog (`internal/schema/catalog_oracle.go`): scope `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')`; tables and views from `ALL_TABLES`, `ALL_VIEWS` for that owner; columns from `ALL_TAB_COLUMNS`; primary keys from `ALL_CONSTRAINTS` and `ALL_CONS_COLUMNS`. `\l` lists the schemas that own tables the user can see (`SELECT DISTINCT owner FROM all_tables`), as Cassandra lists keyspaces and BigQuery lists datasets. All catalog SQL is fixed; bind variables carry values.
 - `meta.dialectOf("oracle")`: identifiers fold to upper case unquoted (a new `fold` mode, like PostgreSQL's lower case); `pathOnly` (lists show the current schema).
-- `sqllex`: a new `Oracle` dialect is **not** needed for v2 if `Generic` plus the strict read-only check covers `BEGIN ... END;` blocks and `DECLARE`; the spike confirms. `q'[...]'` quoting is an open question for the lexer.
+- `sqllex`: a new `Oracle` dialect: `q'[...]'` strings (and `nq'...'`); a PL/SQL block (`BEGIN`, `DECLARE`, `CREATE [OR REPLACE] FUNCTION|PROCEDURE|PACKAGE|TRIGGER|TYPE|LIBRARY`) is not split at its inner `;` and ends at a line holding only `/`, as in SQL*Plus; `BEGIN` is a write (Oracle has no `BEGIN` transaction).
 
 ## Testing Strategy
 
 - Unit: DSN/config building (password never in a printed string, service name, TLS mapping), `IsAuthError` on the ORA codes, value conversion for `NUMBER`, `DATE`, `RAW`.
-- Integration (`-tags integration,v2`): an Oracle server in `testdata/compose-v2.yml`. Candidate image: `gvenzl/oracle-free` (Oracle Free 23ai, pulls about 2 GB and takes minutes to start, so it needs a healthcheck and a long CI wait). Test cases: `TestConnect`, `TestAuthError` (ORA-01017), `TestCancelKeepsSession`, `TestReadOnly`, `TestValues`; `TestV2Drivers` in `internal/meta`.
+- Integration (`-tags integration,v2`): an Oracle server in `testdata/compose-v2.yml`. Image: `gvenzl/oracle-free:23-slim-faststart` (Oracle Free 23ai; 1.3 GB compressed, 5.1 GB unpacked; the image has a healthcheck script). Test cases: `TestConnect`, `TestAuthError` (ORA-01017), `TestCancelKeepsSession`, `TestReadOnly`, `TestValues`; `TestV2Drivers` in `internal/meta`.
 - Spike tests before the driver code: connect, cancel during `DBMS_SESSION.SLEEP`, session still answers, read-only behaviour, TLS with a PEM CA, and the binary size with the library linked (expected small: no dependencies).
 
 ## Boundaries
@@ -48,7 +49,7 @@ Success looks like: `dbcli oracle://app@dbhost:1521/ORCLPDB1` connects with the 
 ## Success Criteria
 
 1. `go test -tags integration,v2 ./internal/driver/oracle/` passes on the CI `integration-v2` job (after the server is added to `compose-v2.yml`).
-2. A cancelled `DBMS_SESSION.SLEEP` returns within 2 s and the session still answers.
+2. A cancelled `DBMS_SESSION.SLEEP` returns within 2 s and the session still answers. **Spike: met for a query (0.7 s), not met for PL/SQL** (returns when the server call ends; session kept). Awaiting the user's decision on the criterion.
 3. A wrong password exits 3 with the library's message, and the password appears nowhere in the output.
 4. With `read_only`, a write is refused before it reaches the server (or server-side, if the spike finds a switch).
 5. The stripped linux/amd64 binary grows by less than 5 MB from the library (measured, recorded in `SPEC.md`).
@@ -67,10 +68,12 @@ Success looks like: `dbcli oracle://app@dbhost:1521/ORCLPDB1` connects with the 
 
 ## Open Questions
 
-Answered by the spike (T88); results below when known.
+Answered by the spike (T88, 2026-12-10, go-ora v3.0.1 against Oracle Free 23ai 23.26.4 and Oracle XE 21c):
 
-1. Session-level read-only switch for a normal user?
-2. Does cancel keep the session?
-3. Does v3 take a PEM CA and client certificate?
-4. Does v3 work with 21c?
-5. Is an empty service name accepted?
+1. Session-level read-only switch for a normal user? **No**: `BeginTx(ReadOnly)` is unsupported by the library; the statement guard is the check.
+2. Does cancel keep the session? **Yes**, without any privilege. A query stops in under a second; a PL/SQL call only when the server call ends.
+3. Does v3 take a PEM CA and client certificate? **Yes, as a `tls.Config`** (`WithTLSConfig` or a dialer); dbcli uses its own dialer to keep `ServerName` (see Design). Not run against a TCPS listener.
+4. Does v3 work with 21c? **Yes**: connect, auth errors and values match 23ai (except `BOOLEAN`, new in 23ai). Cancel and the catalog were run on 23ai only; the integration tests run on 23ai.
+5. Is an empty service name accepted? **No**: dbcli requires `database`.
+
+Also from the spike: `ALL_TABLES`, `ALL_TAB_COLUMNS` and `SYS_CONTEXT('USERENV','CURRENT_SCHEMA')` work for a normal user. The binary size delta is measured in T97.

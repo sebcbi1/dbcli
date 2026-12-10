@@ -728,7 +728,7 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
   - Acceptance: user approves the dependency `github.com/sijms/go-ora/v3` (MIT, no requires) and the Oracle Free test image in `compose-v2.yml`; then a spike covers cancel, read-only, ORA-01017, TLS with a PEM CA, catalog views and binary size, and its answers are written back into the spec.
   - Verification: spec open questions 1–6 answered in the spec; `SPEC.md` row updated.
 
-- [ ] **T88: spike go-ora v3 against a real Oracle** (S) — needs approval of the dependency. Scratch program outside the repo; no committed code.
+- [x] **T88: spike go-ora v3 against a real Oracle** (S) — needs approval of the dependency. Scratch program outside the repo; no committed code.
   - Acceptance: answers recorded in `SPEC-driver-oracle.md` for cancel (session survives `DBMS_SESSION.SLEEP` interrupt), ORA-01017 and ORA-28000 codes, read-only (session switch or not), TLS with a PEM CA and client cert, `ALL_TABLES` / `ALL_TAB_COLUMNS` access for a normal user, empty service name, and the stripped binary size delta.
   - Dependencies: T87 approval. Verification: spike log shows each answer; spec open questions 2–5 resolved or marked open.
 - [ ] **T89: Oracle test server in compose and CI** (S) — needs approval (CI change, ask-first).
@@ -743,7 +743,7 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
 - [ ] **T92: value conversion and ValueHints** (S)
   - Acceptance: `NUMBER` keeps exact text when it exceeds float64; `DATE` and `TIMESTAMP` (with and without time zone) as `time.Time`; `RAW`, `LONG RAW`, `BLOB` binary; `CLOB`, `NCLOB` text; `IsBinary` true for RAW, LONG RAW, BLOB, BFILE.
   - Dependencies: T90. Verification: unit tests for each type; integration `TestValues` passes.
-- [ ] **T93: sqllex and meta dialect for Oracle** (M)
+- [x] **T93: sqllex and meta dialect for Oracle** (M)
   - Acceptance: `meta.dialectOf("oracle")` folds unquoted identifiers to upper case and is path-only; read-only check treats `BEGIN ... END;` and `DECLARE` as writes; `q'[...]'` quoting tested or noted as a limit in the spec.
   - Dependencies: T90. Verification: `go test ./internal/sqllex/ ./internal/meta/`.
 - [ ] **T94: Oracle catalog** (M)
