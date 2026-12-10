@@ -62,6 +62,7 @@ func TestReadOnly(t *testing.T) {
 		{"SELECT 1", "postgres"}, {"BEGIN", "postgres"}, {"COMMIT", "mysql"},
 		{"SET TRANSACTION READ ONLY", "postgres"}, {"SET NAMES utf8mb4", "mysql"},
 		{"/*!40014 SET FOREIGN_KEY_CHECKS=0 */", "mysql"},
+		{"SELECT q'[it's; ok]' FROM dual", "oracle"},
 	} {
 		check(t, row{sql: c.sql, driver: c.driver, readOnly: true, confirm: true, answer: no})
 	}
@@ -75,6 +76,11 @@ func TestReadOnly(t *testing.T) {
 		{"ATTACH 'x.db' AS x", "sqlite"},
 		{"FROBNICATE t", "postgres"},
 		{"DROP TABLE t", "nosuchdriver"},
+		// Oracle: a PL/SQL block may write, and the library has no read-only session.
+		{"BEGIN NULL; END;", "oracle"},
+		{"DECLARE n NUMBER; BEGIN DELETE FROM t; END;", "oracle"},
+		{"CREATE OR REPLACE PROCEDURE p AS BEGIN NULL; END;", "oracle"},
+		{"MERGE INTO t USING s ON (t.id = s.id) WHEN MATCHED THEN UPDATE SET t.a = 1", "oracle"},
 	} {
 		for _, a := range []int{yes, always} {
 			check(t, row{sql: c.sql, driver: c.driver, readOnly: true, confirm: true, answer: a, want: ErrReadOnly})

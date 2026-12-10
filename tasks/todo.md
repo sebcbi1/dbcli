@@ -749,7 +749,7 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
 - [x] **T94: Oracle catalog** (M)
   - Acceptance: `internal/schema/catalog_oracle.go` scope `SYS_CONTEXT('USERENV','CURRENT_SCHEMA')`; tables and views from `ALL_TABLES` / `ALL_VIEWS`; columns from `ALL_TAB_COLUMNS`; primary keys from `ALL_CONSTRAINTS` / `ALL_CONS_COLUMNS`; `\l` behaviour as decided in the spec (open question 5).
   - Dependencies: T89, T90. Verification: integration test lists the fixture tables and columns.
-- [ ] **T95: read-only and TLS behaviour** (M)
+- [x] **T95: read-only and TLS behaviour** (M) — read-only: statement guard, unit rows in `internal/safety` and checked with the binary; TLS: dialer unit tests (`ServerName` kept, wrong name refused); no TCPS listener in the test image, so not run against a server.
   - Acceptance: integration `TestReadOnly` refuses a write before it reaches the server; TLS mapping (`ssl_mode`, `ssl_ca`, and `ssl_cert`/`ssl_key` if the spike supports PEM) matches the spec, or the spec and error message say the option is unsupported.
   - Dependencies: T89, T91. Verification: integration tests pass; the password never appears in output.
 - [ ] **T96: docs, licences and skill references** (S)
