@@ -138,7 +138,7 @@ func TestParse(t *testing.T) {
 
 func TestDispatch(t *testing.T) {
 	h := New(Deps{Driver: "postgres", Cache: &fakeSchema{snap: fixture()}})
-	for _, line := range []string{`\foo "x`, `\DT`, `\d+`, `\dT`, `\d"x"`, `\X`, `\`, `\n`, `\ns x`, `\ns! x`, `\nd x`, `select 1`} {
+	for _, line := range []string{`\foo "x`, `\DT`, `\dZ`, `\dZ+`, `\d"x"`, `\X`, `\`, `\n`, `\ns x`, `\ns! x`, `\nd x`, `select 1`} {
 		if _, _, ok, err := do(t, h, nil, line); ok || err != nil {
 			t.Errorf("%q: handled %v err %v", line, ok, err)
 		}

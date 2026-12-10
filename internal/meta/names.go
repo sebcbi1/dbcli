@@ -90,7 +90,7 @@ func (d dialect) resolve(snap *schema.Snapshot, raw string, parts []part) (*sche
 	}
 	switch len(found) {
 	case 0:
-		return nil, fmt.Errorf("Did not find any relation named %s.", show(raw))
+		return nil, notFoundErr(fmt.Sprintf("Did not find any relation named %s.", show(raw)))
 	case 1:
 		return found[0], nil
 	}
@@ -100,3 +100,8 @@ func (d dialect) resolve(snap *schema.Snapshot, raw string, parts []part) (*sche
 	}
 	return nil, fmt.Errorf("%s is ambiguous: %s", show(raw), strings.Join(list, ", "))
 }
+
+// notFoundErr is a relation lookup that found nothing; \d then looks in the other object kinds.
+type notFoundErr string
+
+func (e notFoundErr) Error() string { return string(e) }

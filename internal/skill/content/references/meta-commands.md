@@ -17,7 +17,11 @@ An unknown command is `ERROR: line N: unknown command \name`, also exit 1.
 | Command | Alias | What it does |
 |---|---|---|
 | `\dt` | | list tables; `\dt [pattern]` filters |
-| `\d` | | no argument: list tables and views; `\d name` describes one relation (columns, types, nullability, defaults, and the rest the database reports); a pattern describes each match |
+| `\d` | | no argument: list tables and views, and on PostgreSQL also sequences, functions, domains, types, text search configurations and extensions; `\d name` describes one relation (columns, types, nullability, defaults, and the rest the database reports), or on PostgreSQL shows the sequence, index, function, domain, type, text search configuration or extension of that name; a pattern describes each match |
+| `\d+` | | no name: PostgreSQL only, the `\d` list with owner, size and description; `\d+ name` describes one object (no pattern) and then prints its DDL on PostgreSQL, MySQL, MariaDB and SQLite; with `--format json` or `csv` only the DDL prints, one row per definition in the column `ddl`; a built definition starts with `-- built by dbcli from the catalog` |
+| `\dv` | | list views; `\dv [pattern]` filters |
+| `\dm` | | list materialized views (PostgreSQL; empty elsewhere) |
+| `\dt+`, `\dv+`, `\dm+` | | the same lists with owner, size and description on PostgreSQL |
 | `\l` | `\list` | list databases (for SQLite, the file) |
 | `\?` | `\help` | list every command |
 | `\q` | `\quit` | end the run here; the rest of the script is not read |
@@ -50,6 +54,27 @@ dbcli shop.db --read-only --format json -c '\d orders'
 ```
 
 The meta commands never truncate their lists and never run SQL you typed. Notices (for example a stale schema) go to stderr, so stdout stays data.
+
+## PostgreSQL-only listings
+
+These work in a script on PostgreSQL. On MySQL and SQLite they fail with `not available for driver <name>`. A pattern uses `*` and `?` and may start with a schema (`app.user*`). Each command that has a `+` form (`\ds+`, `\df+`, `\du+`, `\dn+`, `\di+`, `\dD+`, `\dE+`, `\dF+`, `\dT+`, `\dTS+`, `\db+`, `\dx+`) adds owner, size and description columns (`\dx+` lists the objects each extension holds).
+
+| Command | What it lists |
+|---|---|
+| `\ds` | list sequences; `\ds [pattern]` filters |
+| `\df` | list functions and procedures with their result and argument types |
+| `\du` | list roles with their attributes and memberships (never a password) |
+| `\dn` | list schemas |
+| `\di` | list indexes and their tables |
+| `\dp` | list access privileges of relations, functions and schemas |
+| `\dD` | list domains with their base type, default and checks |
+| `\dE` | list foreign tables and their servers |
+| `\dF` | list text search configurations |
+| `\dT` | list user data types (enum, composite, range, base, domain) |
+| `\dTS` | list data types including the system ones |
+| `\db` | list tablespaces |
+| `\ddp` | list default access privileges |
+| `\dx` | list extensions |
 
 ## Commands that fail in a script
 
@@ -87,4 +112,4 @@ A wrong number of arguments sends nothing and gives an error such as `query top 
 
 ## Not supported
 
-`\dv`, `\di`, `\df`, `\dn`, `\du`, `\i`, `\e`, `\copy`, `\d+`, `\dt+`, and `\pset` are not commands here (they give `unknown command`). Views and indexes show in `\d` and `\d name`. For anything else, query the catalog with SQL.
+`\i`, `\e`, `\copy`, and `\pset` are not commands here (they give `unknown command`). On MySQL and SQLite the PostgreSQL-only commands fail with `not available for driver <name>`; patterns use `*` and `?`. For anything else, query the catalog with SQL.

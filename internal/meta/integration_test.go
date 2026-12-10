@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -64,7 +65,13 @@ func (c *counting) Refresh(ctx context.Context) error { c.n.Add(1); return c.Cac
 func backend(t *testing.T, c *connection.Conn) (*counting, *Handler) {
 	k := &counting{Cache: schema.NewCache(c, func(error) {})}
 	t.Cleanup(k.Close)
-	return k, New(Deps{Driver: c.Driver.Name(), Cache: k, Databases: func(ctx context.Context) ([]string, error) { return schema.ListDatabases(ctx, c) }})
+	return k, New(Deps{Driver: c.Driver.Name(), Cache: k, Databases: func(ctx context.Context) ([]string, error) { return schema.ListDatabases(ctx, c) },
+		Objects: func(ctx context.Context, kind, schemaPat, pattern string, plus bool) (schema.Listing, error) {
+			return schema.Objects(ctx, c, kind, schemaPat, pattern, plus)
+		},
+		Definition: func(ctx context.Context, schemaName, name string) ([]string, error) {
+			return schema.Definitions(ctx, c, schemaName, name)
+		}})
 }
 
 type server struct {
@@ -150,6 +157,49 @@ func TestDrivers(t *testing.T) {
 			// \l lists the current database.
 			if out, _ := line(t, h, s, `\l`); !strings.Contains(out, "dbcli_meta,*") && !strings.Contains(out, "main,"+st.Database) {
 				t.Errorf(`\l: %q`, out)
+			}
+
+			// Success 14: the on-demand listings are PostgreSQL's; the others say so through the real wiring.
+			for _, w := range []string{`\ds`, `\ds+`, `\dt+`, `\dv+`, `\dm+`} {
+				var objBuf bytes.Buffer
+				_, _, err = h.Run(context.Background(), w, s, &objBuf)
+				if srv.name == "postgres" {
+					if err != nil {
+						t.Errorf("%s: %v", w, err)
+					}
+				} else if err == nil || err.Error() != "not available for driver "+srv.name {
+					t.Errorf("%s on %s: %v", w, srv.name, err)
+				}
+			}
+
+			// \d+ <name> prints the DDL of a table on all three servers, as one csv column, and runs no SQL the user typed.
+			if out, _ := line(t, h, s, `\d+ child`); !strings.HasPrefix(out, "ddl\n") || !strings.Contains(strings.ToUpper(out), "CREATE TABLE") || !strings.Contains(out, "child") {
+				t.Errorf(`\d+ child: %q`, out)
+			}
+			var ddl bytes.Buffer
+			if _, _, _, err := h.Batch(st, output.Options{Format: output.FormatTable}, &ddl)(context.Background(), `\d+ child`, &ddl); err != nil || !strings.Contains(ddl.String(), "\nDDL:\n") {
+				t.Errorf(`\d+ child in a table: %q, %v`, ddl.String(), err)
+			}
+
+			if srv.name == "postgres" { // \d and \d+ list the same objects, those on the search path, sequences included
+				exec(t, c, "CREATE SEQUENCE dbcli_seq", "CREATE SCHEMA dbcli_off", "CREATE SEQUENCE dbcli_off.hidden_seq", "CREATE TABLE dbcli_off.hidden_t (a int)")
+				all, _ := line(t, h, s, `\d`)
+				plus, _ := line(t, h, s, `\d+`)
+				if !strings.Contains(all, ",dbcli_seq,sequence") || strings.Contains(all, "hidden") || strings.Contains(plus, "hidden") {
+					t.Errorf(`\d: %q`, all)
+				}
+				keys := func(out string) []string { // Schema,Name,Type of each row
+					var k []string
+					for _, l := range strings.Split(strings.TrimSpace(out), "\n")[1:] {
+						f := strings.Split(l, ",")
+						k = append(k, strings.Join(f[:3], ","))
+					}
+					slices.Sort(k)
+					return k
+				}
+				if !slices.Equal(keys(all), keys(plus)) {
+					t.Errorf("\\d has %q, \\d+ has %q", keys(all), keys(plus))
+				}
 			}
 
 			// Batch prints the same \dt as the interactive handler.

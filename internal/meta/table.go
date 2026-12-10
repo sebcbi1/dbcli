@@ -36,7 +36,10 @@ var commands []entry
 func init() { // init, not a literal: \? reads the table it is part of
 	commands = []entry{
 		{Command{Name: `\dt`, Usage: `\dt [pattern]`, Help: "list tables", Arg: ArgRelation, Batch: true}, cmdTables},
-		{Command{Name: `\d`, Usage: `\d [name|pattern]`, Help: "list relations, or describe one or each match", Arg: ArgRelation, Batch: true}, cmdDescribe},
+		{Command{Name: `\dv`, Usage: `\dv [pattern]`, Help: "list views", Arg: ArgRelation, Batch: true}, cmdViews},
+		{Command{Name: `\dm`, Usage: `\dm [pattern]`, Help: "list materialized views", Arg: ArgRelation, Batch: true}, cmdMatViews},
+		{Command{Name: `\d`, Usage: `\d [name|pattern]`, Help: "list objects, or describe one or each match", Arg: ArgRelation, Batch: true}, cmdDescribe},
+		{Command{Name: `\d+`, Usage: `\d+ [name]`, Help: "list objects with owner, size and description, or describe one and print its DDL", Arg: ArgRelation, Batch: true}, cmdDescribePlus},
 		{Command{Name: `\l`, Aliases: []string{`\list`}, Usage: `\l`, Help: "list databases", Batch: true}, cmdDatabases},
 		{Command{Name: `\c`, Aliases: []string{`\connect`}, Usage: `\c [database [user]]`, Help: "reconnect, optionally to another database and user", Arg: ArgDatabase}, cmdConnect},
 		{Command{Name: `\q`, Aliases: []string{`\quit`}, Usage: `\q`, Help: "quit", Batch: true}, cmdQuit},
@@ -48,6 +51,7 @@ func init() { // init, not a literal: \? reads the table it is part of
 		{Command{Name: `\format`, Usage: `\format [name]`, Help: "output format for this session", Arg: ArgFree}, cmdFormat},
 		{Command{Name: `\refresh`, Usage: `\refresh`, Help: "reload the schema now"}, cmdRefresh},
 	}
+	commands = slices.Insert(commands, slices.IndexFunc(commands, func(e entry) bool { return e.Name == `\l` }), objectCommands()...)
 }
 
 // Commands returns a copy of the command table.

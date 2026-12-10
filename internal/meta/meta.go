@@ -23,10 +23,12 @@ type Schema interface {
 }
 
 type Deps struct {
-	Driver    string                                      // "postgres", "mysql", "sqlite"
-	Cache     Schema                                      // may be nil: \dt, \d and \refresh then say so
-	Databases func(ctx context.Context) ([]string, error) // closure over schema.ListDatabases
-	ExtraHelp []string                                    // lines \? appends; may be nil
+	Driver     string                                                                                            // "postgres", "mysql", "sqlite"
+	Cache      Schema                                                                                            // may be nil: \dt, \d and \refresh then say so
+	Databases  func(ctx context.Context) ([]string, error)                                                       // closure over schema.ListDatabases
+	Objects    func(ctx context.Context, kind, schemaPattern, pattern string, plus bool) (schema.Listing, error) // closure over schema.Objects
+	Definition func(ctx context.Context, schemaName, name string) ([]string, error)                              // closure over schema.Definitions
+	ExtraHelp  []string                                                                                          // lines \? appends; may be nil
 }
 
 // Handler implements repl.MetaHandler. Run is called from one goroutine at a time.

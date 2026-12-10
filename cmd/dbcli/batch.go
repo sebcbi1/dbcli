@@ -227,6 +227,12 @@ func newMeta(conn *connection.Conn, cache *schema.Cache) *meta.Handler {
 		Driver:    conn.Driver.Name(),
 		Cache:     cache,
 		Databases: func(ctx context.Context) ([]string, error) { return schema.ListDatabases(ctx, conn) },
+		Objects: func(ctx context.Context, kind, schemaPattern, pattern string, plus bool) (schema.Listing, error) {
+			return schema.Objects(ctx, conn, kind, schemaPattern, pattern, plus)
+		},
+		Definition: func(ctx context.Context, schemaName, name string) ([]string, error) {
+			return schema.Definitions(ctx, conn, schemaName, name)
+		},
 		ExtraHelp: saved.HelpLines(),
 	})
 }
