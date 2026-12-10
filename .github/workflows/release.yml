@@ -45,4 +45,6 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md for what changed."
+        run: |
+          flag=; case "$GITHUB_REF_NAME" in *-*) flag=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* $flag --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md for what changed."
