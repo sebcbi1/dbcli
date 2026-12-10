@@ -746,7 +746,7 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
 - [x] **T93: sqllex and meta dialect for Oracle** (M)
   - Acceptance: `meta.dialectOf("oracle")` folds unquoted identifiers to upper case and is path-only; read-only check treats `BEGIN ... END;` and `DECLARE` as writes; `q'[...]'` quoting tested or noted as a limit in the spec.
   - Dependencies: T90. Verification: `go test ./internal/sqllex/ ./internal/meta/`.
-- [ ] **T94: Oracle catalog** (M)
+- [x] **T94: Oracle catalog** (M)
   - Acceptance: `internal/schema/catalog_oracle.go` scope `SYS_CONTEXT('USERENV','CURRENT_SCHEMA')`; tables and views from `ALL_TABLES` / `ALL_VIEWS`; columns from `ALL_TAB_COLUMNS`; primary keys from `ALL_CONSTRAINTS` / `ALL_CONS_COLUMNS`; `\l` behaviour as decided in the spec (open question 5).
   - Dependencies: T89, T90. Verification: integration test lists the fixture tables and columns.
 - [ ] **T95: read-only and TLS behaviour** (M)

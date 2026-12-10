@@ -21,6 +21,7 @@ type v2server struct {
 	fixture []string
 	noKeys  bool // no foreign keys or indexes in this database
 	env     map[string]string
+	listed  string // a name \l shows, if not the database (Oracle lists schemas)
 }
 
 // recreate drops and creates db over admin with the given statements, then opens db.
@@ -105,6 +106,20 @@ func v2servers() map[string]v2server {
 			},
 			noKeys: true,
 		},
+		"oracle": {
+			// The user is the schema: the fixture is dropped and created in it, not a database.
+			admin: config.Settings{Driver: "oracle", Host: "127.0.0.1", Port: 15299, User: "dbcli", Password: "dbcli-test-pw", Database: "FREEPDB1"},
+			fresh: func(t *testing.T, admin config.Settings, _ string) config.Settings {
+				exec(t, connect(t, admin), "DROP VIEW IF EXISTS v", "DROP TABLE IF EXISTS child PURGE", "DROP TABLE IF EXISTS parent PURGE")
+				return admin
+			},
+			fixture: []string{
+				"CREATE TABLE parent (id integer PRIMARY KEY, name varchar2(20) DEFAULT 'x' NOT NULL)",
+				"CREATE TABLE child (id integer NOT NULL PRIMARY KEY, parent_id integer, FOREIGN KEY (parent_id) REFERENCES parent (id))",
+				"CREATE VIEW v AS SELECT id, name FROM parent",
+			},
+			listed: "DBCLI",
+		},
 	}
 }
 
@@ -125,27 +140,34 @@ func TestV2Drivers(t *testing.T) {
 				t.Fatalf("schema load: %v", err)
 			}
 			for _, r := range k.Snapshot().Relations() {
-				if r.Name == "child" && !srv.noKeys && (len(r.ForeignKeys) != 1 || r.ForeignKeys[0].RefTable != "parent" || len(r.Indexes) == 0) {
+				// Oracle stores unquoted names in upper case.
+				if strings.EqualFold(r.Name, "child") && !srv.noKeys && (len(r.ForeignKeys) != 1 || !strings.EqualFold(r.ForeignKeys[0].RefTable, "parent") || len(r.Indexes) == 0) {
 					t.Errorf("child: keys %+v, indexes %+v", r.ForeignKeys, r.Indexes)
 				}
-				if r.Name == "parent" && (len(r.Columns) != 2 || !r.Columns[0].PrimaryKey && !srv.noKeys) {
+				if strings.EqualFold(r.Name, "parent") && (len(r.Columns) != 2 || !r.Columns[0].PrimaryKey && !srv.noKeys) {
 					t.Errorf("parent columns: %+v", r.Columns)
 				}
 			}
 			s := &repl.Session{Settings: st, Output: output.Options{Format: output.FormatCSV}, OutFile: "x"}
-			if out, _ := line(t, h, s, `\dt`); !strings.Contains(out, ",parent,") || !strings.Contains(out, ",child,") || strings.Contains(out, ",v,") {
+			if out, _ := lower(line(t, h, s, `\dt`)); !strings.Contains(out, ",parent,") || !strings.Contains(out, ",child,") || strings.Contains(out, ",v,") {
 				t.Errorf(`\dt: %q`, out)
 			}
-			if out, _ := line(t, h, s, `\d parent`); !strings.Contains(out, "name,") {
+			if out, _ := lower(line(t, h, s, `\d parent`)); !strings.Contains(out, "name,") {
 				t.Errorf(`\d parent: %q`, out)
 			}
-			if out, _ := line(t, h, s, `\d v`); !strings.Contains(out, "name,") {
+			if out, _ := lower(line(t, h, s, `\d v`)); !strings.Contains(out, "name,") {
 				t.Errorf(`\d v: %q`, out)
 			}
-			if out, _ := line(t, h, s, `\l`); !strings.Contains(out, st.Database) {
+			listed := srv.listed
+			if listed == "" {
+				listed = st.Database
+			}
+			if out, _ := line(t, h, s, `\l`); !strings.Contains(out, listed) {
 				t.Errorf(`\l: %q`, out)
 			}
 			t.Log(line(t, h, s, `\d child`))
 		})
 	}
 }
+
+func lower(out, errOut string) (string, string) { return strings.ToLower(out), errOut }
