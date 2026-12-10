@@ -31,6 +31,7 @@ import (
 	_ "github.com/sebcbi1/dbcli/internal/driver/clickhouse"
 	_ "github.com/sebcbi1/dbcli/internal/driver/mssql"
 	_ "github.com/sebcbi1/dbcli/internal/driver/mysql"
+	_ "github.com/sebcbi1/dbcli/internal/driver/oracle"
 	_ "github.com/sebcbi1/dbcli/internal/driver/postgres"
 	_ "github.com/sebcbi1/dbcli/internal/driver/snowflake"
 	_ "github.com/sebcbi1/dbcli/internal/driver/sqlite"

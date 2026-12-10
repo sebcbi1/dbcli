@@ -231,7 +231,7 @@ func TestURLArgument(t *testing.T) {
 	if err != nil || s.Driver != "mysql" || s.Port != 0 || s.Host != "other" || s.Database != "shop" || s.User != "root" {
 		t.Fatalf("flag over URL over env: %+v %v", s, err)
 	}
-	for arg, d := range map[string]string{"crdb://root@h/d": "cockroachdb", "yugabyte://h/d": "yugabytedb", "tidb://h/d": "tidb", "mariadb://h/d": "mysql"} {
+	for arg, d := range map[string]string{"crdb://root@h/d": "cockroachdb", "yugabyte://h/d": "yugabytedb", "tidb://h/d": "tidb", "mariadb://h/d": "mysql", "oracle://app@h:1521/FREEPDB1": "oracle"} {
 		if s, err := Resolve(&File{}, Flags{Positional: arg}, env(nil)); err != nil || s.Driver != d {
 			t.Errorf("%s: driver %q, %v", arg, s.Driver, err)
 		}
@@ -243,7 +243,7 @@ func TestURLArgument(t *testing.T) {
 	for arg, want := range map[string]string{
 		"postgres://u:pw@h/d?sslmode=requre&x=1":  `unknown URL parameter "x"`,
 		"postgres://u:pw@h/d?sslmode=a&sslmode=b": `URL parameter "sslmode" is given twice`,
-		"oracle://u@h/d":        "unknown URL scheme",
+		"db2://u@h/d":           "unknown URL scheme",
 		"postgres://u:pw@h:x/d": "not a valid URL",
 		"postgres://u:pw@h:0/d": "port",
 		"sqlite://name":         "has a host",

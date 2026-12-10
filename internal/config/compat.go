@@ -43,7 +43,7 @@ var schemes = map[string]string{
 	"yugabytedb": "yugabytedb", "yugabyte": "yugabytedb", "redshift": "redshift",
 	"mssql": "mssql", "sqlserver": "mssql",
 	"cassandra": "cassandra", "clickhouse": "clickhouse",
-	"bigquery": "bigquery", "snowflake": "snowflake", "vertica": "vertica",
+	"bigquery": "bigquery", "snowflake": "snowflake", "vertica": "vertica", "oracle": "oracle",
 }
 
 var sqliteSuffixes = []string{".db", ".db3", ".sqlite", ".sqlite3"}

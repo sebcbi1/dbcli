@@ -168,7 +168,7 @@ func TestLoadURLKey(t *testing.T) {
 		t.Errorf("want chmod warning for a password in the url, got %v", f.Warnings)
 	}
 	// a bad url is an error naming the table and key, never the url text
-	p = writeFile(t, "[profile.a]\nurl = \"oracle://u:s3cret@h/d\"\n", 0o600)
+	p = writeFile(t, "[profile.a]\nurl = \"db2://u:s3cret@h/d\"\n", 0o600)
 	_, err = Load(p, true)
 	if err == nil || !strings.Contains(err.Error(), "[profile.a] url") || strings.Contains(err.Error(), "s3cret") {
 		t.Errorf("bad url: %v", err)

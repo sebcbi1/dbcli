@@ -734,7 +734,7 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
 - [x] **T89: Oracle test server in compose and CI** (S) — needs approval (CI change, ask-first).
   - Acceptance: `testdata/compose-v2.yml` has an `oracle` service (`gvenzl/oracle-free`, healthcheck, free host port); the `integration-v2` job waits for it; a documented test user and password, not real credentials.
   - Dependencies: T88. Verification: `docker compose ... up -d oracle` becomes healthy locally; the CI job file parses (yaml.v3 check).
-- [ ] **T90: driver-oracle connect, DSN and auth error** (M) — test first (RED).
+- [x] **T90: driver-oracle connect, DSN and auth error** (M) — test first (RED).
   - Acceptance: `internal/driver/oracle` registers `oracle`, scheme `oracle`, port 1521, `Network() == true`; `dsn()` never prints the password; `IsAuthError` true for ORA-01017 and ORA-28000; blank imports in `cmd/dbcli/batch.go` and `internal/meta/integration_test.go`.
   - Dependencies: T88. Verification: unit tests pass; `go test ./internal/driver/oracle/`.
 - [ ] **T91: cancel keeps the session** (M)
