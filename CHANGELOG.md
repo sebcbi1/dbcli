@@ -6,7 +6,7 @@
 - New config keys for Snowflake: `account`, `warehouse`, `role` (also `?warehouse=` and `?role=` in a URL). BigQuery takes the project as `host` and the dataset as `database`, and logs in with the Google application default credentials.
 - New driver: Oracle (`oracle://user@host:1521/SERVICE`) through go-ora v3, pure Go; `database` is the service name. Tested against Oracle Free 23ai, and connect and values against 21c. Read-only is the statement guard (PL/SQL blocks count as writes); Ctrl+C stops a query and keeps the session, but a PL/SQL call returns only when the server call ends. Known limits from go-ora v3.0.1: `INTERVAL` values show as dates, and a bare `NULL` column (`SELECT NULL FROM dual`) gives no rows or an error; cast it (`CAST(NULL AS VARCHAR2(1))`).
 - Built with Go 1.27.5; every dependency updated.
-- Stripped binaries grow from about 18 MB to 57-62 MB, most of it the BigQuery client (about 22 MB) and Snowflake (about 7 MB).
+- Stripped binaries grow from about 18 MB to 57-62 MB, most of it the BigQuery client (about 22 MB) and Snowflake (about 7 MB). Oracle adds 14 MB more (linux/amd64: 75.2 MB), most of it the library's character set tables.
 
 ## v1 (2026-12-10)
 

@@ -192,7 +192,7 @@ Naming: package names are the module id without the hyphen prefix. Test files si
 
 ## Success Criteria (v2, drivers built so far)
 
-1. The default binary still builds with `CGO_ENABLED=0` for the eight targets. Measured 2026-12-10: 56-62 MB stripped (v1: 17.5-19.1 MB); BigQuery adds about 22 MB, Snowflake about 7 MB.
+1. The default binary still builds with `CGO_ENABLED=0` for the eight targets. Measured 2026-12-10: 56-62 MB stripped (v1: 17.5-19.1 MB); BigQuery adds about 22 MB, Snowflake about 7 MB. Oracle (go-ora v3, measured 2026-12-10) adds 14.0 MB on linux/amd64 (61.2 to 75.2 MB), mostly its character set tables.
 2. Each v2 driver with a local server connects, reports a bad password as an auth error (exit 3), and keeps the session after Ctrl+C (`integration-v2` CI job).
 3. `\dt`, `\d` and `\l` work on every v2 server (`TestV2Drivers`).
 4. With `read_only`, writes are refused on every v2 driver: server-side where the database has a switch (CockroachDB, YugabyteDB, ClickHouse), by the strict statement guard elsewhere.

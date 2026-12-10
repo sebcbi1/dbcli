@@ -758,3 +758,4 @@ Approved in conversation: wire-compatible databases, SQL Server, ClickHouse, Cas
 - [ ] **T97: binary size and checkpoint** (XS)
   - Acceptance: stripped linux/amd64 size delta measured and recorded in `SPEC.md` and `SPEC-driver-oracle.md` (success criterion 5: under 5 MB); full test suite and `integration-v2` pass.
   - Dependencies: T96. Verification: `go build -ldflags='-s -w'` size comparison; CI green.
+  - Status: measured +14.0 MB (61.2 to 75.2 MB), so criterion 5 is not met; recorded in both specs. Awaiting the user's decision (accept, or put Oracle behind a build tag). CI not run (not pushed).
