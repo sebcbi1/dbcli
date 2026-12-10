@@ -5,7 +5,7 @@ import (
 	"database/sql"
 )
 
-func init() { catalogs["mysql"] = mysqlCatalog{} }
+func init() { catalogs["mysql"], catalogs["tidb"] = mysqlCatalog{}, mysqlCatalog{} }
 
 // mysqlCatalog loads the session's current database only; no database gives an empty snapshot.
 type mysqlCatalog struct{}

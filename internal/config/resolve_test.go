@@ -231,6 +231,11 @@ func TestURLArgument(t *testing.T) {
 	if err != nil || s.Driver != "mysql" || s.Port != 0 || s.Host != "other" || s.Database != "shop" || s.User != "root" {
 		t.Fatalf("flag over URL over env: %+v %v", s, err)
 	}
+	for arg, d := range map[string]string{"crdb://root@h/d": "cockroachdb", "yugabyte://h/d": "yugabytedb", "tidb://h/d": "tidb", "mariadb://h/d": "mysql"} {
+		if s, err := Resolve(&File{}, Flags{Positional: arg}, env(nil)); err != nil || s.Driver != d {
+			t.Errorf("%s: driver %q, %v", arg, s.Driver, err)
+		}
+	}
 	s, err = Resolve(&File{}, Flags{Positional: "mysql://h/d?sslmode=verify-full&sslrootcert=ca.pem&sslcert=c.pem&sslkey=c.key"}, env(nil))
 	if err != nil || s.SSLMode != "verify-full" || s.SSLCA != "ca.pem" || s.SSLCert != "c.pem" || s.SSLKey != "c.key" {
 		t.Fatalf("URL ssl parameters: %+v %v", s, err)

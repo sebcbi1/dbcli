@@ -3,7 +3,9 @@ package config
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -34,7 +36,12 @@ func compatSection(driver *string, getenv func(string) string) (Section, error) 
 	return s, err
 }
 
-var schemes = map[string]string{"postgres": "postgres", "postgresql": "postgres", "mysql": "mysql"}
+// schemes maps a URL scheme to its driver; the drivers register the same names.
+var schemes = map[string]string{
+	"postgres": "postgres", "postgresql": "postgres", "mysql": "mysql", "mariadb": "mysql", "tidb": "tidb",
+	"cockroachdb": "cockroachdb", "cockroach": "cockroachdb", "crdb": "cockroachdb",
+	"yugabytedb": "yugabytedb", "yugabyte": "yugabytedb", "redshift": "redshift",
+}
 
 var sqliteSuffixes = []string{".db", ".db3", ".sqlite", ".sqlite3"}
 
@@ -79,7 +86,8 @@ func parseURL(arg string) (Section, bool, error) {
 	}
 	driver, ok := schemes[strings.ToLower(u.Scheme)]
 	if !ok {
-		return s, false, fmt.Errorf("unknown URL scheme %q (known: mysql, postgres, postgresql, sqlite)", u.Scheme)
+		known := append(slices.Sorted(maps.Keys(schemes)), "sqlite")
+		return s, false, fmt.Errorf("unknown URL scheme %q (known: %s)", u.Scheme, strings.Join(known, ", "))
 	}
 	s.Driver = &driver
 	if u.User != nil {

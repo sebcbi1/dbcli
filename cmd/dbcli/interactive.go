@@ -101,10 +101,10 @@ func openBackend(prompt connection.Prompter, cfgPath string) func(context.Contex
 // shortcut: privileges that come through a role are not seen, and SQLite is never one; upgrade if asked.
 func isSuperuser(ctx context.Context, c *connection.Conn) bool {
 	switch c.Driver.Name() {
-	case "postgres":
+	case "postgres", "cockroachdb", "yugabytedb", "redshift":
 		var v string
 		return c.Session.QueryRowContext(ctx, "select current_setting('is_superuser')").Scan(&v) == nil && v == "on"
-	case "mysql":
+	case "mysql", "tidb":
 		rows, err := c.Session.QueryContext(ctx, "SHOW GRANTS")
 		if err != nil {
 			return false

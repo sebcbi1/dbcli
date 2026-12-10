@@ -1,5 +1,6 @@
 // Package postgres registers the "postgres" driver: PostgreSQL through pgx v5
-// and database/sql.
+// and database/sql, and the PostgreSQL-wire databases that differ only in
+// their default port: "cockroachdb", "yugabytedb" and "redshift".
 package postgres
 
 import (
@@ -19,14 +20,27 @@ import (
 	"github.com/sebcbi1/dbcli/internal/connection"
 )
 
-func init() { connection.Register(driver{}) }
+func init() {
+	for _, d := range []driver{
+		{"postgres", []string{"postgres", "postgresql"}, 5432},
+		{"cockroachdb", []string{"cockroachdb", "cockroach", "crdb"}, 26257},
+		{"yugabytedb", []string{"yugabytedb", "yugabyte"}, 5433},
+		{"redshift", []string{"redshift"}, 5439},
+	} {
+		connection.Register(d)
+	}
+}
 
-type driver struct{}
+type driver struct {
+	name    string
+	schemes []string
+	port    int
+}
 
-func (driver) Name() string      { return "postgres" }
-func (driver) Schemes() []string { return []string{"postgres", "postgresql"} }
-func (driver) Network() bool     { return true }
-func (driver) DefaultPort() int  { return 5432 }
+func (d driver) Name() string      { return d.name }
+func (d driver) Schemes() []string { return d.schemes }
+func (driver) Network() bool       { return true }
+func (d driver) DefaultPort() int  { return d.port }
 
 func (driver) IsBinary(typeName string) bool  { return typeName == "BYTEA" }
 func (driver) IsFloat32(typeName string) bool { return typeName == "FLOAT4" }
@@ -103,7 +117,11 @@ func (driver) IsConnLost(err error) bool {
 	return errors.As(err, &pe) && (pe.Severity == "FATAL" || pe.Severity == "PANIC")
 }
 
-func (driver) InitSession(ctx context.Context, s *sql.Conn, _ connection.Target) (string, error) {
+func (d driver) InitSession(ctx context.Context, s *sql.Conn, _ connection.Target) (string, error) {
+	if d.name == "cockroachdb" { // no pg_cancel_backend: cancel by session id
+		var id string
+		return id, s.QueryRowContext(ctx, "SHOW session_id").Scan(&id)
+	}
 	var pid int64
 	if err := s.QueryRowContext(ctx, "select pg_backend_pid()").Scan(&pid); err != nil {
 		return "", err
@@ -112,7 +130,11 @@ func (driver) InitSession(ctx context.Context, s *sql.Conn, _ connection.Target)
 }
 
 // shortcut: a pooler in transaction mode (pgbouncer) hides the real backend, so the pid can name another client's backend or none. Not supported in v1; add a check when someone uses one.
-func (driver) Interrupt(ctx context.Context, db *sql.DB, sessionID string) error {
+func (d driver) Interrupt(ctx context.Context, db *sql.DB, sessionID string) error {
+	if d.name == "cockroachdb" {
+		_, err := db.ExecContext(ctx, "CANCEL QUERIES IF EXISTS (SELECT query_id FROM [SHOW CLUSTER QUERIES] WHERE session_id = $1)", sessionID)
+		return err
+	}
 	pid, err := strconv.ParseInt(sessionID, 10, 64)
 	if err != nil {
 		return fmt.Errorf("bad session id %q", sessionID)

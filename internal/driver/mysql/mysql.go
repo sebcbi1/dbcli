@@ -1,5 +1,5 @@
 // Package mysql registers the "mysql" driver: MySQL and MariaDB through
-// go-sql-driver/mysql and database/sql.
+// go-sql-driver/mysql and database/sql, and "tidb" (the MySQL protocol on port 4000).
 package mysql
 
 import (
@@ -16,14 +16,21 @@ import (
 	"github.com/sebcbi1/dbcli/internal/connection"
 )
 
-func init() { connection.Register(driver{}) }
+func init() {
+	connection.Register(driver{"mysql", []string{"mysql", "mariadb"}, 3306})
+	connection.Register(driver{"tidb", []string{"tidb"}, 4000})
+}
 
-type driver struct{}
+type driver struct {
+	name    string
+	schemes []string
+	port    int
+}
 
-func (driver) Name() string      { return "mysql" }
-func (driver) Schemes() []string { return []string{"mysql", "mariadb"} }
-func (driver) Network() bool     { return true }
-func (driver) DefaultPort() int  { return 3306 }
+func (d driver) Name() string      { return d.name }
+func (d driver) Schemes() []string { return d.schemes }
+func (driver) Network() bool       { return true }
+func (d driver) DefaultPort() int  { return d.port }
 
 func (driver) IsBinary(typeName string) bool {
 	switch typeName {
@@ -93,8 +100,10 @@ func (driver) IsConnLost(err error) bool {
 		errors.As(err, &me) && (me.Number == 1053 || me.Number == 1927 || me.Number == 4031)
 }
 
-func (driver) InitSession(ctx context.Context, s *sql.Conn, t connection.Target) (string, error) {
-	if t.ReadOnly {
+func (d driver) InitSession(ctx context.Context, s *sql.Conn, t connection.Target) (string, error) {
+	// TiDB refuses READ ONLY ("only noop implementation") and has no session-level
+	// read-only: the statement guard is its only check.
+	if t.ReadOnly && d.name != "tidb" {
 		// Standard on MySQL and MariaDB, unlike the transaction_read_only / tx_read_only variables.
 		if _, err := s.ExecContext(ctx, "SET SESSION TRANSACTION READ ONLY"); err != nil {
 			return "", err

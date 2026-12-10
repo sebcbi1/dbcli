@@ -2,7 +2,11 @@ package schema
 
 import "context"
 
-func init() { catalogs["postgres"] = postgresCatalog{} }
+func init() {
+	for _, n := range []string{"postgres", "cockroachdb", "yugabytedb", "redshift"} {
+		catalogs[n] = postgresCatalog{}
+	}
+}
 
 // postgresCatalog loads every non-system schema; the search path only orders Lookup.
 // Arrays are unnested in SQL, since this package cannot scan a driver's array type.

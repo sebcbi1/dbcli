@@ -10,9 +10,9 @@ type dialect struct {
 
 func dialectOf(driver string) dialect {
 	switch driver {
-	case "postgres":
+	case "postgres", "cockroachdb", "yugabytedb", "redshift":
 		return dialect{fold: true, pathOnly: true}
-	case "mysql":
+	case "mysql", "tidb":
 		return dialect{needsDB: true}
 	case "sqlite":
 		return dialect{file: true}

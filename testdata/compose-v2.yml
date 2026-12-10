@@ -1,0 +1,64 @@
+# v2 integration databases (go test -tags integration,v2 ./...), apart from
+# compose.yml so the v1 CI job is unchanged:
+#   docker compose -f testdata/compose-v2.yml up -d --wait
+# Test-only credentials: user dbcli (or the server's admin), password dbcli-test-pw, database dbcli.
+services:
+  cockroachdb:
+    image: cockroachdb/cockroach:latest
+    command: ["start-single-node", "--insecure"]
+    ports: ["127.0.0.1:26299:26257"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health?ready=1"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+  yugabytedb:
+    image: yugabytedb/yugabyte:latest
+    command: ["bin/yugabyted", "start", "--background=false"]
+    ports: ["127.0.0.1:54333:5433"]
+    healthcheck:
+      test: ["CMD-SHELL", "bin/ysqlsh -h $$(hostname) -c 'select 1'"]
+      interval: 3s
+      timeout: 10s
+      retries: 60
+  tidb:
+    image: pingcap/tidb:latest
+    ports: ["127.0.0.1:40099:4000"] # no shell in the image for a healthcheck: tests retry the first connect
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "dbcli-Test-pw1"
+    ports: ["127.0.0.1:14399:1433"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P dbcli-Test-pw1 -Q 'select 1'"]
+      interval: 3s
+      timeout: 10s
+      retries: 60
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    environment:
+      CLICKHOUSE_USER: dbcli
+      CLICKHOUSE_PASSWORD: dbcli-test-pw
+      CLICKHOUSE_DB: dbcli
+    ports: ["127.0.0.1:9099:9000"]
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user dbcli --password dbcli-test-pw -q 'select 1'"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+  cassandra:
+    image: cassandra:latest
+    environment:
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+    ports: ["127.0.0.1:9142:9042"]
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'describe keyspaces'"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+  bigquery:
+    image: ghcr.io/goccy/bigquery-emulator:latest
+    command: ["--project=dbcli-test", "--dataset=dbcli"]
+    ports: ["127.0.0.1:9050:9050"]

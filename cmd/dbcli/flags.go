@@ -4,8 +4,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/sebcbi1/dbcli/internal/config"
+	"github.com/sebcbi1/dbcli/internal/connection"
 )
 
 // options are the parsed command line. Settings flags left unset stay nil in cfg,
@@ -51,7 +53,7 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&o.previewThemes, "preview-themes", false, "print every theme with a sample query and result table, and exit")
 	fs.StringVar(&o.configPath, "config", "", "config file (default: the user config directory)")
 	fs.StringVar(&o.cfg.Profile, "profile", "", "connection profile")
-	twice(&driver, "", "driver", "postgres, mysql or sqlite")
+	twice(&driver, "", "driver", strings.Join(connection.Names(), ", "))
 	twice(&host, "h", "host", "server host")
 	fs.IntVar(&port, "port", 0, "server port")
 	fs.IntVar(&port, "p", 0, "same as --port")
