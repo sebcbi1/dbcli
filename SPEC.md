@@ -39,7 +39,7 @@ This file holds the approved **capability map** and the **project-wide** spec. E
 | driver-bigquery | BigQuery (official client, database/sql adapter, Google credentials) | connection | v2 (built) |
 | driver-snowflake | Snowflake (gosnowflake); untested, no local server | connection, config | v2 (built) |
 | driver-vertica | Vertica (vertica-sql-go); untested, no local server | connection | v2 (built) |
-| driver-oracle | Oracle | connection | v2 (not started) |
+| driver-oracle | Oracle through go-ora v3 (pure Go) | connection | v2 (in progress) |
 | driver-duckdb | DuckDB; needs cgo, so it sits behind a build tag and the default binary stays pure Go | connection | v2 (not started) |
 
 **Build order:** config → connection → (driver-postgres, driver-mysql, driver-sqlite) → output → sqllex → tui → (schema, safety) → execute → (non-interactive, repl) → (completion, highlighting, meta-commands, saved-queries, skill) → v2 drivers (driver-wire, driver-mssql, driver-clickhouse, driver-cassandra, driver-bigquery, driver-snowflake, driver-vertica built; driver-oracle, driver-duckdb not started).
@@ -75,7 +75,8 @@ This file holds the approved **capability map** and the **project-wide** spec. E
 | driver-bigquery | `SPEC-driver-bigquery.md` | written after the code (2026-12-10); approved in conversation |
 | driver-snowflake | `SPEC-driver-snowflake.md` | written after the code (2026-12-10); approved in conversation (keys `account`, `warehouse`, `role`) |
 | driver-vertica | `SPEC-driver-vertica.md` | written after the code (2026-12-10); approved in conversation as untested |
-| driver-oracle, driver-duckdb | `SPEC-<module-id>.md` | not written |
+| driver-oracle | `SPEC-driver-oracle.md` | approved 2026-12-10 (go-ora v3, Oracle Free test image); build in tasks Phase 15 |
+| driver-duckdb | `SPEC-<module-id>.md` | not written |
 
 The v2 drivers amend `SPEC-config.md`, `SPEC-connection.md`, `SPEC-schema.md`, `SPEC-sqllex.md`, `SPEC-output.md` and `SPEC-meta-commands.md` (each has an "Amended for v2" line).
 

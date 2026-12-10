@@ -157,3 +157,26 @@ Answered earlier: the prompter (`cmd/dbcli` passes `tui.Prompter`), dependency a
 - **Meta-commands:** `\dv`, `\di`, `\df`, `\dn`, `\du` and `\password`, and `\o` append or pipe (`SPEC-meta-commands.md`).
 - **Completion:** `\c <db>` (no cached database list), and CTE, derived-table, function and type completion (`SPEC-completion.md`).
 - **REPL:** automatic reconnect (`SPEC-repl.md`).
+
+## Phase 15: driver-oracle (`SPEC-driver-oracle.md`, go-ora v3 only)
+
+Source: `SPEC-driver-oracle.md` (draft, 2026-12-10). Tasks T88–T97 live in `tasks/todo.md`. Gates: the go-ora v3 dependency (T88) and the Oracle test image in `testdata/compose-v2.yml` and CI (T89) are ask-first under SPEC.md Boundaries; nothing in this phase starts before the user approves them.
+
+Dependency order:
+
+```
+T88 spike (needs dependency approval, docker)
+ ├── T89 compose service + CI wait (needs CI approval)
+ │     └── T94 catalog (integration)
+ ├── T90 driver: name, DSN, auth error, Network, unit tests
+ │     ├── T91 cancel / SessionDriver (uses T88 answers)
+ │     ├── T92 value conversion + ValueHints
+ │     └── T93 sqllex + meta dialect (fold upper, pathOnly, read-only)
+ └── T95 read-only and TLS integration (needs T89, T91)
+T96 docs, THIRD_PARTY, skill refs (after all code)
+T97 binary size and checkpoint (last)
+```
+
+Slices are vertical (each task ends with a passing test and one commit). Each task stages only its own files. Stop points: T88 result (spike answers may change the design; the user reviews before T90), and any ORA code or behaviour not in the spec.
+
+Risks: the cancel path may need a server privilege (`ALTER SYSTEM`), which the spec forbids by default, so T91 stops and asks if the spike shows it is the only option. Oracle Free image is about 2 GB, so CI time grows. TLS with a PEM CA may not be supported by go-ora v3 (then T95 narrows to wallets and says so).
