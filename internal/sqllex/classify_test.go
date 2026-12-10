@@ -77,6 +77,11 @@ func TestClassify(t *testing.T) {
 		{"SELECT 1 /*! , 2 */", my, want{Write, "SELECT", false}},
 		{"/*!40014 SET x=1 */ /*!40014 DROP TABLE t */", my, want{Write, "", false}},
 		{"/*!40014 SELECT 1 */", pg, want{Empty, "", false}},
+		// A write word as a function name stays a read; a quoted name is not a word.
+		{"SELECT replace(a, 'x', 'y') FROM t", Generic, want{Read, "SELECT", false}},
+		{"SELECT [update], [delete] FROM t WHERE @p = 1", MSSQL, want{Read, "SELECT", true}},
+		{"BEGIN TRAN", MSSQL, want{Txn, "BEGIN", false}},
+		{"SELECT 1 DELETE FROM t", pg, want{Read, "SELECT", false}}, // PostgreSQL refuses this itself
 	}
 	// Every read-only override form is a Write.
 	for _, s := range []struct {
@@ -90,6 +95,12 @@ func TestClassify(t *testing.T) {
 		{"SET transaction_read_only = 0", my}, {"SET SESSION tx_read_only = 0", my},
 		{"SET @@session.transaction_read_only = 0", my}, {`SET "default_transaction_read_only" TO off`, pg},
 		{"/*!40101 SET SESSION TRANSACTION READ WRITE */", my},
+		{"SET readonly = 0", Generic},
+		// No grammar for these dialects: a write word anywhere is a write.
+		{"SELECT 1 DELETE FROM t", MSSQL}, {"BEGIN TRAN INSERT INTO t VALUES (1) COMMIT", MSSQL},
+		{"EXEC('DELETE FROM t')", MSSQL}, {"SELECT 1; EXECUTE sp_x", MSSQL}, {"WITH x AS (SELECT 1) SELECT 1 DROP TABLE t", MSSQL},
+		{"BEGIN BATCH INSERT INTO t (a) VALUES (1) APPLY BATCH", Generic}, {"BEGIN UPDATE t SET a = 1 END", Generic},
+		{"SHOW x UPDATE y", Generic}, {"USE db DROP TABLE t", MSSQL},
 	} {
 		if got := Classify(s.stmt, s.d); got.Class != Write {
 			t.Errorf("override %q: class %d, want Write", s.stmt, got.Class)

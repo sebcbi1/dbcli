@@ -8,7 +8,8 @@ import (
 
 func TestDialectFor(t *testing.T) {
 	for name, want := range map[string]Dialect{"postgres": Postgres, "postgresql": Postgres, "mysql": MySQL,
-		"mariadb": MySQL, "sqlite": SQLite, "SQLite3": SQLite, "oracle": Generic, "": Generic} {
+		"mariadb": MySQL, "sqlite": SQLite, "SQLite3": SQLite, "oracle": Generic, "": Generic,
+		"cockroachdb": Postgres, "tidb": MySQL, "mssql": MSSQL, "clickhouse": Generic} {
 		if got := DialectFor(name); got != want {
 			t.Errorf("DialectFor(%q) = %v, want %v", name, got, want)
 		}
@@ -67,6 +68,8 @@ func TestTokenize(t *testing.T) {
 		{`"x;y"`, []Dialect{MySQL}, []tk{{String, `"x;y"`}}},
 		{"`a``b`", all, []tk{{QuotedIdent, "`a``b`"}}},
 		{`[a b]`, []Dialect{SQLite}, []tk{{QuotedIdent, "[a b]"}}},
+		{`[a]]; b] @p @@rowcount`, []Dialect{MSSQL}, []tk{{QuotedIdent, "[a]]; b]"}, {Param, "@p"}, {Param, "@@rowcount"}}},
+		{`$$ a; $$`, []Dialect{Generic}, []tk{{String, "$$ a; $$"}}},
 		{`a[1]`, []Dialect{Postgres}, []tk{{Word, "a"}, {Punct, "["}, {Number, "1"}, {Punct, "]"}}},
 		{`[a`, []Dialect{SQLite}, []tk{{Error, "[a"}}},
 		{`'abc`, all, []tk{{Error, "'abc"}}},

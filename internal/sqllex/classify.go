@@ -140,7 +140,29 @@ func Classify(stmt string, d Dialect) Info {
 	default:
 		info.Class = Write
 	}
+	if (d == Generic || d == MSSQL) && info.Class != Write && hidesWrite(toks) {
+		info.Class = Write
+	}
 	return info
+}
+
+// writeWords start a write in some dialect. hidesWrite looks for one anywhere in a statement of
+// a dialect with no grammar here: T-SQL runs "SELECT 1 DELETE FROM t" as two statements, and
+// BEGIN may open a block (T-SQL, BigQuery) or a batch (CQL) instead of a transaction.
+var writeWords = set("INSERT", "UPDATE", "DELETE", "MERGE", "UPSERT", "REPLACE", "CREATE", "ALTER", "DROP",
+	"TRUNCATE", "RENAME", "GRANT", "REVOKE", "DENY", "EXEC", "EXECUTE", "CALL", "COPY", "PUT", "REMOVE",
+	"UNDROP", "KILL", "BACKUP", "RESTORE", "DBCC", "BULK", "LOAD", "OPTIMIZE", "ATTACH", "DETACH",
+	"SYSTEM", "BATCH", "APPLY", "DECLARE", "WRITETEXT", "UPDATETEXT", "RECONFIGURE", "SHUTDOWN", "EXPORT")
+
+// hidesWrite: a write word, unless it is a function name (followed by "("). EXEC('...') runs SQL.
+func hidesWrite(toks []sig) bool {
+	for i, t := range toks {
+		call := i+1 < len(toks) && toks[i+1].Text == "("
+		if writeWords[t.word] && (!call || t.word == "EXEC" || t.word == "EXECUTE") {
+			return true
+		}
+	}
+	return false
 }
 
 func topLevel(toks []sig, word string) bool {
@@ -152,10 +174,11 @@ func topLevel(toks []sig, word string) bool {
 	return false
 }
 
-// liftsReadOnly reports READ WRITE, a read_only setting or RESET/DISCARD.
+// liftsReadOnly reports READ WRITE, a read_only or readonly (ClickHouse) setting or RESET/DISCARD.
 func liftsReadOnly(toks []sig) bool {
 	for i, t := range toks {
-		if t.word == "RESET" || t.word == "DISCARD" || strings.Contains(strings.ToLower(t.Text), "read_only") ||
+		low := strings.ToLower(t.Text)
+		if t.word == "RESET" || t.word == "DISCARD" || strings.Contains(low, "read_only") || strings.Contains(low, "readonly") ||
 			t.word == "READ" && i+1 < len(toks) && toks[i+1].word == "WRITE" {
 			return true
 		}

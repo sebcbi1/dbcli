@@ -11,17 +11,20 @@ const (
 	Postgres
 	MySQL
 	SQLite
+	MSSQL // T-SQL: [bracketed] names, @params, statements without a separator
 )
 
 // DialectFor maps a connection driver name to a dialect. Unknown names give Generic.
 func DialectFor(driverName string) Dialect {
 	switch strings.ToLower(driverName) {
-	case "postgres", "postgresql":
+	case "postgres", "postgresql", "cockroachdb", "yugabytedb", "redshift":
 		return Postgres
-	case "mysql", "mariadb":
+	case "mysql", "mariadb", "tidb":
 		return MySQL
 	case "sqlite", "sqlite3":
 		return SQLite
+	case "mssql", "sqlserver":
+		return MSSQL
 	}
 	return Generic
 }

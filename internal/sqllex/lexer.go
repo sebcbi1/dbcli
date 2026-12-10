@@ -83,13 +83,16 @@ func scan(s string, d Dialect) (Kind, int) {
 			return QuotedIdent, i + 1
 		}
 		return Error, len(s)
+	case c == '[' && d == MSSQL:
+		return quoted(s, ']', false, QuotedIdent)
 	case c == '$':
 		return dollar(s, d)
 	case c == '\\':
 		return Op, 1 // never merged, so \dt is Op("\") Word("dt")
-	case (c == '@' || c == ':') && (d == MySQL || d == SQLite) && isParamName(s[1:]):
+	case (c == '@' || c == ':') && (d == MySQL || d == SQLite) && isParamName(s[1:]),
+		c == '@' && d == MSSQL && isParamName(s[1:]):
 		n := 1
-		if d == MySQL && strings.HasPrefix(s, "@@") {
+		if (d == MySQL || d == MSSQL) && strings.HasPrefix(s, "@@") {
 			n = 2
 		}
 		return Param, n + wordLen(s[n:])
@@ -176,7 +179,7 @@ func quoted(s string, q byte, backslash bool, kind Kind) (Kind, int) {
 }
 
 // dollar scans $digits (a Param in every dialect) and, in PostgreSQL, a
-// $tag$ ... $tag$ body (one String token).
+// $tag$ ... $tag$ body (one String token); elsewhere only $$ ... $$ (Snowflake, CQL).
 func dollar(s string, d Dialect) (Kind, int) {
 	if len(s) > 1 && isDigit(s[1]) {
 		n := 2
@@ -185,7 +188,7 @@ func dollar(s string, d Dialect) (Kind, int) {
 		}
 		return Param, n
 	}
-	if d == Postgres {
+	if d == Postgres || d == Generic && len(s) > 1 && s[1] == '$' {
 		// A tag must close within the splitter's lookahead (PostgreSQL caps identifiers at 63 bytes anyway).
 		t := 1
 		for t < len(s) && t < lookahead-1 && (s[t] == '_' || isLetter(s[t]) || t > 1 && isDigit(s[t])) {
