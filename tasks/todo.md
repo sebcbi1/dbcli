@@ -23,7 +23,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Dependencies: none
   - Files: `LICENSE`
 
-- [ ] **T3: CI matrix** (S) — GitHub Actions chosen 2026-12-09 (public repo `sebcbi1/dbcli`): `ci.yml` tests on Linux amd64/arm64, macOS arm64/x64, Windows amd64/arm64, `-race` and `gofmt` on Linux and macOS, integration on Linux, cross-build of 8 targets; `release.yml` on `v*` tags or by hand. Tick when the first push is green.
+- [x] **T3: CI matrix** (S) — GitHub Actions chosen 2026-12-09 (public repo `sebcbi1/dbcli`): `ci.yml` tests on Linux amd64/arm64, macOS arm64/x64, Windows amd64/arm64, `-race` and `gofmt` on Linux and macOS, integration on Linux, cross-build of 8 targets; `release.yml` on `v*` tags or by hand. Green on all 10 jobs on 2026-12-10 (run 48500175375, commit e49d9247). The `macos-latest` test job is `continue-on-error` because GitHub cancelled it three times without starting a runner; macOS arm64 is still covered by `race (macos-latest)`.
   - Description: Linux, macOS and Windows jobs running `gofmt -l`, `go vet`, `go test -cover ./...` (`-race` on Linux and macOS), plus the `CGO_ENABLED=0` cross-build. A Linux integration job running `go test -tags integration ./...` is added to this file as a last step once T16 exists; T16 does not wait on this task.
   - Acceptance: the workflow file is valid and every step in it is a command from `SPEC.md`'s Commands section.
   - Verification: first push runs green on all three systems.
@@ -647,7 +647,7 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
   - Acceptance: each Success Criterion has a named passing test or a recorded manual check; the four-target `CGO_ENABLED=0` cross-build passes; the open questions of the spec stay answered as recommended.
   - Verification: `go test -race -cover ./... && go test -tags integration ./... && go test -tags cli ./cmd/dbcli/...` and the cross-build.
   - Done: criteria mapped to tests and recorded in `SPEC-skill.md` (Verification record); `TestRulesPresent` added for Success 5; coverage 94.6% with `-race`; cross-build passes; `CHANGELOG.md` written.
-  - Open: T57's results and the agent table (manual); `skills-ref validate` (not installed); the README line (T56 writes the README); Windows and macOS runs (T56's CI matrix).
+  - Open: T57's results and the agent table (manual); `skills-ref validate` (not installed); the README line (T56 writes the README).
   - Dependencies: T57, T61, T64
   - Files: `SPEC-skill.md`, `SPEC.md`, `CHANGELOG.md`
 
@@ -685,7 +685,7 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
 
 ## Phase 13: release
 
-- [ ] **T56: v1 acceptance and release checklist** (M) — 2026-12-09: README (install, read-only, backslash commands, saved queries, CI), `THIRD_PARTY.md` regenerated (37 modules), `scripts/licenses.sh` for the archives, sizes and the 10 MB benchmark in `CHANGELOG.md`, the acceptance record in `SPEC.md`, eight-target cross-build passes. Open: the CI run on macOS and Windows, and criterion 5's manual sessions.
+- [ ] **T56: v1 acceptance and release checklist** (M) — 2026-12-09: README (install, read-only, backslash commands, saved queries, CI), `THIRD_PARTY.md` regenerated (37 modules), `scripts/licenses.sh` for the archives, sizes and the 10 MB benchmark in `CHANGELOG.md`, the acceptance record in `SPEC.md`, eight-target cross-build passes. CI is green on Linux, macOS and Windows (2026-12-10). Open: criterion 5's manual sessions.
   - Description: check `SPEC.md` v1 criteria 1-7 end to end on the CI matrix; record the binary size per target; complete `THIRD_PARTY.md`; a `README.md` with install, connection (profiles, env, flags, URLs), `read_only`, the backslash commands and saved queries, and `dbcli skill setup`; the 10 MB sqllex benchmark in the release notes.
   - Acceptance: each v1 criterion has a named passing test or a recorded manual check; the four-target cross-build passes; README commands run as written.
   - Verification: `go test -race -cover ./... && go test -tags integration ./... && go test -tags cli ./cmd/dbcli/...` and the cross-build.
