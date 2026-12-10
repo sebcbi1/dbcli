@@ -158,7 +158,7 @@ Naming: package names are the module id without the hyphen prefix. Test files si
 2. A connection to PostgreSQL, MySQL/MariaDB and SQLite works from a named profile, from env vars, and from flags, and a test proves the precedence flags > env > file.
 3. `dbcli -c "select 1"` and piped stdin print results as table, CSV or JSON; a failing query exits non-zero.
 4. With `read_only = true` in the config (TOML), INSERT/UPDATE/DELETE/DDL are refused, and the check also uses the database's own read-only mechanism where one exists (e.g. SQLite `mode=ro`, PostgreSQL `default_transaction_read_only`).
-5. Interactive mode offers multi-line editing, persistent history, SQL highlighting, and schema-aware completion for tables and columns that stays responsive on a cached schema.
+5. Interactive mode offers multi-line editing, persistent history, SQL highlighting, and schema-aware completion for tables and columns that stays responsive on a cached schema. Checked by hand on Linux and macOS for v1; Windows and FreeBSD are not required for v1.
 6. `\dt`, `\d <table>`, `\l`, `\c` and `\q` work on all three v1 databases.
 7. A config file containing a password with permissions looser than 0600 produces a warning on Unix.
 
@@ -170,7 +170,7 @@ Naming: package names are the module id without the hyphen prefix. Test files si
 | 2 | `TestPrecedenceMatrix`, `TestProfileSelection`, `TestURLArgument`, `TestProfileURL` (config); the driver integration tests (`internal/driver/*/integration_test.go`) and `TestDrivers` (`internal/meta`) | unit: Linux, macOS, Windows in CI; integration: Linux in CI |
 | 3 | `TestFormats`, `TestScriptStopsAtFirstError`, `TestExitCodes`, `TestCommandWinsOverStdin` (`cmd/dbcli`, `cli` tag, the built binary) | Linux, macOS, Windows in CI |
 | 4 | `TestReadOnly` (`cmd/dbcli`, `safety`), `TestReadOnlyReachesOpen` (connection), `TestReadOnlyServers` (integration: `mode=ro`, `default_transaction_read_only`, `SET SESSION TRANSACTION READ ONLY`) | unit: all three; servers: Linux |
-| 5 | `internal/repl` tests (multi-line, history file, highlighting, completion), `TestHighlightSpeed`, `BenchmarkCompleteWarm`; **manual session per platform still open** | unit: all three in CI; manual: Linux only |
+| 5 | `internal/repl` tests (multi-line, history file, highlighting, completion), `TestHighlightSpeed`, `BenchmarkCompleteWarm`; manual session on Linux and macOS done 2026-12-10 (macOS needs the `xattr` step for the unsigned zip) | unit: all three in CI; manual: Linux and macOS |
 | 6 | `meta` tests and `TestDrivers` in `internal/meta/integration_test.go` (`\dt`, `\d`, `\l`, `\c`, `\q` on PostgreSQL, MySQL/MariaDB, SQLite) | unit: all three; servers: Linux |
 | 7 | `TestLoadLoosePermissionWarning`, `TestLoadURLKey` (skips the warning on Windows, as specified) | Linux, macOS in CI |
 

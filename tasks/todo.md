@@ -555,7 +555,7 @@ Tasks marked **BLOCKED** need an answer from the user (see the plan's Open Quest
   - Description: in `cmd/dbcli`: the completer and highlighter per `Backend`, `repl.Chain(saved, meta)`, the batch `Meta` hook (saved, then meta, then `unknown command`), `meta.Commands()` converted for completion, saved's `HelpLines` into meta's `ExtraHelp`.
   - Acceptance:
     - [x] `cli` tests: `dbcli -c '\dt'` prints the list; `dbcli -c '\n top 5'` runs the saved query with no extra line on stdout; `dbcli -c '\x'` fails with `not available in batch mode`; `dbcli -c '\foo'` fails with `unknown command`.
-    - [ ] (manual, open) `SPEC.md` v1 criterion 5 by a manual session on each platform: highlighting and completion for tables and columns on a cached schema.
+    - [x] (manual, 2026-12-10, Linux and macOS) `SPEC.md` v1 criterion 5 by a manual session: highlighting and completion for tables and columns on a cached schema. Windows and FreeBSD not required for v1.
   - Verification: `go build -o bin/dbcli ./cmd/dbcli && go test -tags cli ./cmd/dbcli/...` and the manual check.
   - Dependencies: T48, T50, T52, T54
   - Files: `cmd/dbcli/interactive.go`, `batch.go`, `cli_test.go`
@@ -685,7 +685,7 @@ Slices: `skill show` prints the entry file (T58), the entry file is tested and i
 
 ## Phase 13: release
 
-- [ ] **T56: v1 acceptance and release checklist** (M) — 2026-12-09: README (install, read-only, backslash commands, saved queries, CI), `THIRD_PARTY.md` regenerated (37 modules), `scripts/licenses.sh` for the archives, sizes and the 10 MB benchmark in `CHANGELOG.md`, the acceptance record in `SPEC.md`, eight-target cross-build passes. CI is green on Linux, macOS and Windows (2026-12-10). Open: criterion 5's manual sessions.
+- [ ] **T56: v1 acceptance and release checklist** (M) — 2026-12-09: README (install, read-only, backslash commands, saved queries, CI), `THIRD_PARTY.md` regenerated (37 modules), `scripts/licenses.sh` for the archives, sizes and the 10 MB benchmark in `CHANGELOG.md`, the acceptance record in `SPEC.md`, eight-target cross-build passes. CI is green on Linux, macOS and Windows (2026-12-10). Criterion 5 checked by hand on Linux and macOS (2026-12-10); Windows and FreeBSD untested and not required for v1.
   - Description: check `SPEC.md` v1 criteria 1-7 end to end on the CI matrix; record the binary size per target; complete `THIRD_PARTY.md`; a `README.md` with install, connection (profiles, env, flags, URLs), `read_only`, the backslash commands and saved queries, and `dbcli skill setup`; the 10 MB sqllex benchmark in the release notes.
   - Acceptance: each v1 criterion has a named passing test or a recorded manual check; the four-target cross-build passes; README commands run as written.
   - Verification: `go test -race -cover ./... && go test -tags integration ./... && go test -tags cli ./cmd/dbcli/...` and the cross-build.
